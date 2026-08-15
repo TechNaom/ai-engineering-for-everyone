@@ -1,154 +1,177 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
-LAST_UPDATED: 2026-08-15
+Last updated: 2026-08-15 (Discovery, curriculum map, repo scaffold, and
+Chapter 1 — the reference chapter — complete. **Stopped here per
+workflow discipline.**)
 
-## What this repository is
+## Course Objective
 
-A new, open-source, free-to-read (and free-to-*run*) technical course
-teaching the production engineering discipline around building and
-operating LLM-powered systems — the LLM engineering stack, prompt
-engineering as a software artifact, evaluation-driven development,
-cost/latency/reliability engineering, deployment, and observability —
-part of the **TechNaom "for Everyone"** course ecosystem. Structural
-reference: `ai-security-for-everyone` (the most recently completed,
-most refined pattern in the ecosystem as of this build).
+Teach the production engineering discipline around building and
+operating LLM-powered systems: the LLM engineering stack, system design
+(including when to reach for RAG, fine-tuning, or an agent instead of a
+plain prompt), prompt engineering as a versioned software artifact,
+evaluation-driven development, cost/latency/reliability engineering,
+deployment patterns, and observability — following the TechNaom master
+course-building philosophy (layered depth, story-first, production-
+grade, interview-ready, original content only).
 
-## Current state (as of 2026-08-15)
+## Architecture Decisions
 
-**Discovery, curriculum map, full repo scaffold, and Chapter 1 (the
-reference chapter) are complete. The build STOPPED HERE deliberately,
-per workflow discipline.**
+- **Course size: 13 chapters** (focused-topic sizing, matching every
+  other course in the ecosystem).
+- **Positioning**: sits above and between `genai-for-everyone`
+  (literacy), `rag-for-everyone`/`mcp-for-everyone` (architecture-
+  specific depth), `ai-coding-agents-for-everyone` (one application
+  category), and `ai-security-for-everyone` (security, assumes the
+  system already works). Full reasoning and a cross-course overlap
+  check in `docs/discovery-notes.md`.
+- **Repo structure mirrors `ai-security-for-everyone`** (the most
+  recently completed, most refined reference): static site,
+  `chapters/chapter-XX-slug/`, `docs/curriculum/`, `templates/`,
+  `assessments/`, `quality-audits/`, `codebase/`. Shared front-end
+  assets and templates copied and rebranded
+  (`AIEFE_MODULES`/`AIEFEProgress`/`aiefe-progress`), `.gitkeep` added
+  to every not-yet-built chapter directory from day one (the bootstrap
+  bug found in two prior sibling courses — empty dirs aren't tracked
+  by git — is avoided from the start here).
+- **Chapter file pattern**: the rich per-chapter structure (README.md
+  in exercises/practice/project, `interview-questions.md`+`.html`,
+  project `RUBRIC.md` for chapters shipping a real gradeable project)
+  from Chapter 1 onward — the ecosystem's current default, not a later
+  exception.
+- **Model/API policy**: inherits `ai-coding-agents-for-everyone`'s and
+  `ai-security-for-everyone`'s resolved policy directly — `openai`
+  Python package pointed at Ollama's local OpenAI-compatible endpoint
+  by default, zero cost/API key, documented hosted-provider-swap
+  option. See `docs/course-architecture.md` for this course's specific
+  addition: hosted-provider numbers matter here for cost/latency
+  chapters (8-9) since local Ollama numbers aren't representative of
+  production cost/latency.
 
-- `docs/discovery-notes.md`: full course vision, grep-verified
-  cross-course overlap check against every sibling TechNaom course's
-  curriculum map, personas, prerequisites, outcomes, the proposed
-  13-chapter/6-module curriculum, capstone definition, differentiators,
-  and cross-course links (backward and forward).
-- `docs/curriculum/CURRICULUM_MAP.md` and `docs/curriculum/index.html`:
-  the full 13-chapter, 6-module roadmap in the ecosystem's established
-  format.
-- `docs/course-architecture.md`: architecture decisions, including this
-  session's live Ollama reachability check.
-- Full directory skeleton: `chapters/chapter-01-*` through
-  `chapters/chapter-13-*`, with `.gitkeep` in every empty directory
-  from the start (chapters 2-13's `exercises/`, `practice/`,
-  `project/` subdirectories; `assessments/*`; `quality-audits/`;
-  `codebase/*`).
-- `templates/`, `assessments/`, shared `assets/` (style.css, sidebar.js,
-  progress.js, quiz-engine.js, home.js, `chapters-data.js` wired to the
-  real 13-chapter roster) — copied from `ai-security-for-everyone` and
-  rebranded to `AIEFE_MODULES` / `AIEFEProgress` / `aiefe-progress`.
-- Root `index.html` and `docs/curriculum/index.html` built from day
-  one, both reflecting "1 of 13 chapters live."
-- `.github/workflows/ci.yml` and `scripts/local_check.sh` copied from
-  `ai-security-for-everyone` and adapted for this course's chapter
-  slugs and `AIEFE_MODULES` global.
-- `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE` (MIT) +
-  `LICENSE-CONTENT` (CC BY 4.0), this file, and `AI_HANDOFF.md`.
-- **Chapter 1 ("The LLM Engineering Stack") is built and complete**:
-  `lesson.html`, `quiz.html`, `interview-questions.md` + `.html` (8
-  questions across all 4 levels), `exercises/` (8 tasks, 5
-  production-gear, with a real Python autograder scoring 24/24 on the
-  reference solution), `practice/` (8 independent scenarios, autograder
-  scoring 8/8), and a real, graded `project/` (the L1 Guided project —
-  "Diagnose BillBuddy's Stack Gaps" — with `README.md`, `RUBRIC.md`,
-  `starter.py`, `solution.py` passing its own structural self-check,
-  and `index.html`). See `quality-audits/chapter-01-audit.md` for the
-  full, honest self-assessment.
+## Completed
 
-## Naming conventions
+- [x] **Step 1: Discovery** — course vision, 4 personas, prerequisites,
+      learning outcomes, 6-module/13-chapter structure, project ladder
+      (L1-L4), capstone shape, differentiators, and an explicit,
+      grep-verified cross-course overlap check against `genai-for-everyone`,
+      `rag-for-everyone`, `mcp-for-everyone`, `ai-coding-agents-for-everyone`,
+      and `ai-security-for-everyone`. Full reasoning in
+      `docs/discovery-notes.md`.
+- [x] **Step 2: Curriculum map** (`docs/curriculum/CURRICULUM_MAP.md`).
+- [x] **Step 3: Repository architecture scaffolded** — 13 chapter
+      directories (Chapter 1 fully built; Chapters 2-13 with `.gitkeep`
+      from the start), `templates/` (rebranded, including
+      `written-exam.template.html` from day one), shared `assets/`
+      rebranded (`AIEFE_MODULES`, `AIEFEProgress`, `aiefe-progress`),
+      CI (`.github/workflows/ci.yml`, `scripts/local_check.sh`) copied
+      from `ai-security-for-everyone` and adapted, README, this file,
+      AI_HANDOFF.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE/LICENSE-CONTENT.
+- [x] Homepage (`index.html`) and roadmap (`docs/curriculum/index.html`)
+      built as part of the initial scaffold, showing Chapter 1 live and
+      Chapters 2-13 as planned — not deferred.
+- [x] **Ollama checked fresh this session**: `/api/tags` responded
+      normally (`llama3.2:latest` installed); `/api/chat` did not
+      return within an 18-second timeout on any attempt — the same
+      persistent hang every sibling TechNaom course has independently
+      reported in this sandbox. Disclosed directly in `lesson.html`,
+      not just here. Chapter 1 has no load-bearing dependency on a live
+      model call (deterministic hook and project); later chapters
+      (5-7, which build a runnable eval harness) will need to re-check
+      this before claiming any live output.
+- [x] **Chapter 1 built and live — reference chapter**: "The LLM
+      Engineering Stack." Hook: Northfield Logistics' Wayfinder, a
+      freight-support triage assistant where a well-intentioned "sound
+      warmer" prompt edit — shipped the same afternoon, untested against
+      a representative sample, straight to 100% of traffic — broke a
+      zero-tolerance JSON parser for a subset of tickets and roughly
+      tripled a day's model spend, with no attacker and no model bug
+      involved. Builds the six-layer LLM engineering stack (Prompt/
+      Interface, Evaluation, Cost/Latency, Reliability, Deployment,
+      Observability) as the course's core mental model, walks it against
+      the hook end to end in a full diagnosis table, and states the
+      course's positioning explicitly relative to every sibling course by
+      name. Grounded in 6 real, live-verified sources (OpenAI's Prompt
+      Engineering and Evals guides, Anthropic's "Building Effective
+      Agents," Deepchecks on prompt-update production incidents, a
+      third-party GPT-4.1 pricing aggregator, and WunderGraph on LLM cost
+      spikes — the last one replacing an originally-cited opsmeter.io
+      post whose TLS certificate was found expired during this chapter's
+      own validation pass, caught and fixed, not silently left). 8
+      exercises (5 production-gear: evaluation-fix identification, real
+      cost-engineering arithmetic against cited pricing, reliability-
+      control selection, deployment-rollout selection, observability-
+      monitor design), 8 practice scenarios (2 explicit judgment calls, 2
+      production-gear), 8 interview questions across all 4 levels, and a
+      real, gradeable **L1 Guided project** (not a preview) — diagnosing
+      a third fictional system (BillBuddy/Alderwood Utilities) end to
+      end, with a structural self-check harness and a 5-criterion/
+      20-point `RUBRIC.md`. Honest Ollama live-testing disclosure stated
+      directly in the lesson text itself.
+- [x] **Quality audit** (`quality-audits/chapter-01-audit.md`) — honest
+      self-critique, names real gaps (structural-only project grading by
+      necessity, third-party pricing source since OpenAI's own pricing
+      page 403'd this session's fetch), and documents the citation issue
+      found and fixed during validation.
+- [x] **Step 5: Validation** — `scripts/local_check.sh` passes all 6
+      checks clean (folders, placeholder scan, Python syntax, every
+      `solution.py` runs to completion with a perfect score, JS syntax +
+      chapter-path validation, secret scan). A standalone link-walker
+      checked all 8 real content HTML files this chapter shipped: **89
+      internal href/src targets, 0 broken**.
 
-- Chapter folders: `chapters/chapter-NN-kebab-slug/`, matching the rest
-  of the ecosystem.
-- Repo name: `ai-engineering-for-everyone` (local path only this
-  session — **not pushed to GitHub, no remote added**; see "What NOT to
-  do" below).
+## Pending / Not Started
 
-## What NOT to change
+- [ ] **Chapters 2-13** — intentionally NOT built this session. Per the
+      TechNaom master workflow (Discovery → Curriculum Map → Repo
+      Architecture → Reference Chapter → Validation → **stop**), this is
+      the deliberate stopping point: the full 13-chapter curriculum
+      proposal (see `docs/discovery-notes.md` and
+      `docs/curriculum/CURRICULUM_MAP.md`) needs human review of its
+      positioning and scope before mass-building the rest. Every prior
+      course in this ecosystem was built this way.
+- [ ] Push to GitHub, create the repo, enable Pages — **not done**,
+      deliberately, per the task's explicit instruction not to push or
+      add a remote this session. Local commit only.
+- [ ] Module 1's second half (Chapter 2, "System Design for LLM-Powered
+      Features") — the natural next chapter once the course's
+      positioning is confirmed.
 
-- Don't restructure the repo layout without checking
-  `docs/course-architecture.md` — mirrors `ai-security-for-everyone`
-  deliberately.
-- Don't build Chapters 2-13's content without a human reviewing
-  `docs/discovery-notes.md`'s positioning and the 13-chapter/6-module
-  proposal first — this is the explicit stop point for this session,
-  stated in the task and re-stated here for any future session picking
-  this up.
-- Don't copy lesson content, examples, or project stories from any
-  sibling TechNaom repo — structure/templates only, verified this
-  session.
-- Don't claim a live Ollama chat transcript that wasn't actually
-  captured — this session's `/api/chat` timeout is disclosed directly
-  in `lesson.html` itself and must stay disclosed in any future
-  chapter that depends on a live model call.
+## Known Issues
 
-## Ollama status (checked fresh this session, before any chapter was written)
+- None blocking. One citation (opsmeter.io) was found stale (expired
+  TLS certificate) during this session's own validation pass and was
+  replaced with a freshly live-verified source before this file was
+  written — see `quality-audits/chapter-01-audit.md` for the full
+  account. All local checks pass as of this commit.
 
-- `GET http://localhost:11434/api/tags` — succeeded, returned one
-  installed model (`llama3.2:latest`, 3.2B, Q4_K_M).
-- `POST http://localhost:11434/api/chat` — timed out (curl exit code
-  28, 18-second timeout), on every attempt. Same behavior every sibling
-  TechNaom course has independently reported in this sandbox.
-- **Consequence**: Chapter 1 contains no claimed live model transcript.
-  Its cost figures and incident mechanism are grounded in real, live-
-  fetched sources (see `lesson.html`'s Sources section), and the
-  limitation is disclosed directly in the lesson text, not only here.
+## Open Decisions
 
-## Validation performed this session
+- **License**: MIT (code) + CC BY 4.0 (content), matching the rest of
+  the ecosystem.
+- **GitHub org/publish target**: `github.com/TechNaom/ai-engineering-for-everyone`,
+  intended to match every sibling course's convention — **not created
+  on GitHub yet**, and this session does not create it, per the task's
+  explicit instruction; pending human review and confirmation.
+- **13-chapter positioning and module/chapter breakdown**: proposed and
+  documented in `docs/discovery-notes.md` and
+  `docs/curriculum/CURRICULUM_MAP.md`, but genuinely a judgment call
+  made without live human confirmation this session — flagged
+  explicitly for review before Chapters 2-13 get built.
 
-- `scripts/local_check.sh` run and passing (see
-  `quality-audits/chapter-01-audit.md` for the full output and any
-  caveats).
-- All of Chapter 1's `solution.py` files (exercises, practice, project)
-  run cleanly and score a perfect/passing result.
-- A standalone Python link-walker script checked internal hrefs/srcs
-  across the scaffolded site (see the quality audit for exact
-  files-scanned / links-checked / broken-count numbers).
+## Design Standards
 
-## Current task
-
-**Nothing further this session.** Discovery, curriculum map, repo
-scaffold, and Chapter 1 (reference chapter) are complete.
-**STOPPED HERE per workflow discipline: the full 13-chapter curriculum
-proposal needs human review of the positioning/scope in
-`docs/discovery-notes.md` before Chapters 2-13 get mass-built.**
+See `docs/course-architecture.md` for the full standard. Chapter
+completion bar matches the rest of the ecosystem (8 exercises/8
+practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-1. A human reviews `docs/discovery-notes.md`'s positioning, the
-   cross-course overlap check, and the proposed 13-chapter/6-module
-   curriculum in `docs/curriculum/CURRICULUM_MAP.md` — confirm, or
-   redirect scope, before any further chapters are built.
-2. Once confirmed: build Chapter 2 ("System Design for LLM-Powered
-   Features") to the same depth as Chapter 1, following the same
-   sequence (lesson, quiz, interview questions, exercises, practice,
-   project) and re-checking Ollama's live status fresh at that time —
-   its behavior may have changed since this session.
-3. Routine items once ready to publish: `git init` was completed this
-   session (see `AI_HANDOFF.md` for the commit hash); creating an
-   actual GitHub repo, adding a remote, and pushing were explicitly
-   **not** done this session and are a human decision, not an
-   automatic next step.
-
-## Important architectural decisions
-
-1. Model/API policy inherited directly from `ai-coding-agents-for-everyone`
-   and `ai-security-for-everyone`: `openai` package pointed at Ollama's
-   local endpoint by default, zero cost/key, documented hosted-provider
-   swap — more directly relevant here than in most sibling courses,
-   since this course's cost/latency chapters need production-realistic
-   numbers a local model can't represent.
-2. 13 chapters, 6 modules — a deliberate consistency choice matching
-   `ai-security-for-everyone`'s sizing model, not a topic-driven
-   accident.
-3. Static site, no backend, mirrors `ai-security-for-everyone` exactly.
-4. Architecture-agnostic by design: this course's disciplines
-   (evaluation, cost/latency, deployment, observability) apply
-   regardless of whether the underlying feature is a plain prompt, RAG,
-   fine-tuning, or an agent — explicitly does not re-teach any single
-   architecture pattern owned by a sibling course (see
-   `docs/discovery-notes.md`'s Section 2/10 for the full,
-   grep-verified overlap check).
-5. Chapter 1's project is a real, graded L1 Guided project (not a
-   preview placeholder) — a deliberate choice to ship real hands-on
-   depth in the reference chapter from day one.
+**Human review of `docs/discovery-notes.md` and
+`docs/curriculum/CURRICULUM_MAP.md`'s positioning and 13-chapter
+proposal.** Once confirmed (or redirected), the next chapter to build is
+Chapter 2, "System Design for LLM-Powered Features" — starts Module 1's
+second half, and is the chapter where the prompt-vs-RAG-vs-fine-tune-
+vs-agent decision framework (named as a key differentiator in Discovery)
+gets built out in full. Do not mass-build Chapters 2-13 in one pass —
+this course's own standing discipline, inherited from every sibling
+course, is one chapter at a time, validated before scaling.
