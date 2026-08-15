@@ -1,0 +1,135 @@
+/*
+  Single source of truth for the AI Engineering for Everyone chapter
+  roster. Mirrors the ai-security-for-everyone pattern: sidebar.js and
+  home.js render navigation from this file. A chapter is "live" iff it
+  has a `path` -- omit `path` for chapters that don't exist yet, do not
+  set a placeholder path, or sidebar/home will link to a 404. The same
+  rule applies to a module's `examPath`: set it to null until that
+  module's written exam actually exists in assessments/written-exams/.
+  Only Chapter 1 (the reference chapter) is live as of this build --
+  see PROJECT_STATE.md for status and why the course stopped there.
+*/
+
+window.AIEFE_MODULES = [
+  {
+    title: "Module 1 — The Engineering Mental Model",
+    summary: "The six-layer LLM engineering stack, and how to design an LLM feature's architecture.",
+    examPath: null,
+    chapters: [
+      {
+        id: "chapter-01",
+        num: 1,
+        title: "The LLM Engineering Stack",
+        description: "Why a good prompt isn't a production system, and the six-layer stack that closes the gap.",
+        path: "chapters/chapter-01-the-llm-engineering-stack/lesson.html"
+      },
+      {
+        id: "chapter-02",
+        num: 2,
+        title: "System Design for LLM-Powered Features",
+        description: "Designing an LLM feature's architecture, including the prompt/RAG/fine-tune/agent decision."
+      }
+    ]
+  },
+  {
+    title: "Module 2 — Prompt Engineering as a Software Discipline",
+    summary: "Turning a good prompt into a versioned, tested software artifact.",
+    examPath: null,
+    chapters: [
+      {
+        id: "chapter-03",
+        num: 3,
+        title: "Prompt Engineering as Software",
+        description: "Templates, versioning, and review for prompts, the way you'd treat any other code."
+      },
+      {
+        id: "chapter-04",
+        num: 4,
+        title: "Structured Output and Tool-Calling Contracts",
+        description: "Designing an output contract a downstream system can actually rely on."
+      }
+    ]
+  },
+  {
+    title: "Module 3 — Evaluation-Driven Development",
+    summary: "Catching a regression before your users do.",
+    examPath: null,
+    chapters: [
+      {
+        id: "chapter-05",
+        num: 5,
+        title: "Building an Evaluation Harness",
+        description: "Golden sets, metrics, and a real harness you can run against any pipeline."
+      },
+      {
+        id: "chapter-06",
+        num: 6,
+        title: "LLM-as-Judge and Human-in-the-Loop Evaluation",
+        description: "When an LLM judge is trustworthy, and when a human has to be in the loop."
+      },
+      {
+        id: "chapter-07",
+        num: 7,
+        title: "Regression Testing LLM Pipelines",
+        description: "CI for prompts: catching a silent behavior regression before it ships."
+      }
+    ]
+  },
+  {
+    title: "Module 4 — Production Engineering: Cost, Latency, Reliability",
+    summary: "The non-functional engineering that separates a demo from a production system.",
+    examPath: null,
+    chapters: [
+      {
+        id: "chapter-08",
+        num: 8,
+        title: "Cost Engineering: Tokens, Caching, and Model Routing",
+        description: "Real budgets, real controls -- not hoping the bill stays reasonable."
+      },
+      {
+        id: "chapter-09",
+        num: 9,
+        title: "Latency Engineering: Streaming, Batching, and Parallelism",
+        description: "Making an LLM feature feel fast, and knowing what actually moves the needle."
+      },
+      {
+        id: "chapter-10",
+        num: 10,
+        title: "Reliability Engineering: Retries, Fallbacks, and Circuit Breakers",
+        description: "Keeping a feature up when the model provider isn't."
+      }
+    ]
+  },
+  {
+    title: "Module 5 — Shipping and Operating LLM Systems",
+    summary: "Getting a feature into production, and staying able to debug it once it's there.",
+    examPath: null,
+    chapters: [
+      {
+        id: "chapter-11",
+        num: 11,
+        title: "Deployment Patterns for LLM Applications",
+        description: "Shadow, canary, rollback, and config-vs-code separation for model-backed features."
+      },
+      {
+        id: "chapter-12",
+        num: 12,
+        title: "Observability for LLM Systems",
+        description: "Logging, tracing, and monitoring that predicts an incident, not just records one."
+      }
+    ]
+  },
+  {
+    title: "Module 6 — Capstone",
+    summary: "Architect-level synthesis.",
+    examPath: null,
+    chapters: [
+      {
+        id: "chapter-13",
+        num: 13,
+        title: "Capstone: Architecting and Shipping a Production LLM System",
+        description: "A Level 4 architecture challenge closing the course."
+      }
+    ]
+  }
+];

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The LLM Engineering Stack — AI Engineering for Everyone</title>
+<meta name="description" content="Why a good prompt isn't a production system, and the six-layer engineering stack that closes the gap between a demo and a system you can actually ship, operate, and afford.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-01">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 1</span>
+    <span class="badge-difficulty">Beginner</span>
+    <span class="reading-time">~25 min</span>
+  </div>
+
+  <h1>The LLM Engineering Stack</h1>
+  <p class="lede">
+    A prompt that works in a demo and a feature that survives production
+    are two different engineering artifacts, and the gap between them is
+    not "a smarter model." This chapter names that gap precisely — the
+    six-layer stack a working LLM feature actually needs — and gives you
+    the core mental model the rest of this course spends twelve more
+    chapters building out, one layer at a time.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. Three words that tripled the bill</a>
+    <a href="#why-this-course">2. Why this course exists</a>
+    <a href="#mental-model">3. The core mental model</a>
+    <a href="#the-stack">4. The LLM Engineering Stack, as a working framework</a>
+    <a href="#walkthrough">5. Stack walkthrough: what actually failed at Northfield</a>
+    <a href="#thought-process">6. AI Engineering Builder Thought Process</a>
+    <a href="#recap">7. Points to remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Northfield Logistics is a fictional mid-size freight brokerage. Its
+      support team fields a few thousand tickets a week — "where's my
+      shipment," "I was billed twice," "the driver never showed." An
+      engineer named Priya builds Wayfinder: an LLM-powered assistant
+      that reads each incoming ticket and returns a structured decision
+      for a downstream router — which queue to send it to, a one-line
+      summary, and an urgency score. The router is a plain rule engine
+      that trusts Wayfinder's JSON completely; it has no fallback if the
+      JSON doesn't parse.
+    </p>
+    <p>
+      In the demo, Wayfinder is genuinely good. Priya tests it against
+      fifteen real tickets, reads every output by eye, and the JSON is
+      clean every time. It ships. Two weeks later, a support lead asks
+      for one small change: Wayfinder's one-line summaries read a little
+      cold, could it sound "a bit more conversational and empathetic
+      toward the customer, especially for the angry ones"? Priya opens
+      the prompt file, adds a clause, tests it against three tickets by
+      hand, sees friendlier summaries, and ships the change the same
+      afternoon — no diff review, no test suite, because there wasn't
+      one to run.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">wayfinder_prompt.py (the entire "before/after" diff that shipped)</span>
+      </div>
+      <pre><code>  SYSTEM_PROMPT = """
+  You triage incoming freight support tickets. Read the ticket and
+  respond with a JSON object with exactly three fields: "queue"
+  (one of: billing, logistics, driver_issue, other), "summary"
+  (one sentence), and "urgency" (1-5). Output strictly valid JSON
+  and nothing else.
+- """
++ """
++ You triage incoming freight support tickets. Read the ticket and
++ respond with a JSON object with exactly three fields: "queue"
++ (one of: billing, logistics, driver_issue, other), "summary"
++ (one sentence), and "urgency" (1-5). Always respond using clean,
++ parseable JSON. Be warm and conversational in the summary,
++ especially for upset customers -- acknowledge how they must be
++ feeling before getting to the facts.
++ """</code></pre>
+    </div>
+    <p>
+      Within three days, two things are true at once, and nobody
+      connects them until the third day. First, Northfield's on-call
+      engineer gets paged: the router's error log is full of JSON parse
+      failures, climbing hour over hour, each one a ticket silently
+      stuck in a dead-letter queue instead of reaching a human. Second,
+      Finance flags the LLM provider bill — the day's spend is running
+      at roughly three times the prior week's daily average, and the
+      week isn't over. Both are downstream of the same one-line prompt
+      edit: "be warm and conversational" reliably produces a
+      sympathetic opening sentence before the facts <em>and</em>
+      sometimes a trailing aside after the JSON block, which is enough
+      to break a parser with zero tolerance for anything outside a
+      single JSON object — and the added warmth means longer
+      completions on every single ticket, which is where the extra cost
+      came from. Priya's three hand-checked examples happened to be
+      calm, short tickets. The parser failures and the cost spike were
+      both concentrated in the angry, long tickets — exactly the
+      population the change was written for, and exactly the population
+      Priya didn't happen to test.
+    </p>
+    <p>
+      Nothing about this incident required a bad model, a hallucination,
+      or an attack. The prompt did precisely what it was asked to do.
+      The failure is that a production dependency changed with no
+      version history, no regression test, no cost check, and no
+      monitoring that would have caught either problem before a human
+      did. That gap — not model quality — is this course's actual
+      subject, and this chapter names the six pieces of engineering
+      discipline that close it.
+    </p>
+  </div>
+
+  <section id="why-this-course" class="subtopic">
+    <h2>Why This Course Exists</h2>
+    <p>
+      If you've taken `genai-for-everyone`, you already know how to
+      build something like Wayfinder — write a prompt, call a model,
+      parse the response. That's real and necessary knowledge, and nothing
+      in this chapter re-teaches it. What that course's own curriculum
+      does <em>not</em> go deep on — by its own design, as a broad,
+      literacy-first survey — is the discipline in this chapter's hook:
+      how do you keep a prompt from drifting silently, how do you know a
+      change is safe before a human notices it isn't, how do you keep
+      cost and latency bounded, how do you ship a change without betting
+      the whole system on it at once, and how do you observe the system
+      well enough to find the next Priya-shaped incident in minutes
+      instead of days.
+    </p>
+    <p>
+      This course is not "RAG" (`rag-for-everyone` owns that
+      architecture in depth), not "agents" (`ai-coding-agents-for-everyone`
+      and `mcp-for-everyone` own that), and not "security"
+      (`ai-security-for-everyone` owns threat modeling and attacks — a
+      real and different failure category from the one in this chapter's
+      hook, where nothing was attacked, only unmanaged). This course is
+      the discipline that applies <em>regardless</em> of which of those
+      architectures a given feature uses: Wayfinder is a plain prompt
+      chain, but the exact same failure — an unversioned, untested,
+      unmonitored change to a production LLM dependency — happens just
+      as easily inside a RAG pipeline or an agent's tool-selection
+      prompt. That's why this course's frame is architecture-agnostic
+      from Chapter 1 onward.
+    </p>
+  </section>
+
+  <section id="mental-model" class="subtopic">
+    <h2>The Core Mental Model</h2>
+    <div class="what-is">
+      <span class="label">The one sentence to carry through all 13 chapters</span>
+      An LLM feature is software with a nondeterministic, expensive,
+      unversioned dependency. Treat it with the same engineering
+      discipline you'd apply to any other production dependency:
+      specify its expected behavior, version every change to it, test
+      changes before they ship, measure what they actually cost and how
+      long they actually take, monitor it continuously in production,
+      and roll it back the moment it regresses.
+    </div>
+    <p>
+      Unpack why each word in "nondeterministic, expensive, unversioned
+      dependency" is doing real work, because each one maps to a
+      specific engineering failure a traditional dependency doesn't
+      usually have:
+    </p>
+    <p>
+      <strong>Nondeterministic:</strong> a database client called with
+      the same query returns the same rows. Wayfinder's model, called
+      with the same ticket text and the same prompt, can return a
+      differently-worded summary each time, and — as the hook shows —
+      can drift from "always valid JSON" to "usually valid JSON" with no
+      code path that changed, only text. Traditional software correctness
+      is "does this code path do what it's supposed to." LLM correctness
+      is "does this distribution of outputs, sampled honestly across
+      real inputs, do what it's supposed to <em>often enough</em>" — a
+      fundamentally statistical question that needs a statistical
+      answer (Chapters 4-7), not a single passing test case.
+    </p>
+    <p>
+      <strong>Expensive:</strong> a function call costs CPU time you
+      already paid for. A model call costs real, metered money per
+      token, on every single request, for the life of the feature. A
+      prompt edit that makes completions 40% longer is a cost regression
+      exactly as real as a code change that makes a hot path 40% slower
+      — except most teams have a latency dashboard and no cost-per-request
+      dashboard, so the slowdown gets caught in code review and the cost
+      regression gets caught by Finance, days later, the way it did at
+      Northfield. Chapters 8-10 build the missing discipline.
+    </p>
+    <p>
+      <strong>Unversioned:</strong> Wayfinder's prompt lived in a Python
+      string with no test suite, no changelog, and no review gate —
+      Priya's edit shipped the same afternoon she wrote it, with no
+      record of what the prompt said an hour earlier. A source-controlled
+      codebase with no tests and no review for one specific,
+      frequently-edited file is a familiar anti-pattern in traditional
+      software; it's the default state of most teams' prompts today.
+      Treating a prompt as a diffed, tested, reviewed artifact — not
+      something you edit live in a chat window — is Module 2's entire
+      subject (Chapters 3-4), and OpenAI's own prompt-engineering
+      guidance makes the same case directly: store prompts in your
+      application's version control, and "add representative fixtures,
+      tests, and evaluation checks before changing production
+      prompts."<sup><a href="#src-1">[1]</a></sup>
+    </p>
+  </section>
+
+  <section id="the-stack" class="subtopic">
+    <h2>The LLM Engineering Stack, as a Working Framework</h2>
+    <p>
+      The mental model above is the "why." The stack below is the
+      "what, specifically, do I check." Six layers, each one a distinct
+      engineering discipline, each one the subject of at least one later
+      module in this course. Treat it the way a working engineer treats
+      any checklist framework — run it against a real feature, don't
+      recite it.
+    </p>
+    <figure class="diagram-figure">
+      <pre><code>  Layer 6  Observability     "Can we tell it broke, and how fast?"
+  Layer 5  Deployment        "How does a change reach production safely?"
+  Layer 4  Reliability       "What happens when a call fails or is slow?"
+  Layer 3  Cost / Latency    "What does this actually cost, per request?"
+  Layer 2  Evaluation        "How do we know a change is safe BEFORE shipping?"
+  Layer 1  Prompt / Interface "What's the contract with the model, and is it versioned?"
+
+  Every layer sits on the one below it -- a missing Layer 2 (no eval)
+  is exactly what let Wayfinder's Layer 1 change reach production
+  untested, which Layer 6 (no observability) then took three days to
+  even notice.</code></pre>
+      <figcaption>The six-layer LLM Engineering Stack. Each chapter
+      module in this course deepens one or two layers; Chapter 1's job
+      is only to name all six and show how they interact in one real
+      incident.</figcaption>
+    </figure>
+
+    <div class="lesson-card">
+      <h3>Layer 1 — Prompt / Interface</h3>
+      <p>
+        <strong>What it covers:</strong> the actual contract between
+        your application and the model — the prompt template, the
+        expected output shape (plain text vs. structured JSON vs. a
+        tool call), and whether that contract is versioned like code.
+      </p>
+      <p>
+        <strong>What Wayfinder got wrong:</strong> the prompt was a bare
+        string with no version history and no separation between "the
+        stable instruction contract" and "the specific wording an
+        engineer is iterating on." A one-line edit and a full redesign
+        looked identical in the codebase: an in-place string change with
+        no diff reviewed by anyone but the author.
+      </p>
+      <p>
+        <strong>What this course builds (Chapters 3-4):</strong> prompts
+        as templated, version-controlled artifacts with an explicit
+        output contract, diffed and reviewed the way any other code
+        change would be.
+      </p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>Layer 2 — Evaluation</h3>
+      <p>
+        <strong>What it covers:</strong> a repeatable way to answer "is
+        this change safe to ship" <em>before</em> it reaches production
+        — golden datasets, automated grading, LLM-as-judge, human
+        review where it's still needed.
+      </p>
+      <p>
+        <strong>What Wayfinder got wrong:</strong> "testing" meant one
+        engineer reading three outputs by eye, on a hand-picked,
+        unrepresentative sample (calm, short tickets). OpenAI's own
+        evaluation guidance frames this precisely as a process, not a
+        vibe check: describe the task as an eval, run it against a real
+        test set, and only then "iterate and improve on your
+        prompt."<sup><a href="#src-2">[2]</a></sup> Wayfinder skipped
+        straight from "prompt idea" to "shipped," with no eval step in
+        between.
+      </p>
+      <p>
+        <strong>What this course builds (Chapters 5-7):</strong> a real,
+        runnable evaluation harness against a golden set, plus the
+        judgment for when an automated grader is enough and when a
+        human needs to be in the loop.
+      </p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>Layer 3 — Cost / Latency</h3>
+      <p>
+        <strong>What it covers:</strong> knowing, in real numbers, what
+        a request costs and how long it takes — and having a budget to
+        compare against, not just a bill that arrives after the fact.
+      </p>
+      <p>
+        <strong>What Wayfinder got wrong:</strong> nobody had a
+        per-request cost figure to compare "before" against "after" —
+        the first signal was a monthly bill trending wrong, the
+        slowest and least specific alarm available. This is a common
+        enough failure mode that production-cost writing gives it a
+        name, "prompt bloat": context accumulation and prompt-template
+        changes gradually or suddenly inflating tokens-per-request, with
+        rising tokens-per-request week over week as the tell — and no
+        functional bug anywhere to point at.<sup><a href="#src-3">[3]</a></sup>
+      </p>
+      <p>
+        <strong>What this course builds (Chapters 8-9):</strong>
+        per-request cost/latency measurement, budgets, caching, model
+        routing, streaming, and batching — the same rigor applied to a
+        model call that you'd apply to a slow database query.
+      </p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>Layer 4 — Reliability</h3>
+      <p>
+        <strong>What it covers:</strong> what your system does when a
+        model call fails, times out, or returns something your code
+        can't use — retries, fallbacks, circuit breakers, graceful
+        degradation.
+      </p>
+      <p>
+        <strong>What Wayfinder got wrong:</strong> the router had zero
+        tolerance for anything but perfectly valid JSON and no fallback
+        path — a malformed response didn't degrade gracefully, it
+        silently dropped the ticket into a dead-letter queue nobody was
+        watching in real time.
+      </p>
+      <p>
+        <strong>What this course builds (Chapter 10):</strong> retry
+        policies, fallback models, circuit breakers, and validating a
+        model's structured output before trusting it downstream, so a
+        bad response degrades visibly instead of disappearing.
+      </p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>Layer 5 — Deployment</h3>
+      <p>
+        <strong>What it covers:</strong> how a change to a prompt or
+        pipeline actually reaches 100% of production traffic — all at
+        once, or gradually, with a way back out.
+      </p>
+      <p>
+        <strong>What Wayfinder got wrong:</strong> "ship" meant editing
+        the string that every single production request already used,
+        the same afternoon it was written — the blast radius was 100%
+        of traffic from the first request after deploy, with no smaller
+        exposure step in between. OpenAI's own guidance frames the fix
+        directly: roll out prompt changes "through your deployment
+        system, using feature flags or configuration when you need
+        staged releases," the same discipline as any other production
+        change.<sup><a href="#src-1">[1]</a></sup>
+      </p>
+      <p>
+        <strong>What this course builds (Chapter 11):</strong> shadow
+        mode, canary rollout, and rollback specifically for prompt and
+        pipeline changes.
+      </p>
+    </div>
+
+    <div class="lesson-card">
+      <h3>Layer 6 — Observability</h3>
+      <p>
+        <strong>What it covers:</strong> whether you can actually see
+        what's happening inside the system in production — structured
+        logs of prompts/outputs/cost/latency, and monitors that predict
+        an incident instead of just recording one after a human
+        complains.
+      </p>
+      <p>
+        <strong>What Wayfinder got wrong:</strong> both signals of the
+        incident (parse failures, cost spike) existed in raw log/billing
+        data from the first bad request onward, but nothing was watching
+        either signal in real time — a human found the first one only
+        because the on-call pager for a downstream system happened to
+        fire, and the second only because Finance does a weekly review.
+      </p>
+      <p>
+        <strong>What this course builds (Chapter 12):</strong> the
+        structured logging and specific monitors (parse-failure rate,
+        cost-per-request vs. rolling average, output-length drift) that
+        would have caught this incident inside the hour it started, not
+        three days later.
+      </p>
+    </div>
+  </section>
+
+  <section id="walkthrough" class="subtopic">
+    <h2>Stack Walkthrough: What Actually Failed at Northfield</h2>
+    <p>
+      Now trace the hook through all six layers at once, the way a real
+      postmortem would — this is the move Chapter 12 formalizes, and the
+      whole point of naming a framework in Chapter 1 is that you can
+      already do a rough version of it today.
+    </p>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>What was missing</th>
+          <th>What it would have caught</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1 — Prompt / Interface</td>
+          <td>No versioning or diff review on a plain string edit.</td>
+          <td>A reviewer reading the diff before merge could have flagged "always respond using clean, parseable JSON" as weaker than the original's "output strictly valid JSON and nothing else" — a real regression hiding in a rewording that reads as harmless.</td>
+        </tr>
+        <tr>
+          <td>2 — Evaluation</td>
+          <td>No golden set, no representative test sample — three calm, short tickets, hand-checked.</td>
+          <td>A golden set including angry, long tickets (the exact population the change targeted) would have reproduced both the JSON breakage and the length increase before ship.</td>
+        </tr>
+        <tr>
+          <td>3 — Cost / Latency</td>
+          <td>No per-request cost baseline to compare against.</td>
+          <td>A before/after cost measurement on the same golden set would have shown the ~3x jump immediately, not after a day of live billing.</td>
+        </tr>
+        <tr>
+          <td>4 — Reliability</td>
+          <td>Zero-tolerance JSON parsing with no fallback.</td>
+          <td>A validation step that caught malformed output and routed it to a safe default (or a retry with a stricter re-prompt) would have kept tickets flowing instead of silently dropping them.</td>
+        </tr>
+        <tr>
+          <td>5 — Deployment</td>
+          <td>Full-traffic deploy with no staged rollout.</td>
+          <td>A 5% canary would have exposed the failure to a tiny fraction of tickets and been rolled back before most of the week's traffic ever saw the bad prompt.</td>
+        </tr>
+        <tr>
+          <td>6 — Observability</td>
+          <td>No real-time monitor on parse-failure rate or cost-per-request.</td>
+          <td>An alert on parse-failure rate crossing a threshold would have paged someone within minutes of the first bad ticket, not three days later via an unrelated on-call page.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>
+      Notice that no single layer would have been sufficient alone —
+      Northfield needed the evaluation layer to catch it before shipping
+      <em>and</em> the observability layer as a backstop in case it
+      shipped anyway, the same defense-in-depth logic a security-minded
+      engineer applies to any single point of failure. That's the real
+      argument for treating this as a stack, not a checklist you can
+      satisfy with one strong layer and four weak ones.
+    </p>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> a team ships an LLM feature that
+      works great in every demo anyone watched, and it breaks in a way
+      nobody predicted, days after a change that looked completely
+      harmless in isolation.</p>
+      <p><strong>Assumption being made:</strong> that "the model is
+      smart enough" or "we tested it and it looked fine" is the same
+      kind of confidence a passing unit-test suite gives you for
+      ordinary code. It isn't — a model's behavior is a distribution
+      sampled from, not a code path proven correct, and a handful of
+      manually-eyeballed examples samples that distribution barely at
+      all, especially on exactly the inputs (long, emotionally loaded
+      tickets) that a "sound more empathetic" change was written to
+      affect.</p>
+      <p><strong>What actually distinguishes a production-ready LLM
+      feature:</strong> not a better prompt or a bigger model, but
+      whether all six stack layers exist for it — a versioned prompt
+      contract, an evaluation harness run before every change ships, a
+      real cost/latency budget, a reliability layer that degrades
+      instead of silently dropping data, a staged deployment path, and
+      observability that would catch a regression in minutes, not days.</p>
+      <p><strong>Why this matters before Chapter 2:</strong> Chapter 2
+      asks you to design a new LLM feature's architecture from scratch,
+      stack layer by stack layer, before a single line of it exists —
+      you can't do that meaningfully without this chapter's vocabulary
+      for what each layer is actually responsible for.</p>
+      <p><strong>Working definition to carry forward:</strong> an LLM
+      feature is software with a nondeterministic, expensive,
+      unversioned dependency; production-readiness means every one of
+      the six stack layers has a real, checkable answer, not a hope
+      that the model behaves.</p>
+    </div>
+  </section>
+
+  <section id="recap" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>An LLM feature is software with a nondeterministic,
+        expensive, unversioned dependency — apply the same engineering
+        discipline you'd apply to any production dependency: specify,
+        version, test, measure, monitor, roll back.</li>
+        <li>The LLM Engineering Stack has six layers: Prompt/Interface,
+        Evaluation, Cost/Latency, Reliability, Deployment, and
+        Observability. A feature can look production-ready with a
+        strong Layer 1 and nothing else — it isn't.</li>
+        <li>"It worked in the demo" tests a handful of hand-picked
+        examples against a probabilistic system; it is not evidence a
+        change is safe across the real, varied population of production
+        inputs.</li>
+        <li>A prompt change is a production dependency change. Treat it
+        like one: diffed, evaluated against a representative set,
+        cost/latency-checked, and rolled out staged — not edited live
+        and shipped the same afternoon.</li>
+        <li>No single stack layer is sufficient alone. Northfield needed
+        evaluation to catch the regression before shipping and
+        observability as the backstop in case it shipped anyway — the
+        same defense-in-depth logic applies to every layer.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      This course's default model setup points the plain <code>openai</code>
+      Python client at a local Ollama server
+      (<code>base_url="http://localhost:11434/v1"</code>), zero cost, zero
+      API key — see <code>docs/course-architecture.md</code> for the full
+      policy. Checked fresh this session before writing this chapter:
+      Ollama's <code>/api/tags</code> endpoint responded normally and
+      confirmed one installed model (<code>llama3.2:latest</code>), but
+      the <code>/api/chat</code> completion endpoint did not return a
+      response within an 18-second timeout, on every attempt. This is
+      the same behavior every sibling TechNaom course has independently
+      reported in this sandbox environment. Consequence, stated plainly:
+      Northfield's example prompt/JSON output above is a realistic,
+      carefully constructed illustration of a real, well-documented
+      failure pattern (see sources 3-4 below for independently reported
+      versions of the same mechanism), not a transcript this session
+      actually captured from a running model. No number or claim in this
+      chapter is presented as a live model output — cost figures are
+      drawn from cited, fetched, real provider pricing pages; the
+      incident mechanism is drawn from cited, fetched, real production
+      engineering writing. Later chapters that build a runnable eval
+      harness (Chapters 5-7) will need to re-check Ollama's chat endpoint
+      before claiming any live output from it, and will disclose the
+      result honestly whatever it is.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, not recalled from training data:</p>
+    <ol>
+      <li id="src-1">OpenAI, <em>Prompt Engineering guide</em> —
+      <a href="https://platform.openai.com/docs/guides/prompt-engineering" target="_blank" rel="noopener">platform.openai.com/docs/guides/prompt-engineering</a>.
+      Guidance to store prompts in application code, add fixtures/tests/evaluation
+      checks before changing production prompts, pin production model
+      snapshots, and roll out prompt changes via feature flags/staged
+      release, the same discipline as any other code change.</li>
+      <li id="src-2">OpenAI, <em>Evals guide</em> —
+      <a href="https://platform.openai.com/docs/guides/evals" target="_blank" rel="noopener">platform.openai.com/docs/guides/evals</a>.
+      Frames evaluation as essential "when upgrading or trying new
+      models," and as a three-step cycle: describe the task as an eval,
+      run it against real test data, then iterate on the prompt from the
+      results — not the other way around.</li>
+      <li id="src-3">WunderGraph, <em>"Why your LLM bill exploded overnight
+      (and how to regain control)"</em> —
+      <a href="https://wundergraph.com/blog/llm-cost-control" target="_blank" rel="noopener">wundergraph.com/blog/llm-cost-control</a>.
+      Documents "prompt bloat" — context accumulation and prompt-template
+      changes quietly inflating tokens-per-request, with rising
+      tokens-per-request week over week as the tell — the mechanism
+      behind Northfield's cost spike. (An earlier draft of this citation
+      pointed to opsmeter.io's "Token bloat" post; that domain's TLS
+      certificate was found expired when re-verified during this
+      chapter's validation pass, so the citation was replaced with this
+      live-verified source documenting the same mechanism.)</li>
+      <li id="src-4">Deepchecks, <em>"How Prompt Updates Drive Most LLM
+      Production Incidents"</em> —
+      <a href="https://deepchecks.com/llm-production-challenges-prompt-update-incidents/" target="_blank" rel="noopener">deepchecks.com/llm-production-challenges-prompt-update-incidents</a>.
+      Documents prompt edits functioning as untested code changes in
+      production, including a real reported incident where a short
+      wording change ("three words added to improve conversational
+      flow") caused a sharp spike in structured-output parse failures
+      within hours — the direct real-world precedent for this chapter's
+      Wayfinder hook.</li>
+      <li id="src-5">Anthropic, <em>"Building Effective Agents"</em> —
+      <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">anthropic.com/engineering/building-effective-agents</a>.
+      States that "the key to success, as with any LLM features, is
+      measuring performance and iterating on implementations," and notes
+      agentic systems "often trade latency and cost for better task
+      performance" — the direct source for this chapter's framing of
+      cost/latency as a real, measurable trade-off, not an afterthought.</li>
+      <li id="src-6">PricePerToken, <em>GPT-4.1 pricing page</em> —
+      <a href="https://pricepertoken.com/pricing-page/model/openai-gpt-4.1" target="_blank" rel="noopener">pricepertoken.com/pricing-page/model/openai-gpt-4.1</a>
+      (third-party pricing aggregator; OpenAI's own pricing page returned
+      an HTTP 403 to this session's automated fetch). Reports GPT-4.1 at
+      $2.00 per million input tokens / $8.00 per million output tokens,
+      GPT-4.1 mini at $0.40 / $1.60, and a 75%-off cached-input rate —
+      the figures this chapter's exercises use for cost-estimate
+      arithmetic. Treat exact prices as illustrative and subject to
+      change; the <em>method</em> of computing cost-per-request is this
+      course's actual subject, not any specific provider's price list.</li>
+    </ol>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this framework out loud — see
+    <a href="interview-questions.html">Chapter 1 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

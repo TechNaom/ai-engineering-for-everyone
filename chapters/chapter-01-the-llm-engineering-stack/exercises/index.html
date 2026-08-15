@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The LLM Engineering Stack Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for The LLM Engineering Stack.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-01">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 1 Exercises</span>
+    <span class="reading-time">~40 min, hands-on</span>
+  </div>
+  <h1>Exercises: The LLM Engineering Stack</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from
+    the lesson's Northfield Logistics/Wayfinder hook:
+    <strong>ClearDesk</strong>, a fictional internal IT-helpdesk
+    assistant. Employees message it in a support portal; it reads the
+    ticket and returns a structured JSON decision for a downstream
+    router — which team queue to route to, a one-line summary, and a
+    priority score. ClearDesk calls a hosted model API (not a local
+    one) for every ticket, at real per-token cost. Applying the
+    six-layer stack to a fresh scenario is the point; recalling the
+    lesson's answers by heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — evaluation
+    design, cost-engineering arithmetic, reliability-control selection,
+    deployment rollout planning, and observability-monitor design, not
+    just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Map failures to stack layers</h3>
+    <p>Assign the correct stack-layer ID (e.g. <code>L1</code>) to five ClearDesk failure descriptions — the unreviewed prompt edit, the hand-eyeballed testing, the missing cost baseline, the unhandled malformed-JSON response, and the full-traffic deploy.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Layer dependency reasoning</h3>
+    <p>For three pairs of layer failures, decide whether the first layer failing genuinely makes the second layer's problem harder to catch, or whether the two are independent.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> <span class="badge-coming-soon">Production-gear</span> Evaluate which fixes address Evaluation</h3>
+    <p>Given four candidate fixes for ClearDesk, decide which ones actually address the Evaluation layer (a golden set, an LLM-as-judge grading step) versus which address a different layer entirely (a retry wrapper, a rate limit).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Cost engineering arithmetic</h3>
+    <p>Compute ClearDesk's real per-ticket and monthly cost using the GPT-4.1 pricing cited in the lesson (600 input / 150 output tokens per ticket, 40,000 tickets/month).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Reliability control selection</h3>
+    <p>ClearDesk's model API times out on roughly 1 in 200 requests. Pick the most appropriate first reliability control from four options.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Deployment rollout plan selection</h3>
+    <p>Pick the rollout plan, from four options, that matches this course's staged-deployment guidance for a prompt change that meaningfully alters routing behavior.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Observability monitor design</h3>
+    <p>Name one concrete monitor (a specific metric plus a specific threshold or comparison) that would have caught Exercise 4's cost math going wrong within an hour of bad traffic, not at the end of the billing month.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Full-stack completeness check</h3>
+    <p>Confirm all six stack layers were at least considered while working through Exercises 1&ndash;7 — the same completeness gate a real team runs before an LLM feature ships to production.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

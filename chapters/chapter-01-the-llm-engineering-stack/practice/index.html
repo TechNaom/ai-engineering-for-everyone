@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The LLM Engineering Stack Practice Bank — AI Engineering for Everyone</title>
+<meta name="description" content="Eight fast scenario-based practice items for The LLM Engineering Stack.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-01">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../exercises/index.html">&larr; Back to exercises</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 1 Practice Bank</span>
+    <span class="reading-time">~20 min, fast pattern recognition</span>
+  </div>
+  <h1>Practice Bank: The LLM Engineering Stack</h1>
+  <p>
+    Eight short, independent scenarios, each its own fictional system —
+    none of them Northfield Logistics/Wayfinder or ClearDesk again. Each
+    scenario is a few sentences and one judgment question. The point of
+    this bank isn't depth on one system (that's what the exercises
+    did) — it's speed and accuracy across many different systems, the
+    way a real engineering review actually feels: a fast parade of
+    "what's going on here, and which layer explains it" questions
+    across a whole backlog of features.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Practice standard</span>
+    Eight scenarios. Two are pure judgment calls with no single obvious
+    "gotcha" keyword (Scenario 5 asks whether a described process is
+    already sufficient; Scenario 6 asks you to prioritize between two
+    real but unequal gaps) — these test judgment, not just pattern
+    matching against a layer name.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect 8/8.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 1</span>
+    <h3>PulseNews</h3>
+    <p>An editorial team's headline-drafting assistant has its prompt inlined in three different microservices, each with a slightly different, silently drifted wording, with no single source of truth. Which stack layer explains this gap?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 2</span>
+    <h3>BrightPath Tutoring</h3>
+    <p>A tutoring bot's new explanation style was checked against three easy math problems before shipping; it gives confidently wrong steps on harder problems that were never in the hand-picked sample. Which layer explains this?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 3</span>
+    <h3>Solstice Realty</h3>
+    <p>A property-description generator has no cap on output length. A model update makes descriptions noticeably longer overnight; nobody notices until the month's bill is double the usual amount. Which layer explains this?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 4</span>
+    <h3>Anchorline Insurance</h3>
+    <p>A claims-summary assistant's model provider had a partial outage for 40 minutes. With no fallback and no retry, every claim submitted during that window silently failed with no summary and no alert. Which layer explains this?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 5 &middot; Judgment</span>
+    <h3>Cedarview Bank</h3>
+    <p>A team plans to ship a fraud-flagging prompt change to 100% of transactions at 2 a.m. Friday, "when traffic is low, so we'll catch it before Monday." Is this an adequate substitute for a real staged rollout, or does a real gap remain?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 6 &middot; Judgment</span>
+    <h3>Harborline Freight</h3>
+    <p>Two real, unequal gaps, only one fixable before next week's launch: (a) no golden-set evaluation exists for the new triage prompt, or (b) the system prompt is stored in a config file technically world-readable on the deploy server but never actually accessed by anyone but the pipeline. Which is the higher-priority fix for this chapter's stack?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 7 &middot; Production-gear</span>
+    <h3>Meridian Health Records</h3>
+    <p>A clinical-notes summarizer's team has budget for one investment. Which of four candidates — a bigger model, structured per-request logging of prompt version/cost/latency, a faster database, or a UI redesign — most directly closes an Observability gap?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 8 &middot; Production-gear</span>
+    <h3>Fernbrook Municipal Services</h3>
+    <p>A citizen-request triage bot's team ships prompt changes straight from a local laptop test to production, with no golden set, no canary, and no rollback plan, because "it's a small team and we move fast." Name both stack layers most directly missing.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../exercises/index.html">&larr; Exercises</a>
+    <a href="../interview-questions.html">Interview Questions &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

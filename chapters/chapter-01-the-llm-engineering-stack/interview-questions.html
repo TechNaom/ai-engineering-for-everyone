@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The LLM Engineering Stack Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for The LLM Engineering Stack.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-01">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 1 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: The LLM Engineering Stack</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Why isn't a good prompt the same thing as a production-ready LLM feature?</h2>
+    <p><strong>Strong answer:</strong> A good prompt only proves the model can produce the right output for the examples you happened to try. Production-readiness needs the six-layer stack around it: the prompt versioned and reviewed, a real evaluation process measuring quality across representative inputs (not a handful eyeballed by one engineer), a cost/latency budget, a plan for when the model call fails or drifts, a safe way to ship a change, and enough observability to see what's happening once it's live.</p>
+    <p><strong>Red flag:</strong> Treats "the prompt works" and "the feature is production-ready" as the same claim, or can't name what else would be needed beyond a good prompt.</p>
+    <p><strong>Follow-up:</strong> "Name one of the six stack layers and the specific failure it prevents."</p>
+    <p><strong>What this proves:</strong> Understands this course's central distinction — prompting skill and production engineering discipline are different skills.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) In the lesson's hook, Priya's prompt change worked exactly as written and still caused a production incident. How is that possible?</h2>
+    <p><strong>Strong answer:</strong> The prompt change asked the model to be warmer and more conversational, and the model did exactly that — the incident wasn't a model bug. The warmth sometimes added text outside the required JSON object, which broke a zero-tolerance parser downstream, and longer completions cost more per request. Both failures came from missing engineering layers around a prompt that did what it was told.</p>
+    <p><strong>Red flag:</strong> Assumes the incident means the model "hallucinated" or "broke," rather than recognizing the surrounding system had no safeguards.</p>
+    <p><strong>Follow-up:</strong> "Which two stack layers, if either had existed, would have caught this before it reached 100% of traffic?"</p>
+    <p><strong>What this proves:</strong> Separates "the model misbehaved" from "the system around the model had no engineering discipline."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) Walk through why "the LLM is nondeterministic" changes how you'd test a prompt change compared to testing a normal code change.</h2>
+    <p><strong>Strong answer:</strong> A normal code change gets a deterministic unit test. An LLM's output for the same input varies across calls, and "correct" is often a spectrum rather than a single assertable value. Testing a prompt change needs a representative golden set and a grading method suited to a spectrum — not a single hand-picked example checked by eye, which is exactly what failed in the lesson's hook.</p>
+    <p><strong>Red flag:</strong> Suggests a single test case or a single "looks right" check is sufficient, the same way it might be for deterministic code.</p>
+    <p><strong>Follow-up:</strong> "What would you put in a golden set for a support-ticket summarizer, and why would 'three calm, short tickets' be a bad choice?"</p>
+    <p><strong>What this proves:</strong> Understands why evaluation-driven development is a distinct discipline, not just "more unit tests."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A teammate says "we don't need staged rollout for prompt changes — if something's wrong, we'll just roll back." What's the gap in that reasoning?</h2>
+    <p><strong>Strong answer:</strong> Rolling back after the fact still means every production request was exposed to the bad change until someone noticed — three days, in the lesson's hook. Staged rollout catches the problem while the blast radius is still small, instead of after it's already 100%. "We'll roll back" is damage control; staged rollout limits the damage in the first place.</p>
+    <p><strong>Red flag:</strong> Treats "we can roll back" as equivalent to "we have a staged rollout."</p>
+    <p><strong>Follow-up:</strong> "How would you decide what percentage to start a canary at, and what would make you expand it?"</p>
+    <p><strong>What this proves:</strong> Understands deployment as risk management over exposure, not just a fast-undo button.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) You inherit an LLM feature with a strong prompt and nothing else — no eval, no cost tracking, no reliability layer, no staged deploys, no observability. Where do you start, and why?</h2>
+    <p><strong>Strong answer:</strong> Start with evaluation and observability together: evaluation tells you whether a change is safe before shipping, and observability tells you what's actually happening in production right now. Without observability you're diagnosing blind; without evaluation you can't safely improve anything you find. Cost/latency and reliability come next as the most measurable, least controversial fixes. Deployment has the smallest blast-radius reduction if the other layers are still weak.</p>
+    <p><strong>Red flag:</strong> Picks one layer in isolation without justifying the ordering, or claims all six layers are equally urgent with no prioritization logic.</p>
+    <p><strong>Follow-up:</strong> "If you only had budget for two of the six layers this quarter, which two, and what would you explicitly accept as residual risk?"</p>
+    <p><strong>What this proves:</strong> Can prioritize production-readiness work under real constraints.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) How would you explain to a skeptical engineering manager why an LLM feature needs different operational discipline than a typical REST API integration?</h2>
+    <p><strong>Strong answer:</strong> A typical REST integration is deterministic with a stable cost/latency profile. An LLM call is nondeterministic, its correctness is graded on a spectrum, cost and latency scale with input/output length in ways that can shift silently, and a "200 OK" response can still contain content that's subtly wrong in a way no status code surfaces. The underlying practices (versioning, testing, monitoring, staged rollout) are the same good engineering already does, applied to a component that behaves differently from what those practices were designed around.</p>
+    <p><strong>Red flag:</strong> Argues "it's just another API call" or can't name a specific way an LLM call's failure modes differ from a typical REST integration's.</p>
+    <p><strong>Follow-up:</strong> "Give a concrete example of a '200 OK' LLM response that is still a real production incident."</p>
+    <p><strong>What this proves:</strong> Can communicate the real, structural difference to a non-specialist stakeholder without hand-waving "AI is different."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) Design an org-wide "production readiness" gate that every team's LLM-powered feature must pass before its first full-traffic deploy. What does it check, and why?</h2>
+    <p><strong>Strong answer:</strong> Frame the gate around the six-layer stack as concrete, checkable criteria: versioned/reviewed prompts; a golden set with defined scoring, run automatically on every change; a measured cost/latency budget with alert thresholds; a documented fallback/retry policy; a bounded canary as first exposure with defined expansion criteria; structured per-request logging feeding a real-time monitor. Make it a self-attested checklist with evidence, not a subjective sign-off — with an explicit exception process for genuinely low-stakes features.</p>
+    <p><strong>Red flag:</strong> Proposes a vague "review board" with no concrete, checkable criteria, or a gate so heavy every team needs an exception.</p>
+    <p><strong>Follow-up:</strong> "How would this gate differ for a low-stakes internal tool versus a customer-facing feature that can take financial action?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — turns a mental model into an enforceable, proportionate organizational process.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A leadership team asks: "we ran a security review and a code review on this LLM feature — isn't that enough?" How do you explain what those reviews don't cover?</h2>
+    <p><strong>Strong answer:</strong> A security review checks adversarial misuse; a code review checks the deterministic code around the model call. Neither answers whether a non-adversarial, well-intentioned prompt change is safe to ship, what normal operation costs at real volume, what happens when the provider has a bad day with no attacker involved, how a change reaches users safely, or whether the team can see a regression before a customer reports it. These are complementary review types — this chapter's hook involved no attacker and would have passed both a security review and a code review untouched.</p>
+    <p><strong>Red flag:</strong> Claims security review or code review already covers production engineering discipline.</p>
+    <p><strong>Follow-up:</strong> "Where in your org's existing review process would you insert an evaluation-harness check, and who owns the golden set over time?"</p>
+    <p><strong>What this proves:</strong> Can position this course's discipline correctly relative to adjacent disciplines without conflating them.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Build the Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

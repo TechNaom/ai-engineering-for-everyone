@@ -1,0 +1,126 @@
+# AI Engineering for Everyone
+
+Free, interactive course on the production engineering discipline
+around building and operating LLM-powered systems: the LLM engineering
+stack, system design (including when to reach for RAG, fine-tuning, or
+an agent instead of a plain prompt), prompt engineering as a versioned
+software artifact, evaluation-driven development, cost/latency/
+reliability engineering, deployment patterns, and observability —
+closing with a capstone that architects a complete production LLM
+system.
+
+🔗 **Repo:** <https://github.com/TechNaom/ai-engineering-for-everyone>
+🔗 **Live UI:** <https://technaom.github.io/ai-engineering-for-everyone/>
+*(GitHub Pages not yet enabled)*
+
+This course follows the same philosophy as the rest of the TechNaom
+"for Everyone" ecosystem:
+
+- Plain-language first, without hiding the real engineering.
+- One chapter at a time, validated before scaling.
+- No signup required to *read or run* the course. Hands-on chapters
+  that need a real model run against a local, open-source model via
+  [Ollama](https://ollama.com) by default — no API key, no account, no
+  per-run cost — with a documented option to point the same code at a
+  hosted provider instead, useful here specifically for real
+  production cost/latency numbers a local model can't represent.
+- Browser-first learning pages.
+- Every practice is tied to a real production failure mode it
+  prevents, never taught as abstract "best practice."
+- Hands-on code tested for real before being written into a lesson.
+- Interview-ready explanations.
+- Strong architecture and trade-off thinking.
+
+All examples, scenarios, exercises, projects, and thought-process
+journals in this course are original.
+
+## What this is
+
+`AI Engineering for Everyone` sits above and between the rest of the
+TechNaom ecosystem: `genai-for-everyone` teaches LLM literacy,
+`rag-for-everyone` and `mcp-for-everyone` teach architecture-specific
+depth, `ai-coding-agents-for-everyone` teaches one application
+category, and `ai-security-for-everyone` teaches security assuming the
+system already works. This course teaches the discipline that turns a
+working demo into a system you can actually ship, operate, debug, and
+afford — architecture-agnostic, applying whether the underlying
+feature is a plain prompt, a RAG pipeline, or an agent. Full reasoning
+and a grep-verified cross-course overlap check live in
+[`docs/discovery-notes.md`](docs/discovery-notes.md).
+
+## Model/API versions
+
+Hands-on chapters that need a real model use the plain **`openai`**
+Python package (`pip install openai`) pointed, by default, at
+**Ollama**'s local OpenAI-compatible endpoint — zero cost, zero API
+key. A documented option points the exact same code at a hosted
+provider (OpenAI, Anthropic, Gemini — all expose OpenAI-compatible
+endpoints), relevant here specifically because this course's cost and
+latency chapters need numbers closer to real production behavior than
+a local model provides. See `docs/course-architecture.md` for the full
+policy, including this session's live Ollama reachability check.
+
+## Who this is for
+
+- **Backend/software engineers** moving into AI-powered features.
+- **Data scientists / ML engineers** who need production engineering
+  skills beyond a notebook.
+- **`genai-for-everyone` graduates** who can build a demo and want the
+  next step.
+- **Engineering leads** standardizing how their team ships LLM
+  features.
+
+## Learning path
+
+See [`docs/curriculum/CURRICULUM_MAP.md`](docs/curriculum/CURRICULUM_MAP.md)
+for the full module/chapter roadmap, learning outcomes, and project
+ladder.
+
+## Repository structure
+
+```text
+ai-engineering-for-everyone/
+  chapters/            per-chapter lessons, quizzes, labs, interview prep
+  docs/curriculum/      curriculum map (source of truth) + styled roadmap
+  docs/discovery-notes.md   positioning/scope decisions and reasoning
+  docs/course-architecture.md
+  templates/            reusable chapter/quiz/lab/project templates
+  assessments/          quizzes, written exams, interview questions
+  quality-audits/       per-chapter quality gate checklists
+  assets/                shared site styling, sidebar, progress, quiz engine
+  PROJECT_STATE.md       current build status (read this first)
+  AI_HANDOFF.md          for any AI coding assistant picking this up cold
+```
+
+## Current status
+
+**Chapter 1 ("The LLM Engineering Stack") is live** — the reference
+chapter. Chapters 2-13 are scoped in the curriculum map and scaffolded
+(folders + `.gitkeep`) but not yet built. This is deliberate: the
+13-chapter proposal needs human review of its positioning and scope
+before the remaining chapters get mass-built. See `PROJECT_STATE.md`
+for the full, current status.
+
+## Projects
+
+Four project levels, from guided to architecture-challenge — see the
+curriculum map's Projects section.
+
+## Capstone
+
+Architect and defend a complete production LLM system for a realistic
+business problem — a full architecture, evaluation plan,
+cost/latency/reliability budget, deployment plan, and observability
+plan — matching the same rigor as `ai-security-for-everyone`'s
+security-architecture capstone.
+
+## Contributing
+
+Solo-maintained; not open to external PRs. See `CONTRIBUTING.md` if
+you're forking this for your own use.
+
+## License
+
+Code is licensed under [MIT](LICENSE). Educational content (lessons,
+diagrams, exercises, interview questions) is licensed under
+[CC BY 4.0](LICENSE-CONTENT).

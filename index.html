@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Engineering for Everyone — Free, Interactive Production LLM Course</title>
+<meta name="description" content="A free, visual, engineering-first course on shipping and operating LLM-powered systems: the LLM engineering stack, system design, prompt engineering as software, evaluation-driven development, cost/latency/reliability engineering, deployment, and observability.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="#chapters">All Chapters</a>
+      <a href="docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="page">
+    <span class="hero-eyebrow">Free · in progress · open-source by default</span>
+    <h1>Ship and operate LLM systems like real software.</h1>
+    <p class="lede">
+      A 13-chapter course on the production engineering discipline that
+      sits above "can you write a good prompt": the LLM engineering
+      stack, system design (including when to reach for RAG,
+      fine-tuning, or an agent instead of a plain prompt), prompt
+      engineering as a versioned software artifact, evaluation-driven
+      development, cost/latency/reliability engineering, deployment
+      patterns, and observability — closing with a capstone that
+      architects a complete production LLM system.
+    </p>
+    <div class="hero-badges">
+      <span>Plain-language first</span>
+      <span>Every practice tied to a real failure mode</span>
+      <span>Zero-cost by default</span>
+      <span>Interview-ready</span>
+    </div>
+    <div class="action-row">
+      <a href="chapters/chapter-01-the-llm-engineering-stack/lesson.html" class="btn-primary">Start Chapter 1</a>
+      <a href="#chapters" class="btn-secondary">Browse chapters</a>
+    </div>
+    <div class="hero-stats">
+      <div><strong>1</strong><span>of 13 chapters live</span></div>
+      <div><strong>1</strong><span>of 6 modules started</span></div>
+      <div><strong>0</strong><span>API key required</span></div>
+      <div><strong>0</strong><span>signup required</span></div>
+    </div>
+  </div>
+</section>
+
+<main class="page">
+  <h2>Why This Course Is Different</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>The Discipline Between the Demo and Production</h3>
+      <p>Sibling TechNaom courses teach LLM literacy, RAG, protocol-level tool integration, coding agents, or security — this course teaches the production engineering discipline that applies regardless of which of those architectures a team picks: evaluation, cost/latency/reliability, deployment, and observability.</p>
+    </div>
+    <div class="feature-card">
+      <h3>A Prompt Is a Software Artifact</h3>
+      <p>Versioned, templated, tested, and reviewed before it ships — treated with the same discipline as any other production code, not edited live in a chat window and hoped for the best.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Every Practice Tied to a Real Failure Mode</h3>
+      <p>No technique is taught as abstract "best practice" — every chapter opens with the concrete incident (a regression, a cost spike, a latency cliff, an outage with zero visibility) that the chapter's discipline actually prevents.</p>
+    </div>
+  </div>
+
+  <section id="chapters" class="course-map" aria-labelledby="chapters-title">
+    <div class="section-heading-row">
+      <div>
+        <span class="section-kicker">Learning path, in progress</span>
+        <h2 id="chapters-title">All Chapters</h2>
+      </div>
+      <a href="docs/curriculum/index.html" class="section-link">Open roadmap</a>
+    </div>
+    <p class="section-intro">
+      Chapter 1 ("The LLM Engineering Stack") is live end to end —
+      lesson, quiz, exercises, practice bank, interview prep, and a full
+      project with a graded rubric. It's the reference chapter the rest
+      of the course's structure and depth is built to match. Chapters
+      2-13 are scoped in the curriculum map and scaffolded, and ship in
+      later sessions once this chapter's positioning and quality are
+      reviewed. The sidebar and this chapter map are connected to the
+      same course data. See
+      <a href="https://github.com/TechNaom/ai-engineering-for-everyone/blob/main/PROJECT_STATE.md">PROJECT_STATE.md</a>
+      for build history and status.
+    </p>
+    <div id="chapter-map" class="module-list" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="assets/chapters-data.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/sidebar.js"></script>
+<script src="assets/home.js"></script>
+</body>
+</html>

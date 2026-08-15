@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Engineering for Everyone Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">Home</a>
+      <a href="CURRICULUM_MAP.md">Markdown roadmap</a>
+      <a href="https://github.com/TechNaom/ai-engineering-for-everyone">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <h1>Roadmap</h1>
+  <p class="lede">
+    The course mirrors the `ai-security-for-everyone` architecture:
+    chapters grouped into modules, each ending with exercises, a
+    practice bank, interview prep, a project, and a builder
+    thought-process journal. Hands-on chapters that need a real model
+    run against Ollama by default — zero API cost, zero API key — with
+    a documented option to swap in a hosted provider instead (relevant
+    here specifically for real production cost/latency numbers).
+  </p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>Module 1: The Engineering Mental Model</h3>
+      <p>The six-layer LLM engineering stack, and how to design an LLM feature's architecture.</p>
+      <p><strong>Outcome:</strong> name and diagnose gaps against the stack; design a feature's architecture including a reasoned prompt/RAG/fine-tune/agent trade-off.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Module 2: Prompt Engineering as a Software Discipline</h3>
+      <p>Turning a good prompt into a versioned, tested software artifact.</p>
+      <p><strong>Outcome:</strong> version and test a prompt like code; design a structured-output/tool-calling contract.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Module 3: Evaluation-Driven Development</h3>
+      <p>Catching a regression before your users do.</p>
+      <p><strong>Outcome:</strong> build a golden-set evaluation harness; use LLM-as-judge and human review appropriately; wire evaluation into a regression-testing process.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Module 4: Production Engineering: Cost, Latency, Reliability</h3>
+      <p>The non-functional engineering that separates a demo from a production system.</p>
+      <p><strong>Outcome:</strong> control cost, latency, and reliability with real budgets and controls.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Module 5: Shipping and Operating LLM Systems</h3>
+      <p>Getting a feature into production, and staying able to debug it once it's there.</p>
+      <p><strong>Outcome:</strong> choose and implement a deployment/rollout pattern; instrument a pipeline for real observability.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Module 6: Capstone</h3>
+      <p>Architect and defend a complete production LLM system.</p>
+      <p><strong>Outcome:</strong> think and design like a production AI engineer, not just a practitioner.</p>
+    </div>
+  </div>
+
+  <h2>Chapter Path</h2>
+  <div class="chapter-grid">
+    <a class="chapter-card" data-chapter-link="chapter-01" href="../../chapters/chapter-01-the-llm-engineering-stack/lesson.html"><span class="chapter-card-num">Chapter 1 — Live</span><h3>The LLM Engineering Stack</h3><p>Why a good prompt isn't a production system, and the six-layer stack that closes the gap.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-02"><span class="chapter-card-num">Chapter 2 — Soon</span><h3>System Design for LLM-Powered Features</h3><p>Designing an LLM feature's architecture, including the prompt/RAG/fine-tune/agent decision.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-03"><span class="chapter-card-num">Chapter 3 — Soon</span><h3>Prompt Engineering as Software</h3><p>Templates, versioning, and review for prompts, the way you'd treat any other code.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-04"><span class="chapter-card-num">Chapter 4 — Soon</span><h3>Structured Output and Tool-Calling Contracts</h3><p>Designing an output contract a downstream system can actually rely on.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-05"><span class="chapter-card-num">Chapter 5 — Soon</span><h3>Building an Evaluation Harness</h3><p>Golden sets, metrics, and a real harness you can run against any pipeline.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-06"><span class="chapter-card-num">Chapter 6 — Soon</span><h3>LLM-as-Judge and Human-in-the-Loop Evaluation</h3><p>When an LLM judge is trustworthy, and when a human has to be in the loop.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-07"><span class="chapter-card-num">Chapter 7 — Soon</span><h3>Regression Testing LLM Pipelines</h3><p>CI for prompts: catching a silent behavior regression before it ships.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-08"><span class="chapter-card-num">Chapter 8 — Soon</span><h3>Cost Engineering: Tokens, Caching, and Model Routing</h3><p>Real budgets, real controls — not hoping the bill stays reasonable.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-09"><span class="chapter-card-num">Chapter 9 — Soon</span><h3>Latency Engineering: Streaming, Batching, and Parallelism</h3><p>Making an LLM feature feel fast, and knowing what actually moves the needle.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-10"><span class="chapter-card-num">Chapter 10 — Soon</span><h3>Reliability Engineering: Retries, Fallbacks, and Circuit Breakers</h3><p>Keeping a feature up when the model provider isn't.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-11"><span class="chapter-card-num">Chapter 11 — Soon</span><h3>Deployment Patterns for LLM Applications</h3><p>Shadow, canary, rollback, and config-vs-code separation for model-backed features.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-12"><span class="chapter-card-num">Chapter 12 — Soon</span><h3>Observability for LLM Systems</h3><p>Logging, tracing, and monitoring that predicts an incident, not just records one.</p></a>
+    <a class="chapter-card" data-chapter-link="chapter-13"><span class="chapter-card-num">Chapter 13 — Soon</span><h3>Capstone: Architecting and Shipping a Production LLM System</h3><p>A Level 4 architecture challenge closing the course.</p></a>
+  </div>
+
+  <p class="lede">
+    Chapter 1 is live end to end. Chapters 2-13 are scoped in
+    <a href="CURRICULUM_MAP.md">CURRICULUM_MAP.md</a> and scaffolded
+    (folder structure + `.gitkeep`), but not yet built — this course
+    stopped deliberately after the reference chapter, per
+    <code>PROJECT_STATE.md</code>, pending human review of the
+    13-chapter positioning before mass-building the rest.
+  </p>
+
+  <h2>Canonical Source</h2>
+  <p>
+    The editable roadmap lives in
+    <a href="CURRICULUM_MAP.md">CURRICULUM_MAP.md</a>. Keep this page and
+    <code>assets/chapters-data.js</code> aligned as chapters are built.
+  </p>
+</main>
+
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>
