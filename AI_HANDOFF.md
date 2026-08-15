@@ -30,21 +30,22 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-2 are complete — Module 1 (the Engineering Mental Model) is
-fully shipped.** This repo builds one chapter at a time, validated
-before scaling, per the TechNaom master workflow. Chapters 3-13 are
-intentionally NOT built yet.
+Chapters 1-3 are complete — Module 1 (the Engineering Mental Model) is
+fully shipped, and Chapter 3 (starting Module 2, Prompt Engineering as a
+Software Discipline) is now live.** This repo builds one chapter at a
+time, validated before scaling, per the TechNaom master workflow.
+Chapter 4 and beyond are intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
   sibling courses, where an empty dir's `.gitkeep` gets missed and CI's
   structure-check catches it on the first real run, is avoided here by
   starting with it in place; `.gitkeep` was removed from
-  `chapters/chapter-02-*/` once that chapter had real content),
-  `docs/curriculum/CURRICULUM_MAP.md`, `docs/discovery-notes.md`,
-  `docs/course-architecture.md`, `README.md`, this file,
-  `PROJECT_STATE.md`, `LICENSE`/`LICENSE-CONTENT`, `CONTRIBUTING.md`,
-  `CHANGELOG.md`.
+  `chapters/chapter-02-*/` and `chapters/chapter-03-*/` once each had
+  real content), `docs/curriculum/CURRICULUM_MAP.md`,
+  `docs/discovery-notes.md`, `docs/course-architecture.md`, `README.md`,
+  this file, `PROJECT_STATE.md`, `LICENSE`/`LICENSE-CONTENT`,
+  `CONTRIBUTING.md`, `CHANGELOG.md`.
 - `templates/` and shared `assets/` copied from `ai-security-for-everyone`
   and rebranded (`window.AIEFE_MODULES`, `window.AIEFEProgress`,
   `aiefe-progress` localStorage key) — structure only, no content reused.
@@ -52,7 +53,7 @@ intentionally NOT built yet.
   copied from `ai-security-for-everyone` and adapted.
 - **Homepage (`index.html`) and roadmap
   (`docs/curriculum/index.html`) built from day one**, showing Chapters
-  1-2 live and Chapters 3-13 as planned.
+  1-3 live and Chapters 4-13 as planned.
 - **NOT pushed to GitHub. No remote added.** Local `git commit` only,
   per the task's explicit instruction — this is a brand-new course
   whose positioning hasn't been reviewed by a human yet.
@@ -63,6 +64,16 @@ intentionally NOT built yet.
   project (Chapter 1 diagnosed an existing system; Chapter 2's project
   designs a new one from a business requirement). See
   `quality-audits/chapter-02-audit.md`.
+- **Chapter 3 ("Prompt Engineering as Software") is built and live** —
+  starts Module 2. Resumed from an earlier, interrupted session:
+  `lesson.html`, `quiz.html`, and `exercises/` were already complete and
+  were reviewed (not rewritten) this session; `practice/`, a full
+  `project/` (built from scratch), and `interview-questions.md`/`.html`
+  were built fresh this session. Teaches treating a prompt as a
+  versioned software artifact, structured composition over one string,
+  prompt/code separation, a human-scale before/after check, diff review,
+  and a repeatable six-step prompt-change workflow. See
+  `quality-audits/chapter-03-audit.md`.
 
 ## Naming conventions
 
@@ -103,32 +114,51 @@ intentionally NOT built yet.
 - **Do not mass-build multiple chapters in one pass** — one chapter at a
   time, validated before scaling, is this course's own standing
   discipline, inherited from every sibling TechNaom course. Module 1
-  (Chapters 1-2) was built as two separate, validated sessions, not one.
+  (Chapters 1-2) was built as two separate, validated sessions; Chapter
+  3 was a third, separate session (itself resumed mid-build once, per
+  this discipline of not rushing to finish everything in one go).
 - **Check every fictional org against the running exclusion list before
-  naming a new one** — see `quality-audits/chapter-02-audit.md`'s
+  naming a new one** — see `quality-audits/chapter-03-audit.md`'s
   exclusion-check section for the full list across this repo and
   `ai-security-for-everyone`, and extend it (don't restart it) for every
   new chapter.
+- **When resuming a chapter that was left partially built by an earlier
+  session, review the pre-existing content for real before treating it
+  as done** — read it in full, check its fictional orgs against the
+  exclusion list, re-verify its citations live, and check its
+  cross-chapter positioning claims against the actual content of the
+  chapters it says it builds on. Chapter 3's `lesson.html`/`quiz.html`/
+  `exercises/` were left complete by an interrupted prior session; this
+  session's own value-add was doing that verification honestly (and
+  disclosing the one source that came back with a bot-protection 403,
+  see `quality-audits/chapter-03-audit.md`) rather than assuming
+  "reported complete" meant "verified."
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-2 are
-complete — Module 1 is fully shipped.** Chapter 3, "Prompt Engineering
-as Software" (starting Module 2), is the next chapter to build. See
-`PROJECT_STATE.md`'s "Next Recommended Task" section for detailed,
-session-specific build notes (what Chapter 2 already sketched at the
-design level that Chapter 3 should build out in full, what to leave for
-Chapter 4 instead, the current fictional-org exclusion list, and the
-Ollama/citation re-verification discipline to repeat).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-3 are
+complete — Module 1 is fully shipped, Module 2 is half-shipped.**
+Chapter 4, "Structured Output and Tool-Calling Contracts" (completing
+Module 2), is the next chapter to build. See `PROJECT_STATE.md`'s "Next
+Recommended Task" section for detailed, session-specific build notes
+(what Chapter 3 already built that Chapter 4 should reuse rather than
+re-derive, what's genuinely new material for Chapter 4, the current
+fictional-org exclusion list, the Module 2 combined-assessment gap
+Chapter 3's audit flagged, and the Ollama/citation re-verification
+discipline to repeat).
 
 ## Next task after that
 
-Once Chapter 3 ships: **Chapter 4, "Structured Output and Tool-Calling
-Contracts"** — completes Module 2, and is where the tool-calling
-contract design only briefly touched in Chapter 2 (strict-mode schemas)
-gets real depth: designing the actual contract shape, validation, and
-downstream reliability. One chapter at a time, validated before
-scaling.
+Once Chapter 4 ships (completing Module 2): **Chapter 5, "Building an
+Evaluation Harness"** — starts Module 3, and is where Chapter 3's
+deliberately small, human-scale before/after check gets replaced with
+real, automated, scaled measurement machinery (a golden set at scale,
+metrics, and the beginning of CI-for-prompts) — Chapter 3's lesson
+explicitly named this handoff ("If Chapter 5 sounds like it's teaching
+the same thing, it isn't — it's teaching what happens after this
+chapter's discipline is already in place and a team wants that check
+automated, scaled, and enforced"). One chapter at a time, validated
+before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

@@ -5,6 +5,70 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — 2026-08-15 — Chapter 3, starting Module 2
+
+- **Chapter 3 — "Prompt Engineering as Software"**
+  (`chapters/chapter-03-prompt-engineering-as-software/`), starting
+  Module 2. Resumed from an earlier, interrupted session: `lesson.html`,
+  `quiz.html`, and `exercises/` (with `README.md`) were already
+  complete on disk and were reviewed in full this session (fictional
+  orgs checked against the running exclusion list, all 6 external
+  citations re-fetched live, cross-chapter positioning checked against
+  the curriculum map) rather than rewritten, since no quality problem
+  was found. This session built the remaining required pieces from
+  scratch: `practice/` (`README.md`, `index.html`, `solution.py`, on
+  top of the pre-existing `starter.py`), a full `project/` (`README.md`,
+  `RUBRIC.md`, `index.html`, `starter.py`, `solution.py` — did not
+  exist at all before this session), `interview-questions.md` + `.html`,
+  and `quality-audits/chapter-03-audit.md`.
+- **Hook**: Larkspur Outfitters' "ReplyForge" — an engineer's one-line
+  base-tone edit, shipped live with no version, no diff review, and a
+  spot check against only 2 of 4 ticket categories, silently softened a
+  legally-required refund-window disclaimer in the one category the
+  edit wasn't tested against. A genuinely distinct failure shape from
+  Chapters 1-2: a process bug, not a design bug or a format regression
+  — the instruction and the model both behaved reasonably; what was
+  missing was versioning, composition-coverage checking, and diff
+  review.
+- Teaches treating a prompt as a versioned software artifact,
+  structured composition (base template + named, separately owned
+  pieces) over one undifferentiated string, separating prompt content
+  from application code, a human-scale before/after check (explicitly
+  distinguished from Module 3's automated evaluation harness), diff
+  review for prompt changes with a weakened-guardrail checklist, and a
+  repeatable six-step prompt-change workflow.
+- Exercises use Hollowridge Media/DraftDesk (8 tasks, 5 production-gear,
+  `solution.py` scores 25/25); practice bank uses 8 fresh orgs
+  (Ferncroft Veterinary Clinics, Bramhall Home Services, Coldwater Kayak
+  Co., Instep Footwear, Nettlewood Nonprofit Alliance, Sparrow Ridge
+  Gaming, Vantage Point Automotive, Marrow & Finch Bakery Co.,
+  `solution.py` scores 8/8); the project uses a new fictional org built
+  this session, Hazelbourne Insurance Group/ClarityDraft — a third
+  distinct project shape after Chapter 1's diagnosis and Chapter 2's
+  from-scratch design, asking the learner to version, test, and review
+  one specific proposed prompt change end to end (`solution.py` passes
+  7/7 structural checks, argued to score 20/20 against `RUBRIC.md`).
+- Grounded in 6 sources re-verified live this session (Langfuse's
+  prompt CI/CD guide, LangSmith's prompt-versioning docs, Anthropic's
+  prompting best practices, PromptLayer's prompt-management write-up,
+  LaunchDarkly's prompt engineering best practices, and a DEV Community
+  piece on reviewing prompts like pull requests). 5 of 6 returned a
+  clean live 200; the PromptLayer/Medium source hit a bot-protection
+  403 to `curl` — disclosed honestly in
+  `quality-audits/chapter-03-audit.md` rather than silently treated as
+  verified, distinct from a confirmed-dead source.
+- **Ollama re-checked fresh this session**: `/api/tags` OK, `/api/chat`
+  again did not return within an 18-second timeout — consistent with
+  Chapters 1-2's findings, disclosed directly in the lesson text.
+- **Quality audit** (`quality-audits/chapter-03-audit.md`) — honest,
+  distinguishes reviewed pre-existing content from work built fresh
+  this session.
+- Registered in `assets/chapters-data.js` (path added to the existing
+  placeholder entry), and marked live in `index.html` and
+  `docs/curriculum/index.html`.
+- Site-wide link check (20 real content HTML files, excluding
+  `templates/`): 231 internal href/src targets, 0 broken.
+
 ### Added — 2026-08-15 — Chapter 2, completing Module 1
 
 - **Chapter 2 — "System Design for LLM-Powered Features"**

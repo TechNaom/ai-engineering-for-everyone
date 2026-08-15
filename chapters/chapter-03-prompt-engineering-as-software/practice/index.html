@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering as Software Practice Bank — AI Engineering for Everyone</title>
+<meta name="description" content="Eight fast scenario-based practice items for Prompt Engineering as Software.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-03">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../exercises/index.html">&larr; Back to exercises</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 3 Practice Bank</span>
+    <span class="reading-time">~20 min, fast pattern recognition</span>
+  </div>
+  <h1>Practice Bank: Prompt Engineering as Software</h1>
+  <p>
+    Eight short, independent scenarios, each its own fictional system —
+    none of them Larkspur Outfitters/ReplyForge (the lesson) or
+    Hollowridge Media/DraftDesk (the exercises) again. Each scenario is
+    a few sentences and one judgment call about this chapter's
+    discipline. The point of this bank isn't depth on one system
+    (that's what the exercises did) — it's speed and accuracy across
+    many different systems, the way a real prompt-change review
+    actually feels: a fast parade of "is this safe to ship" questions
+    across a whole backlog of prompt-change requests.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Practice standard</span>
+    Eight scenarios. Two are pure judgment calls with no single obvious
+    "gotcha" keyword (Scenario 5 asks whether skipping a diff review is
+    sound because a before/after output check already passed; Scenario
+    6 asks whether skipping a staged rollout is sound because tests
+    passed) — these test judgment, not just pattern matching against a
+    label.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect 8/8.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 1</span>
+    <h3>Ferncroft Veterinary Clinics</h3>
+    <p>An on-call vet tech notices a formatting glitch in the after-hours triage prompt at 11pm and edits the live prompt string directly to fix it under time pressure, telling nobody. Even though it was urgent and small, does this still need to become a real, named version with a commit message?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 2</span>
+    <h3>Bramhall Home Services</h3>
+    <p>Bramhall's booking-confirmation tone text is hardcoded as a string literal inside the same Python function that handles the incoming HTTP request. Is this a violation of this chapter's separation principle?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 3</span>
+    <h3>Coldwater Kayak Co.</h3>
+    <p>A complaint about the kayak-rental answers prompts a change to a shared base template that's also composed into the canoe and paddleboard category blocks. Before shipping, should the before/after check run against just the kayak category, or all three categories the base template is composed into?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 4</span>
+    <h3>Instep Footwear</h3>
+    <p>A prompt diff removes the line "always recommend consulting the size chart before suggesting a specific size." Which diff-review checklist category does this removal fall under?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 5 &middot; Judgment</span>
+    <h3>Nettlewood Nonprofit Alliance</h3>
+    <p>A team says: "we don't need a second person to review the prompt diff itself, since we already run a before/after output check." Per this chapter's own discussion of what a diff review catches that an output check can miss, is that reasoning sound?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 6 &middot; Judgment</span>
+    <h3>Sparrow Ridge Gaming</h3>
+    <p>A team wants to ship a prompt change to 100% of players immediately because "it passed all our before/after tests." Per this chapter's rollout guidance, is skipping a staged rollout because the tests passed a sound decision?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 7 &middot; Production-gear</span>
+    <h3>Vantage Point Automotive</h3>
+    <p>Vantage Point's base template is composed into 6 vehicle-category blocks (sedan, SUV, truck, EV, hybrid, motorcycle). A change to the base template requires a before/after check against how many representative cases, at minimum?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 8 &middot; Production-gear</span>
+    <h3>Marrow &amp; Finch Bakery Co.</h3>
+    <p>A proposed prompt change edits the exact, legally-reviewed allergen disclaimer block. Per this chapter's access-control principle, who should be an authorized approver for this specific change: any engineer with repository access, the intern who first noticed the wording felt awkward, a compliance/legal-designated approver, or no one since it's just text?</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../exercises/index.html">&larr; Exercises</a>
+    <a href="../interview-questions.html">Interview Questions &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

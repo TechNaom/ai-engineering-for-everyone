@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering as Software Project — AI Engineering for Everyone</title>
+<meta name="description" content="Apply Chapter 3's full six-step method to version, test, and review a real prompt change to Hazelbourne Insurance Group's ClarityDraft.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-03">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 3 Project</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+  <h1>Project: Version, Test, and Review a ClarityDraft Prompt Change</h1>
+  <p>
+    Hazelbourne Insurance Group is a fictional mid-size insurer. Its
+    internal tool "ClarityDraft" drafts claim-status update letters for
+    a human adjuster to review before sending, across four claim types
+    — auto, home, health, and liability — composed from one shared base
+    template plus a claim-type-specific block for each. Health and
+    liability claims each carry a required, legally-reviewed disclaimer
+    composed alongside their category block; auto and home do not. A
+    support lead wants the base tone instruction changed from "precise,
+    formal" to "warm, empathetic" — the same shape of change, and the
+    same real risk, as this chapter's own ReplyForge hook. Nobody has
+    applied this chapter's discipline to a ClarityDraft change before.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    Chapter 1's project had you diagnose an existing system's stack
+    gaps. Chapter 2's project had you design a new system's architecture
+    from a business requirement. This project asks a third, distinct
+    question — not "what's wrong" or "how should this be built," but
+    "walk me through actually shipping this one change safely" — the
+    specific skill this chapter's lesson built, applied by you to a
+    system the lesson never showed you the answer for.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the composition map, the
+    versioning metadata, the composition-coverage list, the before/after
+    test plan, the diff-review findings, and the rollout sequence, then
+    run <code>python3 starter.py</code> to see a structural self-check
+    (most of this task is open-ended, so it verifies completeness and
+    the one objectively correct fact — composition coverage — not one
+    exact wording throughout). Compare against <code>solution.py</code>,
+    then self-grade against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>ClarityDraft's 6 named prompt pieces (the shared base tone instruction, the shared base format rule, and the four claim-type blocks — auto, home, health, liability), which two claim types carry a required disclaimer, and the specific proposed change (a warmer base tone instruction).</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A composition map classifying all 6 pieces; a real version name and commit message; the composition-coverage list (one objectively correct answer); a before/after test plan for all four claim types identifying which carry real regression risk and why; at least two real diff-review findings naming a specific weakened-guardrail mechanism; and a valid, staged rollout sequence — the same shape as the lesson's own ReplyForge walkthrough, applied by you, to a fresh system and a fresh change.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference response scoring a full 20/20 — not the only correct response, since most of this project is intentionally open-ended.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

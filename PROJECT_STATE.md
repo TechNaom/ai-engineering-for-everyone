@@ -1,10 +1,11 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
 Last updated: 2026-08-15 (Discovery, curriculum map, repo scaffold, and
-Chapters 1-2 complete — **Module 1, the Engineering Mental Model, is
-fully shipped.** Stopped here per the ecosystem's one-chapter-at-a-time
-discipline; see "Next Recommended Task" below for Chapter 3's build
-notes.)
+Chapters 1-3 complete — **Module 1 (the Engineering Mental Model) is
+fully shipped, and Chapter 3 (starting Module 2, Prompt Engineering as a
+Software Discipline) is now live.** Stopped here per the ecosystem's
+one-chapter-at-a-time discipline; see "Next Recommended Task" below for
+Chapter 4's build notes, which complete Module 2.)
 
 ## Course Objective
 
@@ -159,22 +160,69 @@ grade, interview-ready, original content only).
       named gaps (structural-only project grading by necessity, no
       separate written-exam artifact, streaming's moderation trade-off
       named but not built out).
-- [x] **Step 5: Validation** — `scripts/local_check.sh` passes all 6
-      checks clean (folders, placeholder scan, Python syntax, every
-      `solution.py` runs to completion with a perfect score, JS syntax +
-      chapter-path validation, secret scan). A standalone link-walker
-      checked **every real content HTML file across the whole site**
-      (14 files, excluding `templates/`'s deliberately unresolved
-      placeholder paths): **160 internal href/src targets, 0 broken.**
+- [x] **Step 5: Validation (Chapters 1-2)** — `scripts/local_check.sh`
+      passed all 6 checks clean. A standalone link-walker checked every
+      real content HTML file across the whole site (14 files): 160
+      internal href/src targets, 0 broken.
+- [x] **Chapter 3 built and live — "Prompt Engineering as Software,"
+      starting Module 2.** Resumed from an earlier, interrupted session:
+      `lesson.html`, `quiz.html`, and `exercises/` were already complete
+      on disk and were reviewed in full this session (not rewritten, no
+      quality problem found) — this session built `practice/`
+      (`README.md`, `index.html`, `solution.py`), a full `project/`
+      from scratch (`README.md`, `RUBRIC.md`, `index.html`,
+      `starter.py`, `solution.py` — did not exist before this session),
+      `interview-questions.md` + `.html`, and the quality audit. Hook:
+      Larkspur Outfitters' "ReplyForge" — a one-line base-tone edit
+      shipped live with no version, no diff review, and a 2-of-4-
+      category spot check, that silently softened a legally-required
+      refund disclaimer in the untested category. A genuinely distinct
+      failure shape from Chapters 1-2: a process bug, not a design bug
+      or a format regression — the instruction and the model both
+      behaved reasonably; what was missing was versioning, composition-
+      coverage checking, and diff review. Teaches treating a prompt as a
+      versioned software artifact, structured composition (base
+      template + named, separately owned pieces) over one
+      undifferentiated string, prompt/code separation, a human-scale
+      before/after check (explicitly distinguished from Module 3's
+      automated evaluation harness), diff review with a
+      weakened-guardrail checklist, and a repeatable six-step
+      prompt-change workflow. Exercises use Hollowridge Media/DraftDesk
+      (8 tasks, 5 production-gear, `solution.py` scores 25/25); practice
+      uses 8 fresh orgs (`solution.py` scores 8/8); the project uses a
+      new org built this session, Hazelbourne Insurance Group/
+      ClarityDraft — a third distinct project shape (version/test/review
+      one specific proposed change end to end, `solution.py` passes
+      7/7 structural checks, argued 20/20 against `RUBRIC.md`).
+      Grounded in 6 sources re-verified live this session (5 clean HTTP
+      200s; the PromptLayer/Medium source hit a bot-protection 403,
+      disclosed honestly rather than silently treated as verified).
+      Honest Ollama re-check disclosed directly in the lesson text —
+      same result as Chapters 1-2 (`/api/tags` OK, `/api/chat` timed
+      out at 18s, `curl` exit code 28).
+- [x] **Quality audit** (`quality-audits/chapter-03-audit.md`) — honest
+      self-critique that explicitly distinguishes reviewed pre-existing
+      content from work built fresh this session, an explicit
+      fictional-org exclusion check extending Chapters 1-2's list, and
+      the disclosed source-4 bot-gate finding.
+- [x] **Step 5: Validation (through Chapter 3)** — `scripts/local_check.sh`
+      passes all 6 checks clean (folders, placeholder scan, Python
+      syntax, every `solution.py` across Chapters 1-3 runs to completion
+      with a perfect/passing score, JS syntax + chapter-path validation
+      including Chapter 3's newly added `path`, secret scan). A
+      standalone link-walker checked every real content HTML file
+      across the whole site (20 files, excluding `templates/`'s
+      deliberately unresolved placeholder paths): **231 internal
+      href/src targets, 0 broken.**
 
 ## Pending / Not Started
 
-- [ ] **Chapters 3-13** — intentionally NOT built this session. This
-      course builds one chapter at a time, validated before scaling —
-      Module 1 (Chapters 1-2) is now complete; Chapter 3 ("Prompt
-      Engineering as Software," starting Module 2) is the natural next
-      chapter. See "Next Recommended Task" below for real build notes
-      handed off from this session.
+- [ ] **Chapter 4 and beyond** — intentionally NOT built this session.
+      This course builds one chapter at a time, validated before
+      scaling — Chapter 3 (starting Module 2) is now complete; Chapter
+      4 ("Structured Output and Tool-Calling Contracts," completing
+      Module 2) is the natural next chapter. See "Next Recommended
+      Task" below for real build notes handed off from this session.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
       deliberately, per the task's explicit instruction not to push or
       add a remote this session. Local commit only.
@@ -188,7 +236,12 @@ grade, interview-ready, original content only).
   2's citation pass found no stale/broken sources, only two OpenAI URLs
   that had moved hosts (`platform.openai.com` → `developers.openai.com`,
   both HTTP 301s followed and disclosed in-text, not silently masked).
-  All local checks pass as of this commit.
+  Chapter 3's citation pass found 5 of 6 sources clean; the PromptLayer/
+  Medium source returned an HTTP 403 to `curl` (bot-protection gate, not
+  a confirmed-dead source) — disclosed in
+  `quality-audits/chapter-03-audit.md`, not replaced this session since
+  it's a different failure mode than a genuinely dead source. All local
+  checks pass as of this commit.
 
 ## Open Decisions
 
@@ -200,12 +253,13 @@ grade, interview-ready, original content only).
   explicit instruction; pending human review and confirmation.
 - **13-chapter positioning and module/chapter breakdown**: proposed and
   documented in `docs/discovery-notes.md` and
-  `docs/curriculum/CURRICULUM_MAP.md`. Module 1 (Chapters 1-2) is now
-  fully built against that proposal with no positioning issues surfaced
-  during the build — the prompt-vs-RAG-vs-fine-tune-vs-agent
-  differentiator named in Discovery got real, applied depth in Chapter
-  2, not just a mention. Chapters 3-13 remain to be built, one at a
-  time.
+  `docs/curriculum/CURRICULUM_MAP.md`. Module 1 (Chapters 1-2) is fully
+  built with no positioning issues surfaced during the build. Chapter 3
+  (starting Module 2) is now live and its positioning also checks out —
+  it builds out Layer 1 depth Chapter 2 deliberately deferred, and
+  explicitly scopes itself against Module 3's future evaluation-harness
+  content rather than overlapping it. Chapter 4 (completing Module 2)
+  and Chapters 5-13 remain to be built, one at a time.
 
 ## Design Standards
 
@@ -215,59 +269,86 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 3, "Prompt Engineering as Software"** — starts Module 2
-(`docs/curriculum/CURRICULUM_MAP.md`, Chapters 3-4), the module
-outcome is to "version and test a prompt like code; design a
+**Build Chapter 4, "Structured Output and Tool-Calling Contracts"** —
+completes Module 2 (`docs/curriculum/CURRICULUM_MAP.md`, Chapters 3-4).
+The module outcome is to "version and test a prompt like code; design a
 structured-output/tool-calling contract a downstream system can rely
-on," with a stated lab of templating and version-controlling a
-production prompt. Real build notes from this session, so Chapter 3
-doesn't re-derive or re-litigate what Chapter 2 already settled:
+on" — Chapter 3 delivered the first half in full; Chapter 4 owns the
+second half entirely. Stated lab: "define and validate a
+structured-output contract." Module assessment: "prompt-versioning +
+contract-design exam" — a **combined, two-chapter assessment that only
+makes sense once Chapter 4 exists**; Chapter 3 deliberately did not
+build a standalone written-exam artifact for this reason (see
+`quality-audits/chapter-03-audit.md`'s gaps section) — Chapter 4 should
+either build the combined `assessments/written-exams/` artifact for
+Module 2 or explicitly re-defer it with a stated reason, not silently
+drop it.
 
-- **Don't re-teach the six-layer stack or the request-path/determinism/
-  architecture-decision method** — Chapter 3 should assume a learner
-  who's completed Module 1 already has all of that, the same way
-  Chapter 2 assumed Chapter 1's stack rather than re-deriving it. Cite
-  back to Chapter 1/2 by name where relevant, don't repeat the content.
-- **Chapter 2 already sketched Layer 1 (Prompt/Interface) at the
-  design level** — PortfolioPilot's lesson names "a versioned system
-  prompt plus two strict-mode tool schemas" as its Layer 1 answer, but
-  deliberately does not show what a real templated, versioned prompt
-  artifact looks like, or a real review/diff workflow for one. That's
-  explicitly left for Chapter 3 to build out in full (stated directly
-  in Chapter 2's own "AI Engineering Builder Thought Process" section:
-  "Chapter 3 takes the Prompt/Interface layer this chapter only
-  sketched... and goes deep on turning it into an actual tested,
-  versioned software artifact").
-- **Tool/function calling has real depth already spent in Chapter 2** —
-  the OpenAI function-calling guide (strict mode, schema adherence) was
-  cited there for the deterministic/nondeterministic split. Chapter 4
-  ("Structured Output and Tool-Calling Contracts") is the natural home
-  for the next layer of depth on this (designing the actual contract
-  shape, validation, and downstream reliability), not Chapter 3 — don't
-  duplicate the strict-mode citation without adding genuinely new
-  material.
+Real build notes from this session, so Chapter 4 doesn't re-derive or
+re-litigate what Chapters 1-3 already settled:
+
+- **Don't re-teach the six-layer stack, the design-review method, or
+  Chapter 3's prompt-change workflow (versioning, composition,
+  before/after testing, diff review, staged rollout)** — Chapter 4
+  should assume a learner who just finished Chapter 3 already has all
+  of that as a working habit, applied to prose-shaped prompt content.
+  Cite back to Chapter 3 by name where relevant (Chapter 3's own
+  "Builder Thought Process" section already states this explicitly:
+  "Chapter 4 assumes you already know how to change that artifact
+  safely and spends its own depth on what the contract itself should
+  look like").
+- **Chapter 4's genuinely new material is the shape of the output
+  contract itself**, not the change-management process around it: JSON
+  schema / strict-mode design, what makes a contract "a downstream
+  system can actually rely on" (validation before use, not just before
+  the model responds; explicit handling of a malformed or
+  schema-violating response; versioning the contract itself the same
+  way Chapter 3 versions prompt text, since a contract is also a
+  software artifact a downstream system depends on). Chapter 2 cited
+  OpenAI's function-calling guide once, briefly, for the
+  deterministic/nondeterministic split — Chapter 4 is where that gets
+  real depth, not a second shallow mention.
+- **Reuse Chapter 3's composition/versioning discipline as the
+  mechanism for changing a contract**, don't re-invent a separate
+  change-management story for contracts — a contract change (adding a
+  field, tightening a type) should get the same version-name/commit-
+  message/diff-review/staged-rollout treatment Chapter 3 built, applied
+  to a schema instead of prose. This is the concrete way Chapter 4
+  should show it "builds on" Chapter 3 rather than just asserting it in
+  a recap paragraph.
 - **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-02-audit.md`'s exclusion-check section for
+  see `quality-audits/chapter-03-audit.md`'s exclusion-check section for
   the full running list across this repo and `ai-security-for-everyone`;
-  extend that check rather than restarting it. As of this session:
-  Northfield Logistics/Wayfinder, ClearDesk, BillBuddy/Alderwood
-  Utilities, PulseNews, BrightPath Tutoring, Solstice Realty, Anchorline
-  Insurance, Cedarview Bank, Harborline Freight, Meridian Health
-  Records, Fernbrook Municipal Services (Chapter 1), plus Thornwell
+  extend that check rather than restarting it. As of this session, in
+  this repo: Northfield Logistics/Wayfinder, ClearDesk, BillBuddy/
+  Alderwood Utilities, PulseNews, BrightPath Tutoring, Solstice Realty,
+  Anchorline Insurance, Cedarview Bank, Harborline Freight, Meridian
+  Health Records, Fernbrook Municipal Services (Chapter 1); Thornwell
   Brokerage/PortfolioPilot, Driftwood Grocers/SubSwap, Amberlea Dental
   Group/SmileLine, Ashford Parcel, Bellwood Health Clinic, Cranmoor
   Legal Aid, Windmere Retail, Oakstead Credit Union, Pinehaven Telecom,
-  Rosewick Manufacturing, Talbridge University (Chapter 2) are all
-  taken.
-- **Re-verify every citation live, every session** — do not reuse
-  Chapter 1's or Chapter 2's citations (even to the same real source,
-  e.g. Anthropic's "Building Effective Agents") without re-fetching;
-  Chapter 2 caught two OpenAI URLs that had moved hosts since Chapter 1
-  was drafted, precisely by not assuming a prior fetch was still good.
+  Rosewick Manufacturing, Talbridge University (Chapter 2); Larkspur
+  Outfitters/ReplyForge, Hollowridge Media/DraftDesk, Ferncroft
+  Veterinary Clinics, Bramhall Home Services, Coldwater Kayak Co.,
+  Instep Footwear, Nettlewood Nonprofit Alliance, Sparrow Ridge Gaming,
+  Vantage Point Automotive, Marrow & Finch Bakery Co., Hazelbourne
+  Insurance Group/ClarityDraft (Chapter 3) are all taken, plus the full
+  `ai-security-for-everyone` list already carried forward in Chapters
+  1-3's own audits.
+- **Re-verify every citation live, every session** — do not reuse any
+  prior chapter's citations without re-fetching, even to the same real
+  source. Chapter 2 caught two OpenAI URLs that had moved hosts since
+  Chapter 1; Chapter 3 caught a Medium/PromptLayer source returning a
+  bot-protection 403 (disclosed, not silently treated as fine, and not
+  swapped since a 403 isn't the same as a confirmed-dead source) —
+  don't assume a fourth session's fetches will all come back clean
+  without testing.
 - **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
-  `/api/chat` both, disclose honestly whatever the result is. Two
-  sessions in a row have found `/api/tags` OK and `/api/chat` hanging;
-  don't assume a third will match without testing.
-- Do not build Chapters 4-13 in the same pass — one chapter at a time,
+  `/api/chat` both (use a bounded timeout on `/api/chat`, e.g. `curl -m
+  18`, and check the exit code — timeout is exit code 28), disclose
+  honestly whatever the result is. Three sessions in a row have found
+  `/api/tags` OK and `/api/chat` hanging; don't assume a fourth will
+  match without testing.
+- Do not build Chapters 5-13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline,
   inherited from every sibling TechNaom course.

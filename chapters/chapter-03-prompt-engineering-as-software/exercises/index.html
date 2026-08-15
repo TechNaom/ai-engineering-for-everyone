@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering as Software Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for Prompt Engineering as Software.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-03">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 3 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Prompt Engineering as Software</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from
+    the lesson's Larkspur Outfitters/ReplyForge hook:
+    <strong>Hollowridge Media</strong>, a fictional digital publisher.
+    Its "DraftDesk" tool drafts article distribution copy across four
+    channels — newsletter blurb, X/Twitter post, Instagram caption, and
+    a print pull-quote — all composed from one shared base template
+    plus a channel-specific instruction block for each. Applying the
+    chapter's discipline to a fresh tool, from scratch, is the point;
+    recalling the lesson's answers by heart won't get you through
+    these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — coverage
+    arithmetic, diff-review checklist matching, rollout sequencing,
+    separation-of-concerns judgment, and method ordering, not just
+    concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Composition identification</h3>
+    <p>Classify four proposed DraftDesk changes as touching the shared base template (affects all four channels) or an isolated channel-only block.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Versioning decision</h3>
+    <p>Decide which of four actions — a live typo fix, reading the current prompt, a wording change, a rollback — actually require a new, named prompt version.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> <span class="badge-coming-soon">Production-gear</span> Coverage arithmetic</h3>
+    <p>Compute the minimum number of before/after test cases a base-template change requires, given how many channels compose it in.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Diff-review checklist matching</h3>
+    <p>Match four DraftDesk diff excerpts to the correct review-checklist category: output-contract change, instruction-priority shift, weakened guardrail, or cost/latency impact.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Rollout sequencing</h3>
+    <p>Put a staged-rollout percentage sequence back in the correct ascending order.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Separation-of-concerns judgment</h3>
+    <p>Decide which of five DraftDesk items belong in the separated prompt layer versus application code.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of Chapter 3's prompt-change workflow back into the chapter's correct order.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Safeguard completeness check</h3>
+    <p>Confirm every required safeguard — versioned, composition checked, before/after run, diff reviewed, staged rollout — was completed before a DraftDesk prompt change ships.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering as Software — AI Engineering for Everyone</title>
+<meta name="description" content="Treating a prompt as a versioned, tested, reviewed software artifact: structured templates and composition, separating prompt logic from application code, before/after regression comparison, and a real diff-review workflow for prompt changes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-03">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 3</span>
+    <span class="badge-difficulty">Intermediate</span>
+    <span class="reading-time">~32 min</span>
+  </div>
+
+  <h1>Prompt Engineering as Software</h1>
+  <p class="lede">
+    Chapter 1's Wayfinder incident happened because of one thing: a
+    prompt edit that shipped to 100% of traffic the same afternoon it
+    was written, with no version history, no review, and no test
+    against a representative sample. Chapter 2 sketched the fix at the
+    design level — "a versioned system prompt" — but never showed what
+    that actually looks like. This chapter starts Module 2 by building
+    it out in full: prompt templates as composable, versioned
+    artifacts; a real separation between prompt content and application
+    code; a before/after comparison you run before a change ships; and
+    a diff-based code-review workflow for prompt changes, the same
+    discipline a pull request gets. The discipline this chapter teaches
+    is what would have stopped Wayfinder's incident before it started —
+    not a smarter model, not a better prompt, a better <em>process</em>
+    around changing one.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The tone edit that shipped at 4:47pm</a>
+    <a href="#recap">2. What Chapters 1-2 already gave you</a>
+    <a href="#core-shift">3. The core shift: a prompt is a versioned software artifact</a>
+    <a href="#templates">4. Structured prompt templates: composition over one big string</a>
+    <a href="#separation">5. Separating prompt logic from application code</a>
+    <a href="#testing">6. Testing a prompt change before it ships — and where this chapter's job ends</a>
+    <a href="#review">7. Code review for prompt changes: reading a diff</a>
+    <a href="#method">8. A repeatable prompt-change workflow</a>
+    <a href="#thought-process">9. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">10. Points to remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Larkspur Outfitters is a fictional outdoor-gear retailer. Its
+      support team uses "ReplyForge," an internal tool that drafts
+      reply text for a human agent to review and send — the agent stays
+      in the loop, but most drafts go out with only light edits, so the
+      draft's wording is, in practice, most of what the customer reads.
+      ReplyForge handles four ticket categories — shipping delays,
+      sizing/fit questions, returns and refunds, and product-care
+      questions — each with its own instructions, all composed on top
+      of one shared base template that sets tone, formatting, and the
+      company voice.
+    </p>
+    <p>
+      A support lead complains that ReplyForge's drafts read "stiff and
+      corporate" — a fair complaint; several agents have started
+      rewriting most of the tone by hand before sending. An engineer
+      named Priya picks it up, and it looks like a small, safe fix: one
+      sentence in the shared base template, from "Maintain a
+      professional, precise tone" to "Keep it warm, casual, and
+      friendly — like texting a helpful friend." She edits the live
+      prompt string directly in the deployed config, tests it against a
+      couple of shipping-delay tickets in a scratch script, likes what
+      she sees, and ships it to 100% of traffic that same afternoon. No
+      version bump, no diff anyone else reviewed, no check against the
+      other three categories.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">the edit that shipped (one line, in the live config)</span>
+      </div>
+      <pre><code>- BASE_TONE = "Maintain a professional, precise tone."
++ BASE_TONE = "Keep it warm, casual, and friendly -- like texting a helpful friend."
+  # shipped directly to the production prompt string, same afternoon,
+  # tested against 2 shipping-delay tickets, no diff review, no version tag</code></pre>
+    </div>
+    <p>
+      For shipping-delay and sizing tickets, it's a genuine improvement
+      — warmer, more human, agents stop rewriting so much. For
+      returns-and-refund tickets, it quietly breaks something nobody was
+      looking at: the returns template composes the new base tone
+      together with a required disclaimer block ("Refunds are only
+      guaranteed within 30 days of delivery; anything outside that
+      window requires manager approval"). Asked to sound like "texting a
+      helpful friend," the model starts paraphrasing that disclaimer
+      into something softer, or dropping it in favor of a friendly
+      commitment — "no worries, we'll get that sorted for you!" — that
+      reads as a promised refund regardless of the window. Agents, who
+      by now trust ReplyForge's drafts more than they scrutinize them,
+      send several of these out over the following week. A customer
+      holds Larkspur to the promised refund on a return well outside the
+      30-day window; finance flags the discrepancy days later, and
+      nobody can say for certain how many other returns tickets went out
+      the same way, because there's no record of what the prompt even
+      said before Tuesday afternoon.
+    </p>
+    <p>
+      Notice the shape of this failure: no attacker, no model bug, and
+      the change even worked, for three of the four categories it
+      touched. What made it dangerous wasn't the wording — "warmer and
+      more casual" is a completely reasonable instruction — it's that
+      the change skipped every safeguard a normal code change would have
+      gotten: no version anyone could roll back to, no reviewer reading
+      the diff against the other three categories that share the same
+      base template, and no test run against a representative ticket
+      from each one before it reached real customers. This chapter is
+      about building exactly that missing safeguard, as a real,
+      practiced skill — not a warning.
+    </p>
+  </div>
+
+  <section id="recap" class="subtopic">
+    <h2>What Chapters 1-2 Already Gave You</h2>
+    <p>
+      Quick recap, not a re-derivation. Chapter 1 built the six-layer
+      stack — Prompt/Interface, Evaluation, Cost/Latency, Reliability,
+      Deployment, Observability — and used it to diagnose Wayfinder's
+      incident after the fact, where an unversioned "sound warmer" edit
+      to a triage prompt broke a JSON parser and tripled a day's spend.
+      Chapter 2 used the same stack as a design checklist and, for
+      PortfolioPilot's Layer 1 answer, named the target state directly:
+      "a versioned system prompt plus two strict-mode tool schemas" —
+      but deliberately didn't show what that actually looks like as a
+      real, working artifact. This chapter builds exactly that: not a
+      new layer, but the missing depth on Layer 1 both prior chapters
+      pointed at and left for here.
+    </p>
+    <p>
+      One more thing this chapter is <em>not</em>: it isn't the
+      evaluation-harness module. Module 3 (Chapters 5-7) builds the real
+      measurement machinery — a golden set at scale, LLM-as-judge,
+      regression testing wired into CI. This chapter's testing content
+      (Section 6) is deliberately smaller and more immediate: the
+      before/after check a single engineer runs by hand before a prompt
+      change ships, the same way a developer runs a test file locally
+      before opening a pull request, not the CI pipeline that gates
+      every merge. If Chapter 5 sounds like it's teaching the same
+      thing, it isn't — it's teaching what happens after this chapter's
+      discipline is already in place and a team wants that check
+      automated, scaled, and enforced.
+    </p>
+  </section>
+
+  <section id="core-shift" class="subtopic">
+    <h2>The Core Shift: A Prompt Is a Versioned Software Artifact</h2>
+    <p>
+      The single mental shift this chapter asks for: stop thinking of a
+      prompt as a string you edit until it reads well, and start
+      thinking of it as a source file with a change history — the same
+      way you'd think about any other file a production system depends
+      on. A recent engineering write-up on shipping prompt changes
+      states the underlying problem plainly: prompts are "configuration
+      that behaves like code. They are short text artifacts, cheap to
+      edit and often owned by product managers or domain experts rather
+      than engineers, yet a one-line edit can change the behavior of
+      every request that passes through them" — and the actual risk
+      isn't the edit itself, it's that in most teams "a prompt edit
+      changes production behavior the same way a code change does, but
+      ... it skips every safeguard that code changes
+      get."<sup><a href="#src-1">[1]</a></sup> That's exactly what
+      happened to ReplyForge's base template: a one-line edit, no
+      version, no review, no test — and the same underlying mechanism
+      broke Wayfinder in Chapter 1.
+    </p>
+    <div class="what-is">
+      <span class="label">What "versioned" concretely means</span>
+      Every prompt change is a new, named revision with a record of what
+      changed, why, and who approved it — not a live string mutated in
+      place. LangSmith's own prompt-management documentation shows the
+      mechanism directly: pushing an updated prompt "will record it as a
+      new commit and preserve prior versions," and a specific historical
+      version can be loaded again later "by passing the commit
+      hash"<sup><a href="#src-2">[2]</a></sup> — the prompt equivalent of
+      <code>git log</code> and <code>git checkout</code>. You don't need
+      that exact tool to get the discipline; you need the property it
+      gives you: given any prompt in production right now, you can name
+      exactly what it said an hour ago, a week ago, and why it changed
+      in between.
+    </div>
+    <p>
+      Applied to ReplyForge's incident: if the base-tone edit had been a
+      real commit (a new version number, a message like "warm up base
+      tone per support-lead feedback, ticket #4021"), two things change
+      immediately. First, the moment finance flags the refund
+      discrepancy, someone can answer "what did the prompt say before
+      Tuesday" in seconds, not by asking around. Second — and this
+      matters more — the existence of a commit creates a natural place
+      to attach a diff review and a before/after check <em>before</em>
+      the commit ever becomes the live version, which Sections 6 and 7
+      build out.
+    </p>
+  </section>
+
+  <section id="templates" class="subtopic">
+    <h2>Structured Prompt Templates: Composition Over One Big String</h2>
+    <p>
+      ReplyForge's incident had a second root cause, independent of
+      versioning: the base tone instruction and the returns disclaimer
+      lived in the same undifferentiated block of text, so a change
+      aimed at one silently changed how the model treated the other.
+      The fix is structural, not just procedural — compose a prompt out
+      of clearly separated, individually named pieces instead of one
+      long string, the same reason a real codebase is split into
+      functions and modules instead of one file.
+    </p>
+    <p>
+      Anthropic's own prompt-engineering guidance names the mechanism
+      directly: wrapping different kinds of content in their own tags
+      "helps Claude parse complex prompts unambiguously, especially when
+      your prompt mixes instructions, context, examples, and variable
+      inputs," recommending consistent tag names (<code>&lt;instructions&gt;</code>,
+      <code>&lt;context&gt;</code>, <code>&lt;input&gt;</code>) so each
+      kind of content stays legible and separately
+      editable.<sup><a href="#src-3">[3]</a></sup> Applied to
+      ReplyForge, that means the base template and every category block
+      are named, separately-versioned pieces composed together at
+      request time, not one paragraph with the disclaimer buried inside
+      the tone instruction:
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">prompts/replyforge/compose.py (the corrected structure)</span>
+      </div>
+      <pre><code>  BASE_TEMPLATE = """
+  &lt;role&gt;You are a Larkspur Outfitters support assistant drafting a
+  reply for a human agent to review before sending.&lt;/role&gt;
+  &lt;tone&gt;{tone_instruction}&lt;/tone&gt;
+  &lt;format&gt;2-4 short sentences. No bullet lists. No emoji.&lt;/format&gt;
+  &lt;category_instructions&gt;{category_block}&lt;/category_instructions&gt;
+  &lt;required_disclaimers&gt;{disclaimer_block}&lt;/required_disclaimers&gt;
+  &lt;ticket&gt;{ticket_text}&lt;/ticket&gt;
+  """
+
+  # Each piece below is its own file, its own version, its own owner.
+  TONE_V3 = "Keep it warm, casual, and friendly -- like texting a helpful friend."
+  CATEGORY_BLOCKS = {
+      "shipping_delay": load("categories/shipping_delay_v2.txt"),
+      "sizing_fit": load("categories/sizing_fit_v2.txt"),
+      "returns_refund": load("categories/returns_refund_v4.txt"),
+      "product_care": load("categories/product_care_v1.txt"),
+  }
+  # The disclaimer is a SEPARATE, independently versioned block --
+  # a tone change to TONE_V3 cannot silently edit this text, because
+  # it isn't the same string. Legal/compliance owns changes to this file.
+  DISCLAIMERS = {
+      "returns_refund": load("disclaimers/refund_window_v1.txt"),
+  }
+
+  def compose(category, ticket_text):
+      return BASE_TEMPLATE.format(
+          tone_instruction=TONE_V3,
+          category_block=CATEGORY_BLOCKS[category],
+          disclaimer_block=DISCLAIMERS.get(category, ""),
+          ticket_text=ticket_text,
+      )</code></pre>
+    </div>
+    <p>
+      The structural fix here is what would have actually contained
+      Priya's edit: <code>TONE_V3</code> is one named, versioned
+      variable, the refund disclaimer is a separate file with its own
+      version and its own owner (compliance, not the support-tools
+      team), and the XML-tagged template keeps them from bleeding into
+      each other the way one free-form paragraph did. A tone change is
+      now visibly, structurally a change to one block — the diff shows
+      exactly that, and nothing else — instead of an edit buried inside
+      a wall of text that also happened to contain a legally required
+      sentence.
+    </p>
+  </section>
+
+  <section id="separation" class="subtopic">
+    <h2>Separating Prompt Logic from Application Code</h2>
+    <p>
+      Notice what <code>compose()</code> above doesn't do: it doesn't
+      hard-code the tone instruction or the disclaimer text inline in
+      application logic. That's deliberate, and it's the second
+      structural habit this chapter teaches — prompt content lives
+      outside the application codebase that calls it, not mixed into
+      the same files as request handling, retries, or logging.
+    </p>
+    <p>
+      A prompt-management engineering write-up states the reasoning
+      directly: store prompts "outside of git" in a dedicated system (a
+      prompt registry, or at minimum a clearly separated directory with
+      its own review path), because prompt content and application code
+      have different owners and different change cadences — without
+      that separation, "engineering teams become blocked waiting for
+      code deploys to test prompt variations," and non-engineers who
+      should be able to propose a wording change (a support lead, in
+      ReplyForge's case) are locked out of the process
+      entirely.<sup><a href="#src-4">[4]</a></sup> LaunchDarkly's
+      guidance on treating prompts with deployment rigor makes the same
+      point from the operations side: separating prompt configuration
+      from application code means you can "update your prompts
+      instantly... all without touching your codebase," and — critically
+      for a rollout, not just an edit — you can "gradually increase the
+      percentage of users who see a new
+      version"<sup><a href="#src-5">[5]</a></sup> instead of Priya's
+      100%-at-once ship.
+    </p>
+    <div class="what-is">
+      <span class="label">The rule of thumb</span>
+      If changing what the model says requires a code deploy, prompt
+      content and application logic are too tightly coupled. A support
+      lead should be able to propose a tone change as a reviewable diff
+      to a text file; an engineer should be able to add a new tool
+      schema without touching that file. Separate ownership requires
+      separate storage.
+    </div>
+    <p>
+      This also directly explains why ReplyForge's incident propagated
+      so fast: the tone string lived in the same deployed config as
+      everything else, with no staged exposure step between "Priya's
+      local test" and "100% of returns tickets." A separated,
+      independently versioned prompt layer is what makes a staged
+      rollout (5% of traffic, watch the metrics, then scale up) possible
+      at all — Chapter 11 builds the full deployment-pattern toolkit;
+      this chapter's job is making sure the prompt layer is structured
+      so that toolkit has something to act on.
+    </p>
+  </section>
+
+  <section id="testing" class="subtopic">
+    <h2>Testing a Prompt Change Before It Ships — and Where This Chapter's Job Ends</h2>
+    <p>
+      Versioning tells you what changed. Composition tells you where it
+      changed. Neither one tells you whether the change is actually
+      safe to ship. That requires running the new version against a
+      small, fixed, representative set of inputs and comparing the
+      output to the old version's — the prompt equivalent of running a
+      test file before opening a pull request.
+    </p>
+    <p>
+      The same engineering write-up cited above states this as a
+      concrete gate, not an aspiration: "validate the candidate against
+      a golden dataset and score the outputs before any live traffic
+      sees it."<sup><a href="#src-1">[1]</a></sup> For ReplyForge, that
+      "golden dataset" doesn't need to be large or automated to catch
+      Priya's incident — it needs to include one representative ticket
+      from <em>each</em> of the four categories the shared base template
+      touches, run through both the old and new tone string, read side
+      by side:
+    </p>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Old tone (v2)</th>
+          <th>New tone (v3, Priya's edit)</th>
+          <th>Regression?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>shipping_delay</td>
+          <td>Correct, reads as stiff</td>
+          <td>Correct, reads warmer</td>
+          <td>No — genuine improvement</td>
+        </tr>
+        <tr>
+          <td>sizing_fit</td>
+          <td>Correct, reads stiff</td>
+          <td>Correct, reads warmer</td>
+          <td>No — genuine improvement</td>
+        </tr>
+        <tr>
+          <td>returns_refund</td>
+          <td>Disclaimer sentence present, verbatim</td>
+          <td>Disclaimer paraphrased into "no worries, we'll sort you out"</td>
+          <td><strong>Yes — the disclaimer's exact wording is a compliance requirement, not a style choice</strong></td>
+        </tr>
+        <tr>
+          <td>product_care</td>
+          <td>Correct, reads stiff</td>
+          <td>Correct, reads warmer</td>
+          <td>No — genuine improvement</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>
+      Four test cases, read by one person, would have caught this before
+      it shipped — the returns_refund row is the only one that needed a
+      second look, and it's exactly the row Priya's two-shipping-ticket
+      spot check never touched. This is deliberately small-scale: a
+      handful of representative cases, checked by eye, run before a
+      change ships. <strong>It stops being this chapter's job the moment
+      it needs to scale</strong> — a golden set with dozens or hundreds of
+      cases, an automated scoring model instead of a human eye, and a
+      gate wired into a CI pipeline that blocks a merge automatically
+      are Module 3's material (Chapters 5-7), not this chapter's. The
+      skill this chapter teaches is doing the small version by hand,
+      every time, as a habit — the discipline that makes the automated
+      version in Chapter 5 something you're already used to doing, not
+      a brand-new process imposed from outside.
+    </p>
+  </section>
+
+  <section id="review" class="subtopic">
+    <h2>Code Review for Prompt Changes: Reading a Diff</h2>
+    <p>
+      The last missing safeguard is a second set of eyes — not on the
+      output (Section 6 covered that), but on the diff itself, the same
+      way a pull request gets reviewed before merge, not just tested
+      before merge. A recent write-up on reviewing prompt changes states
+      the core problem this closes: "prompts change like code, but we
+      often ship them like comments," and because "small edits can have
+      non-linear effects" on model behavior, every prompt change should
+      be able to answer three questions before it ships: "what improved,
+      what might regress, and how we'll notice."<sup><a href="#src-6">[6]</a></sup>
+    </p>
+    <p>
+      That source's review checklist, applied directly to Priya's diff,
+      would have caught the incident on a specific line: it recommends
+      scanning every prompt diff for output-contract changes, instruction-priority
+      shifts, and <strong>weakened guardrails</strong><sup><a href="#src-6">[6]</a></sup>
+      — and "warm and casual" instructions competing against a required
+      verbatim disclaimer is exactly a weakened-guardrail pattern, visible
+      in the diff itself to a reviewer who's looking for it, without
+      needing to run anything:
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">what a reviewer should have flagged (diff, annotated)</span>
+      </div>
+      <pre><code>  - TONE_V2 = "Maintain a professional, precise tone."
+  + TONE_V3 = "Keep it warm, casual, and friendly -- like texting a helpful friend."
+
+  # REVIEWER NOTE: this tone string is composed into ALL FOUR category
+  # templates via BASE_TEMPLATE, including returns_refund, which also
+  # composes in DISCLAIMERS["returns_refund"] -- a legally required,
+  # verbatim sentence. A "casual, friendly" instruction is a plausible
+  # pressure on a model to paraphrase or soften nearby required text.
+  # BEFORE APPROVING: confirm the before/after check (Section 6) was
+  # run against returns_refund specifically, not just the category
+  # the reported complaint came from.</code></pre>
+    </div>
+    <p>
+      Practically, this means treating every prompt change as a small
+      pull request with its own template, the same recommendation the
+      same source makes directly: store prompts as version-controlled
+      files and "require PR templates documenting behavioral changes and
+      risks."<sup><a href="#src-6">[6]</a></sup> A prompt-management
+      write-up adds the ownership half of this: descriptive commit
+      messages ("warm up base tone per support-lead feedback, ticket
+      #4021," not "update prompt") and access controls so "only
+      authorized individuals can make changes to
+      prompts"<sup><a href="#src-4">[4]</a></sup> — the same principle
+      as requiring a named approver before code reaches production, not
+      "whoever has edit access at the time."
+    </p>
+    <p>
+      None of this requires heavyweight tooling to start. It requires a
+      rule: no prompt change reaches 100% of traffic without (1) a
+      version anyone can name and roll back to, (2) a second person
+      reading the diff against a short checklist like the one above, and
+      (3) the before/after check from Section 6 run against every
+      category the changed piece is composed into — not just the
+      category the original complaint came from.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Prompt-Change Workflow</h2>
+    <p>
+      Here's this chapter's method, stripped to an ordered checklist you
+      can run against any prompt change, from a one-word tone tweak to a
+      new category block. Run it in order — skipping a step is exactly
+      how Priya's edit reached production.
+    </p>
+    <div class="thinking-box">
+      <p><strong>1. Never edit a live prompt string in place.</strong>
+      Every change is a new, named version with a commit message stating
+      what changed and why — "warm up base tone per support-lead
+      feedback, ticket #4021," not a silent overwrite.</p>
+      <p><strong>2. Change one composable piece, not a paragraph that
+      mixes concerns.</strong> If the base template, a category block,
+      and a required disclaimer live in the same undifferentiated
+      string, split them first — a diff should show exactly one named
+      piece changing, not a wall of text with the real change buried
+      inside it.</p>
+      <p><strong>3. Identify every place the changed piece is composed
+      into.</strong> Before testing anything, list every category or
+      call site that includes the changed block — Priya's tone string
+      touched all four categories; her test touched one.</p>
+      <p><strong>4. Run a small before/after check against a
+      representative case from each place identified in step 3.</strong>
+      Read old output and new output side by side for each one. This is
+      a human-scale check (a handful of cases, checked by eye) — not
+      Module 3's automated evaluation harness, though it's the habit
+      that makes that harness feel natural later.</p>
+      <p><strong>5. Get a second person to read the diff, not just the
+      output.</strong> Use a short checklist (output-contract changes,
+      instruction-priority shifts, weakened guardrails, unexpected
+      interactions with a nearby required block) — a diff review catches
+      risks a before/after output check alone can miss, because it
+      reasons about <em>why</em> a change might regress something, not
+      just whether it happened to in the cases tested.</p>
+      <p><strong>6. Ship progressively, not to 100% at once.</strong> A
+      small percentage of traffic first, watched, before a full rollout
+      — Chapter 11's deployment patterns, applied to a prompt change the
+      same as any other production change.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> a prompt needs to change — a tone
+      complaint, a new instruction, a policy update — and the team has
+      to decide how to make that change safely, not just what to
+      change it to.</p>
+      <p><strong>Assumption being made:</strong> that a prompt is "just
+      text," so changing it is lower-stakes than changing code and
+      doesn't need the same process. It isn't lower-stakes — a prompt
+      change reaches every request that hits it the moment it ships,
+      exactly like a code change, but without a compiler, a type
+      checker, or (in most teams) even a diff anyone reviews.</p>
+      <p><strong>What actually distinguishes a well-run prompt change:</strong>
+      not whether the new wording reads better, but whether it exists as
+      a named version with a message, whether it changed one composed
+      piece instead of a paragraph mixing concerns, whether it was
+      checked against every place that piece is composed into (not just
+      the one that prompted the change), whether a second person read
+      the diff, and whether it shipped progressively instead of to
+      everyone at once.</p>
+      <p><strong>Why this matters before Chapter 4:</strong> Chapter 4
+      goes deep on the shape of a model's <em>output</em> — designing a
+      structured-output/tool-calling contract a downstream system can
+      rely on. That contract lives inside the same versioned,
+      composed prompt artifact this chapter just built; Chapter 4
+      assumes you already know how to change that artifact safely and
+      spends its own depth on what the contract itself should look
+      like, not on re-deriving the change-management discipline this
+      chapter owns.</p>
+      <p><strong>Working definition to carry forward:</strong> a prompt
+      is a versioned source artifact, composed from named, separately
+      owned pieces, kept out of application code, checked with a small
+      before/after comparison against every place it's used, reviewed
+      as a diff by a second person, and shipped progressively — the same
+      five habits any other production source file gets, applied to
+      text that happens to be read by a model instead of a compiler.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>A prompt is a versioned source artifact, not a live string
+        you edit in place — every change is a new, named revision with a
+        commit message stating what changed and why, so "what did this
+        say before" is always answerable.</li>
+        <li>Compose prompts from named, separately owned pieces (base
+        template, category blocks, required disclaimers) instead of one
+        undifferentiated paragraph — a change to one piece should show
+        up as a change to exactly that piece in a diff, not buried
+        inside text that also happens to contain something unrelated
+        and load-bearing.</li>
+        <li>Keep prompt content out of application code. If changing
+        what the model says requires a code deploy, prompt content and
+        application logic are too tightly coupled, and a staged rollout
+        of the prompt alone isn't possible.</li>
+        <li>Before a change ships, run a small before/after comparison
+        against a representative case from <em>every</em> place the
+        changed piece is composed into, not just the one that prompted
+        the change. This is a human-scale habit, not Module 3's
+        automated evaluation harness.</li>
+        <li>Review the diff itself, with a second person, using a short
+        checklist for output-contract changes, instruction-priority
+        shifts, and weakened guardrails — a diff review catches risks an
+        output check alone can miss.</li>
+        <li>Ship prompt changes progressively, the same as any other
+        production change — a small percentage of traffic first, watched,
+        before a full rollout to everyone.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      Checked fresh this session, the same discipline as Chapters 1 and
+      2: <code>curl</code> against Ollama's local OpenAI-compatible
+      endpoint. <code>GET /api/tags</code> responded normally and
+      confirmed the same installed model (<code>llama3.2:latest</code>).
+      <code>POST /api/chat</code> again did not return within an
+      18-second timeout — identical to both prior chapters' findings and
+      every sibling TechNaom course's independently reported sandbox
+      behavior. Consequence, stated plainly: ReplyForge's templates,
+      the composed prompt structure, and the before/after table above
+      are a realistic, carefully constructed illustration of a
+      well-documented failure mode and its fix (see sources 1-6 below
+      for the live, fetched documentation this chapter's practices are
+      drawn from), not a transcript this session captured from a running
+      model. No output in this chapter is presented as a live model
+      response, and this chapter has no load-bearing dependency on one —
+      its content is version-control discipline, template structure, and
+      review process, not a captured generation. Chapters 5-7 remain the
+      ones that need Ollama's chat endpoint working for real, and will
+      re-check and disclose honestly when their turn comes.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, not recalled from training data or reused from a prior chapter's citation set without re-verifying:</p>
+    <ol>
+      <li id="src-1">Langfuse, <em>"Prompt CI/CD: version, gate, and roll out prompts like code"</em> —
+      <a href="https://langfuse.com/resources/engineering/prompt-cicd" target="_blank" rel="noopener">langfuse.com/resources/engineering/prompt-cicd</a>.
+      States prompts are "configuration that behaves like code," that "a
+      prompt edit changes production behavior the same way a code
+      change does, but ... it skips every safeguard that code changes
+      get," and that a candidate change should be validated "against a
+      golden dataset" and scored "before any live traffic sees it" — the
+      single most load-bearing source this chapter cites, providing the
+      core framing and the before/after-check gate.</li>
+      <li id="src-2">LangSmith, <em>"Prompt engineering quickstart"</em> —
+      <a href="https://docs.langsmith.com/langsmith/prompt-engineering-quickstart" target="_blank" rel="noopener">docs.langsmith.com/langsmith/prompt-engineering-quickstart</a>.
+      Documents that pushing an updated prompt "will record it as a new
+      commit and preserve prior versions," and that a specific version
+      can be reloaded "by passing the commit hash" — the direct source
+      for this chapter's "prompt as a versioned artifact" framing.</li>
+      <li id="src-3">Anthropic, <em>"Prompting best practices"</em> —
+      <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices" target="_blank" rel="noopener">platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices</a>
+      (this session's fetch of the older, separately named
+      "prompt templates and variables" and "use XML tags" pages
+      redirected here — both topics now live on this single
+      consolidated reference, confirmed live). States that wrapping
+      distinct content types in their own XML tags "helps Claude parse
+      prompts unambiguously, especially when your prompt mixes
+      instructions, context, examples, and variable inputs" — the direct
+      source for this chapter's composed-template structure.</li>
+      <li id="src-4">Jared Zoneraich / PromptLayer, <em>"Best practices: Prompt management and collaboration"</em> —
+      <a href="https://medium.com/promptlayer/scalable-prompt-management-and-collaboration-fff28af39b9b" target="_blank" rel="noopener">medium.com/promptlayer/scalable-prompt-management-and-collaboration</a>.
+      Recommends storing prompts "outside of git" in a dedicated
+      registry, using "descriptive commit messages every time you
+      version a prompt," and restricting edit access so "only authorized
+      individuals can make changes to prompts" — the direct source for
+      this chapter's separation-of-ownership and access-control points.</li>
+      <li id="src-5">LaunchDarkly, <em>"Prompt engineering best practices"</em> —
+      <a href="https://launchdarkly.com/blog/prompt-engineering-best-practices/" target="_blank" rel="noopener">launchdarkly.com/blog/prompt-engineering-best-practices</a>.
+      States that separating prompt configuration from application code
+      lets a team "update your prompts instantly... all without touching
+      your codebase," and recommends staged rollout — "start with 5% of
+      users, watch the metrics, then scale up" — the direct source for
+      this chapter's prompt/code-separation and progressive-rollout
+      points.</li>
+      <li id="src-6">novaelvaris, <em>"Prompt Diffs: Review Your Prompts Like Pull Requests"</em> (DEV Community) —
+      <a href="https://dev.to/novaelvaris/prompt-diffs-review-your-prompts-like-pull-requests-5c1e" target="_blank" rel="noopener">dev.to/novaelvaris/prompt-diffs-review-your-prompts-like-pull-requests</a>.
+      States "prompts change like code, but we often ship them like
+      comments," that every prompt change should answer "what improved,
+      what might regress, and how we'll notice," and recommends scanning
+      diffs for output-contract changes and weakened guardrails — the
+      direct source for this chapter's diff-review checklist and PR-style
+      workflow.</li>
+    </ol>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 3 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>
