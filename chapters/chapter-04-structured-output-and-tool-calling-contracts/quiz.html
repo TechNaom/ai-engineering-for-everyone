@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Structured Output and Tool-Calling Contracts Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for Structured Output and Tool-Calling Contracts.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-04" data-chapter-id="chapter-04">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 4 Quiz</span>
+  <h1>Structured Output and Tool-Calling Contracts</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> In this chapter's Gladstone Benefits hook, the HRIS ingestion code silently ______ any unrecognized relationship value to "child" instead of rejecting it, which is the actual bug.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="defaulted,defaults" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> This chapter's core shift: treat a model's structured response as an ______ from an untrusted caller, not text you optimistically parse.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="api response,api" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> A strict-mode JSON schema requires every object to set ______ to false and every field to be listed in "required" (or modeled as an explicit nullable type).</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="additionalproperties" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> Per this chapter's Section 6, a response can pass every schema check and still be wrong — schema validation enforces ______, not correctness.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="shape" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> When schema validation fails, this chapter recommends a bounded retry with the specific validation error fed back as context, then an explicit ______ once the retry budget is exhausted — never a silent default.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="fallback,escalation" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> A dispatcher should validate a tool call's arguments against its schema ______ execution, not after, and only route calls whose name matches an allowed tool.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="before" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> This chapter reuses Chapter 3's discipline for changing a schema safely: name every real ______ of the schema (not just the model-facing side) before shipping a change.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="consumer,consumers" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> This chapter is explicitly distinguished from Module 3: it gets the shape of a single response right at the call level, while Module 3's evaluation harness measures ______ of output over time, at scale.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="quality,correctness,quality and correctness" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -6,9 +6,10 @@
   set a placeholder path, or sidebar/home will link to a 404. The same
   rule applies to a module's `examPath`: set it to null until that
   module's written exam actually exists in assessments/written-exams/.
-  Chapters 1-2 (Module 1, complete) and Chapter 3 (Module 2, in
-  progress) are live as of this build -- see PROJECT_STATE.md for
-  status and why the course stopped there.
+  Chapters 1-2 (Module 1, complete) and Chapters 3-4 (Module 2, now
+  complete, including its combined written exam) are live as of this
+  build -- see PROJECT_STATE.md for status and why the course stopped
+  there.
 */
 
 window.AIEFE_MODULES = [
@@ -36,7 +37,7 @@ window.AIEFE_MODULES = [
   {
     title: "Module 2 — Prompt Engineering as a Software Discipline",
     summary: "Turning a good prompt into a versioned, tested software artifact.",
-    examPath: null,
+    examPath: "assessments/written-exams/module-2-prompt-versioning-and-contract-design-exam.html",
     chapters: [
       {
         id: "chapter-03",
@@ -49,7 +50,8 @@ window.AIEFE_MODULES = [
         id: "chapter-04",
         num: 4,
         title: "Structured Output and Tool-Calling Contracts",
-        description: "Designing an output contract a downstream system can actually rely on."
+        description: "Designing an output contract a downstream system can actually rely on.",
+        path: "chapters/chapter-04-structured-output-and-tool-calling-contracts/lesson.html"
       }
     ]
   },

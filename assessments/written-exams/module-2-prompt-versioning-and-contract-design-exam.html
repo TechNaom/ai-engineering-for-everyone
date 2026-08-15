@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 2 Written Exam: Prompt Versioning + Contract Design — AI Engineering for Everyone</title>
+<meta name="description" content="Written exam for Module 2 — Prompt Engineering as a Software Discipline: covers Chapter 3's prompt-versioning discipline and Chapter 4's structured-output/tool-calling contract-design discipline.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; All Chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Module 2 — Written Exam</span>
+    <span class="reading-time">~35 min</span>
+  </div>
+  <h1>Module 2 Written Exam: Prompt Versioning + Contract Design</h1>
+
+  <div class="what-is">
+    <span class="label">Plain markdown version</span>
+    This exam is also available as plain markdown, for offline or
+    portable use:
+    <a href="module-2-prompt-versioning-and-contract-design-exam.md">module-2-prompt-versioning-and-contract-design-exam.md</a>.
+  </div>
+
+  <div class="lesson-card">
+    <h2>Coverage</h2>
+    <p>Covers <a href="../../chapters/chapter-03-prompt-engineering-as-software/lesson.html">Chapter 3, "Prompt Engineering as Software"</a> and <a href="../../chapters/chapter-04-structured-output-and-tool-calling-contracts/lesson.html">Chapter 4, "Structured Output and Tool-Calling Contracts"</a> — the curriculum map's stated Module 2 assessment: "prompt-versioning + contract-design exam."</p>
+    <p><strong>Assessment type:</strong> Self-graded written exam — multiple choice plus short-answer/scenario questions. No hidden grading server; work through every question, then check your reasoning against the answer key at the bottom, the same self-check discipline every project in this course already uses.</p>
+    <p><strong>Instructions:</strong> Answer every question before checking the key. For scenario questions, write a real answer in your own words — a passing answer should name the specific chapter mechanism involved, not just assert that "best practices" were followed.</p>
+  </div>
+
+  <h2>Part A &mdash; Prompt Versioning (Chapter 3)</h2>
+  <p>Chapter 3's five-part discipline (versioning, composition, prompt/code separation, before/after testing, diff review) and its six-step prompt-change workflow.</p>
+
+  <div class="quiz-question">
+    <p><strong>A1.</strong> In Chapter 3's ReplyForge incident, which single missing safeguard would have caught the disclaimer regression before it reached any customer, independent of which tickets the engineer happened to spot-check?</p>
+    <ul>
+      <li>(a) A faster model</li>
+      <li>(b) A longer, more detailed base-tone instruction</li>
+      <li>(c) A before/after check run against a representative case from every category the changed piece composes into</li>
+      <li>(d) Increasing the token limit on the response</li>
+    </ul>
+  </div>
+
+  <div class="quiz-question">
+    <p><strong>A2.</strong> Per Chapter 3, what is the concrete, mechanical difference between "versioning" a prompt and just adding a changelog comment at the top of the file?</p>
+    <ul>
+      <li>(a) There is no real difference — both accomplish the same thing</li>
+      <li>(b) Versioning requires a named revision with a record of what changed and why, tied to the ability to reload any prior version on demand — a changelog comment doesn't give you that reload/rollback property</li>
+      <li>(c) A changelog comment is strictly better because it doesn't require extra tooling</li>
+      <li>(d) Versioning only matters for code, not for prompt text</li>
+    </ul>
+  </div>
+
+  <div class="lesson-card">
+    <h3>A3. Short answer / scenario</h3>
+    <p>A team already runs a before/after output check on every prompt change before shipping. A colleague argues a second person reading the diff is now redundant, since the output already looks correct in testing. Using Chapter 3's own reasoning, explain what a diff review catches that a before/after output check alone cannot, and give a concrete example grounded in the ReplyForge incident.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>A4. Short answer / scenario</h3>
+    <p>You inherit a single-string, unversioned system prompt for a live production feature. Using Chapter 3's six-step workflow, describe the first three concrete actions you would take, in order, and why the order matters.</p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">the inherited prompt (for reference)</span>
+      </div>
+      <pre><code>SYSTEM_PROMPT = (
+    "You are a helpful assistant for Contoso Support. Be friendly and "
+    "concise. Never promise a refund without checking the 30-day policy. "
+    "If the customer is angry, de-escalate first."
+)</code></pre>
+    </div>
+  </div>
+
+  <h2>Part B &mdash; Contract Design (Chapter 4)</h2>
+  <p>Chapter 4's contract-design discipline (strict-mode schema design, tool-calling contracts, validating before use, handling malformed output, versioning the contract itself) and its six-step contract-design workflow.</p>
+
+  <div class="quiz-question">
+    <p><strong>B1.</strong> Per Chapter 4, which of the following is required for a JSON schema object to be strict-mode compliant?</p>
+    <ul>
+      <li>(a) Every field must have a default value</li>
+      <li>(b) <code>additionalProperties</code> must be set to <code>false</code>, and every field must appear in <code>required</code> (optional fields modeled as an explicit nullable type)</li>
+      <li>(c) The schema must avoid using enums entirely</li>
+      <li>(d) The schema must be under 10 fields total</li>
+    </ul>
+  </div>
+
+  <div class="quiz-question">
+    <p><strong>B2.</strong> In the lesson's Gladstone Benefits incident, BenefitsBot's tool always returned a schema-correct "domestic_partner" value. What was the actual root cause of the incident?</p>
+    <ul>
+      <li>(a) The model hallucinated an invalid enum value</li>
+      <li>(b) The downstream HRIS ingestion code silently defaulted any unrecognized relationship value to "child" instead of validating and rejecting it, and the two sides of the contract weren't versioned or updated together</li>
+      <li>(c) The prompt was not versioned</li>
+      <li>(d) The tool call exceeded a token limit</li>
+    </ul>
+  </div>
+
+  <div class="lesson-card">
+    <h3>B3. Short answer / scenario</h3>
+    <p>A teammate says: "our tool calls are always strict-mode schema-valid, so we don't need any other validation." Using Chapter 4's own distinction, explain the gap in that reasoning, and give one concrete example (not from the lesson) of a rule a JSON schema cannot express.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>B4. Short answer / scenario</h3>
+    <p>Design the malformed-output handling for a new tool-calling contract at a fictional company of your choosing, using Chapter 4's four-layer approach (independent schema re-validation, business-rule validation, bounded retry with specific feedback, explicit fallback). Be concrete: name what the fallback actually does when the retry budget is exhausted.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>B5. Short answer / scenario</h3>
+    <p>A schema change widens the payment_method enum to add "wire_transfer". Using Chapter 4's contract-versioning discipline (reused directly from Chapter 3's diff-review checklist), name the one question a reviewer must ask about this diff before approving it, and explain what could go wrong if that question isn't asked.</p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">a proposed schema diff</span>
+      </div>
+      <pre><code>  "properties": {
+    "payment_method": {
+-     "enum": ["credit_card", "ach"]
++     "enum": ["credit_card", "ach", "wire_transfer"]
+    }
+  },
+- "required": ["employee_id", "amount", "payment_method"]
++ "required": ["employee_id", "amount", "payment_method"]
+  # (unchanged -- payment_method still required either way)</code></pre>
+    </div>
+  </div>
+
+  <h2>Part C &mdash; Integration (Both Chapters)</h2>
+
+  <div class="lesson-card">
+    <h3>C1. Short answer / scenario</h3>
+    <p>Explain, in your own words, why Chapter 4 is not a repeat of Chapter 3's material, even though both chapters are about "changing something a production system depends on safely." Name the specific thing each chapter's discipline is protecting: what Chapter 3's process protects, and what Chapter 4's contract enforcement protects that Chapter 3's process alone would not have caught in the Gladstone incident.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>C2. Short answer / scenario</h3>
+    <p>A schema change (Chapter 4's material) also happens to include a prompt wording change in the same tool's system instructions (Chapter 3's material) — for example, a new tool schema field paired with an updated instruction telling the model when to use it. Walk through how you would apply both chapters' disciplines together to ship this one change safely, naming at least one step from each chapter's workflow.</p>
+  </div>
+
+  <h2>Answer Key</h2>
+  <details class="qa-item">
+    <summary>Click to reveal the answer key</summary>
+    <div class="qa-body">
+      <h3>Part A:</h3>
+      <p><strong>A1:</strong> (c). A before/after check against every composed category (not just the complaint's category) is the specific safeguard that would have caught the returns_refund disclaimer regression before it shipped — Chapter 3, Section 6.</p>
+      <p><strong>A2:</strong> (b). Versioning gives you a named revision plus the ability to reload any prior version, not just a note about what changed — Chapter 3, Section 3.</p>
+      <p><strong>A3:</strong> A strong answer explains that a before/after check only tells you what happened in the specific test cases you ran — it can't reason about why a change might regress something untested. A diff review inspects the change's mechanism directly (output-contract changes, instruction-priority shifts, weakened guardrails) — exactly the "weakened-guardrail" pattern that broke ReplyForge's disclaimer, visible to a reviewer looking for it regardless of which two tickets were spot-checked.</p>
+      <p><strong>A4:</strong> A strong answer follows Chapter 3's ordered workflow: (1) stop editing the live string directly — give the current text a real, named starting version; (2) split any undifferentiated text into named, composable pieces (role/tone, refund-policy guardrail, de-escalation instruction are three separately identifiable concerns even in one string); (3) identify every place each piece is used before proposing any change. Order matters because skipping straight to "make the edit" without first establishing a version and composition structure reproduces exactly ReplyForge's failure mode.</p>
+      <h3>Part B:</h3>
+      <p><strong>B1:</strong> (b). <code>additionalProperties: false</code> plus every field in <code>required</code> (or modeled as an explicit nullable type) — Chapter 4, Section 4, per both OpenAI's and Anthropic's cited documentation.</p>
+      <p><strong>B2:</strong> (b). The model side worked correctly the entire time; the bug was the downstream code's silent default and the lack of a shared, versioned enforcement boundary between the two systems — Chapter 4's hook and Section 3.</p>
+      <p><strong>B3:</strong> A strong answer states that strict mode guarantees shape (fields, types, enum membership) but cannot express a cross-field or cross-system business rule. A concrete example beyond the lesson's: "the schema can require a numeric discount_percent field, but it cannot enforce that the field is only present when a separate is_promotional boolean is true" — a real cross-field constraint no JSON schema type rule captures on its own, needing a business-rule layer, per Chapter 4 Section 6.</p>
+      <p><strong>B4:</strong> A strong answer names all four layers concretely: independent re-validation of the response against the same schema on the receiving side; a business-rule layer for anything the schema can't express; a bounded retry (e.g., 2 attempts) that feeds the specific validation error back to the model as context, not a generic retry; and an explicit fallback once the budget is exhausted — for example, routing to a human reviewer, never silently defaulting a value.</p>
+      <p><strong>B5:</strong> The reviewer must ask: "does this change widen what the model can emit (or a downstream system will accept) without a matching change on every other real consumer of this schema?" Even though payment_method stays in required either way, if only the model-facing tool schema is updated and the payment-processing system's own validator still rejects (or silently mishandles) "wire_transfer", the exact Gladstone-shaped gap recurs — Chapter 4, Section 8, directly reusing Chapter 3's diff-review checklist.</p>
+      <h3>Part C:</h3>
+      <p><strong>C1:</strong> A strong answer states that Chapter 3's process protects against an unsafe change process — a prompt edited live, untested, unreviewed. Chapter 4's contract enforcement protects against a contract with no shared enforcement boundary — even a perfectly versioned, reviewed change on the model side (as Gladstone's arguably was) can still cause an incident if the receiving system's validation isn't part of the same contract.</p>
+      <p><strong>C2:</strong> A strong answer names at least one concrete step from each: from Chapter 3, identify every place the changed instruction is composed into and run a before/after check against each; from Chapter 4, name every real consumer of the changed schema field and confirm each accepts the new field before shipping. Both changes should ship as one versioned, diff-reviewed unit with a staged rollout.</p>
+    </div>
+  </details>
+
+  <div class="chapter-nav">
+    <a href="../../chapters/chapter-04-structured-output-and-tool-calling-contracts/project/index.html">&larr; Chapter 4 Project</a>
+    <a href="../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

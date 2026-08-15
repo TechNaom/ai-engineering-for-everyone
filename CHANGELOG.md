@@ -5,6 +5,76 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — 2026-08-15 — Chapter 4, completing Module 2
+
+- **Chapter 4 — "Structured Output and Tool-Calling Contracts"**
+  (`chapters/chapter-04-structured-output-and-tool-calling-contracts/`),
+  completing Module 2. Built fresh, in one pass, this session (unlike
+  Chapter 3, which resumed a partially-built prior session):
+  `lesson.html`, `quiz.html`, `exercises/` (`README.md`, `index.html`,
+  `starter.py`, `solution.py`), `practice/` (`README.md`, `index.html`,
+  `starter.py`, `solution.py`), `project/` (`README.md`, `RUBRIC.md`,
+  `index.html`, `starter.py`, `solution.py`), `interview-questions.md` +
+  `.html`, and `quality-audits/chapter-04-audit.md`.
+- **Hook**: Gladstone Benefits' "BenefitsBot" — a tool schema correctly
+  widened to allow a new `"domestic_partner"` dependent-relationship
+  value, while the separately-owned HRIS ingestion code silently
+  defaulted any unrecognized value to `"child"` instead of validating
+  and rejecting it, incorrectly re-categorizing real employees'
+  dependents for four weeks. No attacker, no model bug — the model's
+  output was schema-correct throughout; the gap was a contract-
+  enforcement failure, a genuinely distinct fourth failure shape from
+  Chapters 1-3 (format/cost regression, design bug, and change-process
+  bug, respectively).
+- Teaches JSON schema design and strict mode
+  (`additionalProperties: false`, every field in `required`),
+  tool-calling contracts (name/description/parameters shape plus a
+  five-step parse-validate-route-return-resubmit dispatcher), the
+  schema-valid-versus-correct distinction as the chapter's central new-
+  material finding, malformed-output handling as bounded retry-with-
+  real-feedback plus an explicit fallback (never a silent default), and
+  versioning the contract itself as a direct, explicit reuse of Chapter
+  3's change-management discipline applied to a schema instead of
+  prose.
+- Exercises use Thornbury Travel/TripCraft (8 tasks, 5 production-gear,
+  `solution.py` scores 28/28); practice bank uses 8 fresh orgs
+  (Cattleman's Ridge Veterinary Supply, Ashgrove Property Management,
+  Pinnacle Fitness Studios, Redshaw Auto Parts, Colby Creek Software,
+  Fenwick Legal Services, Openfield Agriculture Co-op, Twin Rivers Grain
+  Cooperative, `solution.py` scores 8/8); the project uses a new
+  fictional org built this session, Wrenfield Data Systems/ExpenseGuard
+  — a fourth distinct project shape, classifying a conditionally-
+  required field a strict-mode schema can't express alone, identifying
+  a schema's real consumers as an architecture fact, and planning
+  business-rule validation and malformed-output handling for a schema
+  change (`solution.py` passes 7/7 structural checks, argued to score
+  20/20 against `RUBRIC.md`).
+- **Module 2's combined written exam built this session** —
+  `assessments/written-exams/module-2-prompt-versioning-and-contract-design-exam.md`
+  + `.html`, per the curriculum map's "prompt-versioning +
+  contract-design exam" and the gap Chapter 3's own audit explicitly
+  flagged as deferred rather than dropped. Three parts (Chapter 3
+  material, Chapter 4 material, integration questions spanning both),
+  with a full, reasoned answer key.
+- Grounded in 6 sources verified live this session (Anthropic's
+  structured-outputs and tool-use documentation, OpenAI's structured-
+  outputs and function-calling guides, and two independently verified
+  production-engineering write-ups on the schema-valid-versus-correct
+  gap). All 6 returned a clean live response; both OpenAI URLs
+  redirected to a new host (HTTP 301, followed and confirmed,
+  consistent with Chapter 2's earlier finding).
+- **Ollama re-checked fresh this session**: `/api/tags` OK, `/api/chat`
+  again did not return within an 18-second timeout — consistent with
+  every prior chapter's finding, disclosed directly in the lesson text.
+- **Quality audit** (`quality-audits/chapter-04-audit.md`) — honest,
+  extends the fictional-org exclusion check through Chapter 4.
+- Registered in `assets/chapters-data.js` (`path` added to the existing
+  placeholder entry; Module 2's `examPath` set to the new written exam),
+  and marked live in `index.html` and `docs/curriculum/index.html`,
+  including updated hero stats (4 of 13 chapters, 2 of 6 modules).
+- Site-wide link check (27 real content HTML files, excluding
+  `templates/`): 316 internal href/src targets, 0 broken.
+
 ### Added — 2026-08-15 — Chapter 3, starting Module 2
 
 - **Chapter 3 — "Prompt Engineering as Software"**

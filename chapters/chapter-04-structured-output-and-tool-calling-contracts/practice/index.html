@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Structured Output and Tool-Calling Contracts Practice Bank — AI Engineering for Everyone</title>
+<meta name="description" content="Eight fast scenario-based practice items for Structured Output and Tool-Calling Contracts.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-04">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../exercises/index.html">&larr; Back to exercises</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 4 Practice Bank</span>
+    <span class="reading-time">~20 min, fast pattern recognition</span>
+  </div>
+  <h1>Practice Bank: Structured Output and Tool-Calling Contracts</h1>
+  <p>
+    Eight short, independent scenarios, each its own fictional system —
+    none of them Gladstone Benefits/BenefitsBot (the lesson) or
+    Thornbury Travel/TripCraft (the exercises) again. Each scenario is a
+    few sentences and one judgment call about this chapter's discipline.
+    The point of this bank isn't depth on one system (that's what the
+    exercises did) — it's speed and accuracy across many different
+    systems, the way a real contract review actually feels: a fast
+    parade of "is this contract actually safe to rely on" questions
+    across a whole backlog of schema changes.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Practice standard</span>
+    Eight scenarios. Two are pure judgment calls with no single obvious
+    "gotcha" keyword (Scenario 5 asks whether always being strict-mode
+    valid is sufficient reasoning to skip further validation; Scenario 6
+    asks whether skipping a retry-and-fallback path is sound because
+    failures are rare) — these test judgment, not just pattern matching
+    against a label.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect 8/8.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 1</span>
+    <h3>Cattleman's Ridge Veterinary Supply</h3>
+    <p>Cattleman's Ridge's ordering assistant has a tool schema whose top-level parameters object leaves additionalProperties unset, so extra, unlisted fields are silently allowed through. Is this schema strict-mode compliant?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 2</span>
+    <h3>Ashgrove Property Management</h3>
+    <p>Ashgrove's maintenance-request tool checks that a returned unit_id is schema-valid (a string), then immediately writes it to the work-order system, without checking whether that unit_id actually exists. Is skipping that existence check a real gap?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 3</span>
+    <h3>Pinnacle Fitness Studios</h3>
+    <p>Pinnacle's class-booking assistant returns valid JSON with the right fields and types, but a session_time of "25:00" — not a real time of day. Which malformed-response category does this fall under?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 4</span>
+    <h3>Redshaw Auto Parts</h3>
+    <p>An engineer wants to widen a part_category enum from 5 values to 6, updating both the model-facing tool definition and the warehouse system's validator in the same change. Does this still require a new, named contract version?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 5 &middot; Judgment</span>
+    <h3>Colby Creek Software</h3>
+    <p>A team says: "our tool calls are already strict-mode schema-valid every time, so we don't need any additional validation on our side." Is that reasoning sound?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 6 &middot; Judgment</span>
+    <h3>Fenwick Legal Services</h3>
+    <p>A team argues malformed tool-call output is rare enough that a bounded retry-with-feedback path isn't worth building — just let it fail and have someone notice later. Is that a sound decision?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 7 &middot; Production-gear</span>
+    <h3>Openfield Agriculture Co-op</h3>
+    <p>Openfield's supply-order tool has an 8-second total latency budget. Each model call takes 2 seconds, and 2 seconds are reserved for the final response after a valid result. What's the maximum number of retry attempts that fit?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 8 &middot; Production-gear</span>
+    <h3>Twin Rivers Grain Cooperative</h3>
+    <p>Twin Rivers' delivery-scheduling tool schema has 7 total properties on its top-level parameters object. For strict-mode compliance, how many must appear in the "required" array?</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../exercises/index.html">&larr; Exercises</a>
+    <a href="../interview-questions.html">Interview Questions &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

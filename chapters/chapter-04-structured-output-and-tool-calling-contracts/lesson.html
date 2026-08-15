@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Structured Output and Tool-Calling Contracts — AI Engineering for Everyone</title>
+<meta name="description" content="Designing a structured-output and tool-calling contract a downstream system can actually rely on: JSON schema and strict mode, validating before use rather than a hopeful string parse, handling malformed output, and versioning the contract itself as a software artifact.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-04">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 4</span>
+    <span class="badge-difficulty">Intermediate</span>
+    <span class="reading-time">~34 min</span>
+  </div>
+
+  <h1>Structured Output and Tool-Calling Contracts</h1>
+  <p class="lede">
+    Chapter 3 taught you how to change a prompt safely. This chapter is
+    about something Chapter 3 deliberately left alone: the shape of what
+    comes back. A model's response isn't just text a human reads — the
+    moment a downstream system parses it, calls a function with it, or
+    writes it to a database, that response is an API contract, whether
+    anyone designed it as one or not. This chapter builds that contract
+    on purpose: JSON schema and strict mode, validating a response
+    before it's used (not just hoping the model behaved), handling a
+    malformed or schema-violating response without a crash, and
+    versioning the contract itself exactly the way Chapter 3 versions
+    prompt text — because a schema is also a software artifact a real
+    system depends on.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The dependent who lost coverage nobody meant to drop</a>
+    <a href="#recap">2. What Chapters 1-3 already gave you</a>
+    <a href="#core-shift">3. The core shift: an output contract, not a hopeful parse</a>
+    <a href="#schema-design">4. Designing the schema: JSON schema and strict mode</a>
+    <a href="#tool-contracts">5. Tool-calling contracts: the shape and the dispatcher</a>
+    <a href="#validation">6. Validating before use: schema-valid is not the same as correct</a>
+    <a href="#malformed">7. Handling malformed output: bounded retries, not silent defaults</a>
+    <a href="#versioning-contract">8. Versioning the contract itself</a>
+    <a href="#method">9. A repeatable contract-design workflow</a>
+    <a href="#thought-process">10. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">11. Points to remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Gladstone Benefits is a fictional mid-size company. Its internal
+      tool "BenefitsBot" helps employees make changes during open
+      enrollment — an employee describes what they want in chat, and
+      BenefitsBot drafts a structured enrollment change that it submits
+      by calling a <code>submit_enrollment</code> function against
+      Gladstone's HRIS (human resources information system). The
+      function's arguments follow a schema: an employee ID, a plan ID,
+      an effective date, and a list of dependents, each with a name and
+      a relationship (spouse, child, and — as of this enrollment period
+      — domestic partner, a category HR just added).
+    </p>
+    <p>
+      An engineer named Marcus updates BenefitsBot's tool schema so the
+      model can now emit <code>"relationship": "domestic_partner"</code>
+      for a dependent, and ships it. The model side of the change works
+      exactly as intended — for employees enrolling a domestic partner,
+      BenefitsBot correctly returns <code>"domestic_partner"</code>
+      every time. The problem is on the other end of the contract: the
+      HRIS ingestion code, owned by a different team, wasn't touched by
+      Marcus's change. It still only recognizes two relationship values,
+      and it doesn't reject anything else — it defaults:
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">hris_ingest.py (the code nobody touched)</span>
+      </div>
+      <pre><code>def ingest_dependent(dependent):
+    # "Hopeful" parse: unrecognized values silently become "child"
+    # instead of being rejected. No schema check runs before this
+    # dict is written to the HRIS.
+    relationship = dependent.get("relationship", "child")
+    if relationship not in ("spouse", "child"):
+        relationship = "child"   # <-- the actual bug
+    return {"name": dependent["name"], "relationship": relationship}</code></pre>
+    </div>
+    <p>
+      For four weeks, every domestic partner BenefitsBot correctly
+      identified got silently re-labeled "child" on the way into the
+      HRIS — wrong for tax-reporting purposes, and for several employees
+      whose plan didn't cover "child"-category dependents the same way,
+      it meant a real person lost coverage nobody meant to drop. Nobody
+      caught it immediately because BenefitsBot's own output looked
+      completely correct — the model never returned "child" for a
+      domestic partner. The defect was entirely on the downstream side
+      of a contract that was never actually enforced end to end.
+    </p>
+    <p>
+      Notice the shape of this failure: no attacker, no model bug, and
+      the model's output was schema-correct the whole time. What broke
+      is a gap this chapter exists to close — nothing validated the
+      response against a real, shared schema before it hit production
+      data, the tool definition wasn't in strict mode so an unrecognized
+      enum value wasn't rejected anywhere, and the two sides of the
+      contract (what the model could emit, what the downstream code
+      accepted) changed independently instead of together, as one
+      versioned artifact. This chapter is about building the contract
+      so that can't happen quietly.
+    </p>
+  </div>
+
+  <section id="recap" class="subtopic">
+    <h2>What Chapters 1-3 Already Gave You</h2>
+    <p>
+      Quick recap, not a re-derivation. Chapter 1 built the six-layer
+      stack and used it to diagnose an incident after the fact. Chapter
+      2 used the same stack as a design checklist and, for
+      PortfolioPilot's Layer 1 answer, named a target state directly: "a
+      versioned system prompt plus two strict-mode tool schemas" — but
+      didn't build out what a strict-mode tool schema actually is.
+      Chapter 3 built the change-management discipline for a prompt as a
+      versioned, composed, reviewed software artifact — never edit
+      live, compose from named pieces, check every composition site,
+      before/after test, diff review, staged rollout.
+    </p>
+    <p>
+      This chapter assumes you already have that discipline as a working
+      habit and spends its own depth on a different question entirely:
+      not "how do I change this artifact safely" (Chapter 3's job), but
+      "what should the artifact's <em>output</em> actually guarantee to
+      whatever system reads it." Gladstone's incident wasn't a process
+      failure the way ReplyForge's was — Marcus's change was arguably
+      versioned and reviewed on the model side. It failed because the
+      contract itself had no enforcement boundary connecting the two
+      systems that depended on it. That's new material, and it's this
+      chapter's whole job.
+    </p>
+    <p>
+      One more boundary worth naming explicitly, because it's easy to
+      confuse with this chapter's content: this is <strong>not</strong>
+      Module 3's evaluation-harness material (Chapters 5-7). This chapter
+      is about getting the <em>shape</em> of a single response right and
+      reliable at the call level — does this JSON parse, does it match
+      the schema, does the downstream system accept or reject it safely.
+      Module 3 is about measuring the <em>quality and correctness</em> of
+      a model's output over time, across hundreds of examples, to catch
+      a regression before users do. A response can be perfectly
+      schema-valid and still be a bad answer — Section 6 shows exactly
+      that gap. Getting the shape right is this chapter's job. Judging
+      whether the content inside that shape is good is Module 3's.
+    </p>
+  </section>
+
+  <section id="core-shift" class="subtopic">
+    <h2>The Core Shift: An Output Contract, Not a Hopeful Parse</h2>
+    <p>
+      The mental shift this chapter asks for: stop treating a model's
+      structured response as text you optimistically <code>json.loads()</code>
+      and reach into with <code>.get()</code>, and start treating it as
+      an API response from an untrusted, occasionally-wrong caller — the
+      same posture you'd take toward user input on a public HTTP
+      endpoint, not toward output from a function you wrote yourself. A
+      recent production write-up on this exact failure mode states the
+      distinction plainly: teams should "treat LLM output as an
+      untrusted API" requiring real, multi-layer validation, "not merely
+      a text generation task"<sup><a href="#src-5">[5]</a></sup> — and a
+      companion piece on the same problem is specific about why that
+      posture matters even when a provider's schema enforcement is
+      turned on: "grammar constraints remove one failure class; they do
+      not remove the need for a validation
+      boundary."<sup><a href="#src-6">[6]</a></sup>
+    </p>
+    <div class="what-is">
+      <span class="label">What "output contract" concretely means</span>
+      A named, versioned schema that specifies exactly which fields a
+      response must contain, their types, and their allowed values — plus
+      an explicit answer to "what happens when a response doesn't match
+      it" that runs in code, every time, before that response is used for
+      anything. Gladstone's incident had a schema on the model side and
+      no enforcement at all on the ingestion side — that gap between "a
+      schema exists" and "a schema is enforced end to end" is exactly
+      what this chapter closes.
+    </div>
+    <p>
+      Applied to Gladstone: if <code>hris_ingest.py</code> had validated
+      every incoming dependent against the same schema BenefitsBot's tool
+      definition used — rejecting, not defaulting, any relationship value
+      outside the current enum — the mismatch would have surfaced as a
+      loud, immediate error the day Marcus's change shipped, not a silent
+      four-week data-quality incident discovered by accident. Sections
+      4-7 build exactly that: how to design the schema, how to wire it
+      into a tool-calling contract, how to validate a response against it
+      before use, and what to do when validation fails.
+    </p>
+  </section>
+
+  <section id="schema-design" class="subtopic">
+    <h2>Designing the Schema: JSON Schema and Strict Mode</h2>
+    <p>
+      Both major providers now offer a real mechanism for constraining a
+      model's output to a schema at generation time, not just hoping a
+      prompt instruction is followed. OpenAI's structured outputs
+      documentation is direct about the reliability problem this solves:
+      it "ensures the model will always generate responses that adhere
+      to your supplied JSON Schema, so you don't need to worry about the
+      model omitting a required key, or hallucinating an invalid enum
+      value," and — specifically relevant to Gladstone's incident — this
+      is a real upgrade over unconstrained JSON generation because
+      "Structured Outputs ensure schema
+      adherence"<sup><a href="#src-3">[3]</a></sup> where plain JSON mode
+      only ensures the output parses as JSON at all, with no guarantee
+      it matches your fields. OpenAI's function-calling guide states the
+      specific mechanical requirement for its strict mode: strict mode
+      "ensures function calls reliably adhere to the function schema"
+      and requires that <code>additionalProperties</code> be set to
+      <code>false</code> on every object and that every field in
+      <code>properties</code> be listed as
+      required<sup><a href="#src-4">[4]</a></sup> (an optional field is
+      still modeled — as a nullable type — not simply omitted from
+      <code>required</code>).
+    </p>
+    <p>
+      Anthropic's structured-outputs documentation names the same
+      guarantee in almost identical language and is explicit about what
+      it replaces: without it, "Claude can generate malformed JSON
+      responses or invalid tool inputs that break your applications,"
+      even with careful prompting, producing "parsing errors from
+      invalid JSON syntax," "missing required fields," and "schema
+      violations requiring error handling and
+      retries"<sup><a href="#src-1">[1]</a></sup> — precisely the
+      category of bug this chapter exists to close before it reaches
+      production. Anthropic's mechanism has two separate, composable
+      parts worth naming distinctly: <code>output_config.format</code>
+      constrains what shape Claude's own response takes, and
+      <code>strict: true</code> on a tool definition constrains how
+      Claude calls <em>your</em> function — "JSON outputs control
+      Claude's response format (what Claude says)" while "Strict tool
+      use validates tool parameters (how Claude calls your
+      functions)"<sup><a href="#src-1">[1]</a></sup>, and the two are
+      meant to be used together in an agentic system, not as
+      alternatives.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">schemas/submit_enrollment_v2.json (strict-mode, the fix)</span>
+      </div>
+      <pre><code>{
+  "name": "submit_enrollment",
+  "description": "Submit a benefits enrollment change to the HRIS.",
+  "strict": true,
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "employee_id": {"type": "string"},
+      "plan_id": {"type": "string"},
+      "effective_date": {"type": "string", "format": "date"},
+      "dependents": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string"},
+            "relationship": {
+              "type": "string",
+              "enum": ["spouse", "child", "domestic_partner"]
+            }
+          },
+          "required": ["name", "relationship"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["employee_id", "plan_id", "effective_date", "dependents"],
+    "additionalProperties": false
+  }
+}
+  # v2: "domestic_partner" added to the enum. Note what strict mode buys
+  # you here -- if the enum ever drifts out of sync with what the HRIS
+  # accepts again, a value outside it is REJECTED before the model can
+  # even emit it, not silently accepted and defaulted downstream.</code></pre>
+    </div>
+    <p>
+      This is the schema-design half of the fix. It's necessary but not
+      sufficient on its own — Section 6 shows exactly why a
+      strict-mode-compliant response still isn't automatically a
+      <em>correct</em> one, which is why validation has to happen on the
+      downstream side too, not just at generation time.
+    </p>
+  </section>
+
+  <section id="tool-contracts" class="subtopic">
+    <h2>Tool-Calling Contracts: The Shape and the Dispatcher</h2>
+    <p>
+      A tool/function definition is a contract with three load-bearing
+      parts, and OpenAI's function-calling guide is explicit about all
+      three: a <code>name</code>, a <code>description</code> that gives
+      "details on when and how to use the function," and a
+      <code>parameters</code> JSON schema defining the input
+      arguments<sup><a href="#src-4">[4]</a></sup> — the same three
+      things Section 4's <code>submit_enrollment</code> schema names
+      directly. Naming the schema isn't the end of the contract, though;
+      the same guide is specific about what your application has to do
+      with a tool call once the model returns one, as a five-step
+      sequence: parse the call safely (extract the call ID, the
+      function name, and the JSON-encoded arguments), validate before
+      execution (confirm the name matches an allowed tool and the
+      arguments conform to the schema), route through a dispatcher that
+      only calls expected functions with validated inputs, return
+      results paired with the original call ID, and resubmit to the
+      model for a final response<sup><a href="#src-4">[4]</a></sup> —
+      explicitly "to prevent arbitrary code execution and ensure
+      predictable behavior."<sup><a href="#src-4">[4]</a></sup>
+    </p>
+    <p>
+      Anthropic's tool-use documentation describes the same round trip —
+      Claude replies with a <code>tool_use</code> block naming the tool
+      and its arguments, your application executes the call, and a
+      <code>tool_result</code> block carries the outcome back for
+      Claude's final answer<sup><a href="#src-2">[2]</a></sup> — and its
+      "when required parameters are missing" guidance is a useful,
+      honest caution for a Gladstone-shaped system: if a prompt doesn't
+      supply enough information to fill a required parameter, "this
+      behavior is not guaranteed" that the model will ask rather than
+      guess, "especially for more ambiguous prompts and for less capable
+      models"<sup><a href="#src-2">[2]</a></sup> — one more reason the
+      dispatcher, not the model's good behavior, has to be the actual
+      enforcement point.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">dispatcher.py (validate before execute, not after)</span>
+      </div>
+      <pre><code>ALLOWED_TOOLS = {"submit_enrollment": (SUBMIT_ENROLLMENT_SCHEMA, submit_enrollment)}
+
+def dispatch(tool_call):
+    name = tool_call["name"]
+    if name not in ALLOWED_TOOLS:
+        return tool_error(tool_call, f"Unknown tool: {name}")
+
+    schema, handler = ALLOWED_TOOLS[name]
+    args = tool_call["arguments"]  # already parsed JSON
+
+    # Validate BEFORE execution -- not a hopeful .get() inside handler().
+    errors = validate_against_schema(args, schema)
+    if errors:
+        return tool_error(tool_call, f"Schema violation: {errors}")
+
+    return handler(**args)</code></pre>
+    </div>
+  </section>
+
+  <section id="validation" class="subtopic">
+    <h2>Validating Before Use: Schema-Valid Is Not the Same as Correct</h2>
+    <p>
+      Here's the finding that explains why Gladstone's incident is
+      genuinely subtle, not just a missing <code>if</code> statement: a
+      response can pass every schema check and still be wrong, and no
+      provider's structured-output mechanism claims otherwise. OpenAI's
+      own guide says so directly — "Structured Outputs can still contain
+      mistakes. If you see mistakes, try adjusting your instructions,
+      providing examples..., or splitting tasks into simpler
+      subtasks"<sup><a href="#src-3">[3]</a></sup>, and a recent
+      production write-up on this exact gap names the mechanism: "JSON
+      mode and structured output enforce shape, not correctness — a
+      response can match every field and still be
+      wrong,"<sup><a href="#src-5">[5]</a></sup> giving a concrete
+      example of the category of bug a schema literally cannot catch: "a
+      schema can say <code>amount</code> must be a positive decimal. It
+      cannot say 'if discounted is true, the original amount must be
+      greater than the current amount.'"<sup><a href="#src-5">[5]</a></sup>
+    </p>
+    <p>
+      Gladstone's incident is exactly this shape one layer over: nothing
+      in the model-side schema (before the fix) could express "this enum
+      value must also be one the HRIS ingestion code currently accepts"
+      — that's a cross-system business rule, not a type or a required
+      field, and it needed its own validation layer, run against the
+      real downstream allow-list, not assumed from the schema alone. A
+      companion source names the same principle from the provider-gap
+      angle: "the constraint engines cannot enforce everything your
+      schema means" — citing that "Anthropic doesn't enforce numeric
+      ranges, OpenAI rejects root unions, and none can verify cross-field
+      invariants" — so the discipline it recommends is to "parse every
+      response through the same ... schema you sent" on your own side,
+      independently, rather than trusting the provider's enforcement
+      alone.<sup><a href="#src-6">[6]</a></sup>
+    </p>
+    <div class="what-is">
+      <span class="label">Two validation layers, not one</span>
+      <strong>Schema validation</strong> — does this response have the
+      right fields, types, and allowed values? A provider's strict mode
+      does most of this at generation time; re-checking it independently
+      on your own side costs little and catches drift. <strong>Business-
+      rule validation</strong> — is this response consistent with facts
+      the schema can't express, like "this enum value is one the
+      downstream system currently recognizes," or "this effective date
+      isn't before the employee's hire date"? This layer has to be
+      written and maintained separately, and it's exactly the layer
+      Gladstone's <code>hris_ingest.py</code> was missing.
+    </div>
+  </section>
+
+  <section id="malformed" class="subtopic">
+    <h2>Handling Malformed Output: Bounded Retries, Not Silent Defaults</h2>
+    <p>
+      Validation only matters if something real happens when it fails.
+      <code>hris_ingest.py</code>'s actual bug wasn't "no validation
+      exists" in the abstract — it's that when validation logically
+      should have failed (an unrecognized relationship value), the code
+      substituted a default and moved on instead of stopping or
+      retrying. A production write-up on this exact failure pattern
+      names the fix directly: "before any structured output enters your
+      pipeline, validate it against a schema. If it fails, retry with
+      error feedback — not with the same prompt, but with what went
+      wrong,"<sup><a href="#src-6">[6]</a></sup> and it's specific about
+      what makes a retry actually effective rather than a second roll of
+      the dice: "the retry is driven by real validator output, not a
+      generic 'try again'
+      message."<sup><a href="#src-5">[5]</a></sup>
+    </p>
+    <p>
+      For a tool call, that means feeding the specific schema-validation
+      error back to the model as new context on the retry attempt — "the
+      <code>relationship</code> field must be one of spouse, child,
+      domestic_partner; you returned 'partner'" — not silently
+      substituting a default value in application code the way
+      Gladstone's ingestion did, and not just re-asking the exact same
+      prompt and hoping for a different answer. Retries also need an
+      explicit budget and a defined failure path, not an infinite loop:
+      set "retry limits and fallback behavior before production
+      traffic"<sup><a href="#src-6">[6]</a></sup> — for Gladstone, a
+      real fallback might be routing the enrollment to a human HR
+      reviewer after two failed validation attempts, not silently
+      accepting a best-guess value on attempt three.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">retry_with_feedback.py (bounded, error-specific, with a real fallback)</span>
+      </div>
+      <pre><code>MAX_RETRIES = 2
+
+def get_valid_enrollment(prompt, schema):
+    errors = None
+    for attempt in range(MAX_RETRIES + 1):
+        augmented_prompt = prompt if errors is None else (
+            f"{prompt}\n\nYour previous response failed validation: "
+            f"{errors}. Fix exactly this and resubmit."
+        )
+        response = call_model(augmented_prompt)
+        errors = validate_against_schema(response, schema)
+        if not errors:
+            return response, "ok"
+    # Budget exhausted -- a real fallback, not a silent default.
+    return None, "escalate_to_human_review"</code></pre>
+    </div>
+    <p>
+      Notice what this pattern deliberately does <em>not</em> do: it
+      never accepts a schema-violating response "close enough," and it
+      never silently substitutes a value the way
+      <code>hris_ingest.py</code>'s <code>if relationship not in
+      (...)</code> line did. A failed validation either becomes a
+      specific, actionable retry or an explicit, visible escalation —
+      never a quiet default that looks like success in a log line.
+    </p>
+  </section>
+
+  <section id="versioning-contract" class="subtopic">
+    <h2>Versioning the Contract Itself</h2>
+    <p>
+      This is the section that most directly builds on, rather than
+      repeats, Chapter 3 — and it's the fix for the actual root cause of
+      Gladstone's incident, which wasn't missing validation alone. It
+      was that the schema change and the downstream code that depended
+      on it changed independently, with no shared version connecting
+      them. A contract is a software artifact exactly the same way a
+      prompt is, and it should get the identical treatment Chapter 3
+      built: never mutate a live schema in place, give every schema
+      change a new, named version with a real commit message, identify
+      every place that consumes the schema before shipping a change (not
+      just the model-facing side), and ship progressively rather than to
+      100% of enrollment traffic at once.
+    </p>
+    <p>
+      Applied concretely to Marcus's change: the composition-site
+      question Chapter 3 taught you to ask about a prompt piece
+      ("everywhere this changed piece is used, not just where the
+      complaint came from") applies identically to a schema field. The
+      <code>relationship</code> enum has (at minimum) two real
+      consumers: BenefitsBot's tool definition, and
+      <code>hris_ingest.py</code>'s own acceptance check. A real diff
+      review of Marcus's change, using Chapter 3's own weakened-guardrail
+      checklist, should have asked the schema-specific version of that
+      question directly: <strong>does this change widen what the model
+      can emit without a matching change to what every downstream
+      consumer accepts?</strong> That single question, asked before
+      shipping, would have caught Gladstone's incident on the diff
+      itself, the same way Chapter 3's reviewer note would have caught
+      ReplyForge's tone change on the diff, before either one ever
+      reached production data.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The rule of thumb:</strong> a schema change is not
+      "done" when the model-facing definition is updated and the tests
+      against it pass. It's done when every system that parses,
+      validates, or persists that schema's output has been identified,
+      updated in the same versioned change, and tested together — the
+      schema-contract equivalent of Chapter 3's composition-coverage
+      rule, applied across service boundaries instead of prompt
+      pieces.</p>
+    </div>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Contract-Design Workflow</h2>
+    <p>
+      This chapter's method, as an ordered checklist you can run against
+      any structured-output or tool-calling contract, new or changed.
+    </p>
+    <div class="thinking-box">
+      <p><strong>1. Design the schema in strict mode from the
+      start.</strong> Every object gets <code>additionalProperties:
+      false</code>; every field is either in <code>required</code> or
+      modeled as an explicit nullable type — not an implicit "the model
+      will probably include it."</p>
+      <p><strong>2. Name every real consumer of the schema, not just the
+      model-facing side.</strong> A tool definition has (at least) two
+      audiences: the model that emits arguments, and the code that
+      accepts and acts on them. List both before changing either.</p>
+      <p><strong>3. Validate on your own side, independently of provider
+      enforcement.</strong> Strict mode reduces the failure surface; it
+      does not replace re-checking the response against the same schema
+      in your own code, especially for anything a provider's constraint
+      engine can't express (cross-field rules, external allow-lists).</p>
+      <p><strong>4. Add a business-rule validation layer for anything a
+      type system can't express.</strong> "This enum value is one the
+      downstream system currently recognizes" is exactly this kind of
+      rule — it lives in code, not in the schema, and someone has to own
+      keeping it in sync.</p>
+      <p><strong>5. Define a bounded retry-with-feedback path and a real
+      fallback.</strong> A validation failure becomes a specific retry
+      (the actual error, fed back as context) up to a fixed budget, then
+      an explicit, visible escalation — never a silent default.</p>
+      <p><strong>6. Version the contract and ship changes progressively,
+      across every consumer at once.</strong> Reuse Chapter 3's full
+      discipline — named version, descriptive commit message, diff
+      review asking whether the change widens what's emitted without a
+      matching change to what's accepted, staged rollout — applied to a
+      schema instead of prose.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> a downstream system needs to act on a
+      model's output programmatically — call a function, write to a
+      database, trigger a workflow — and someone has to decide what
+      guarantees that handoff actually has.</p>
+      <p><strong>Assumption being made:</strong> that turning on a
+      provider's structured-output or strict-mode feature is the whole
+      job, because "the model can't return anything wrong now." It
+      isn't the whole job — strict mode guarantees shape, not
+      correctness, and a schema alone cannot express a cross-system rule
+      like "this value must also be one the downstream code currently
+      accepts." Gladstone's incident happened with a schema in place on
+      the model side; the gap was everywhere else.</p>
+      <p><strong>What actually distinguishes a contract a downstream
+      system can rely on:</strong> not whether a schema exists, but
+      whether it's enforced in strict mode, independently re-validated
+      on the receiving side, backed by a business-rule layer for what
+      types can't express, paired with a bounded retry-and-fallback path
+      for when validation fails, and versioned as one artifact across
+      every real consumer — not just the model-facing definition.</p>
+      <p><strong>Why this matters before Module 3:</strong> Chapters 5-7
+      measure whether a model's output is <em>good</em> — accurate,
+      on-policy, an improvement over the last version — across a real
+      evaluation set. None of that measurement is meaningful if the
+      pipeline feeding it can't reliably produce a parseable, schema-
+      conformant response in the first place. This chapter is what makes
+      Module 3's harness something you can actually run against
+      real output, not something that chokes on malformed JSON before
+      it gets to measure anything interesting.</p>
+      <p><strong>Working definition to carry forward:</strong> a
+      structured-output or tool-calling contract is a versioned schema,
+      enforced in strict mode at generation time, independently
+      re-validated on the receiving side against both type rules and
+      business rules, backed by a bounded retry-with-feedback path and a
+      real fallback for failures, and changed only as one unit across
+      every system that depends on it — the same rigor a real internal
+      API gets, applied to a boundary that happens to have a model on
+      one side of it.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>Treat a model's structured response as an API response from
+        an untrusted caller, not text you optimistically parse — the
+        same posture a public HTTP endpoint gets, not the posture you'd
+        give a function you wrote yourself.</li>
+        <li>Design the schema in strict mode from the start:
+        <code>additionalProperties: false</code> on every object, every
+        field in <code>required</code> or modeled as an explicit
+        nullable type — both major providers document this as removing
+        an entire class of malformed-output failures at generation
+        time.</li>
+        <li>Strict mode guarantees shape, not correctness. A response can
+        pass every schema check and still violate a business rule a type
+        system can't express — that needs its own validation layer,
+        re-checked independently on the receiving side, not assumed from
+        the schema alone.</li>
+        <li>When validation fails, retry with the specific error fed
+        back as context, within a fixed budget, then escalate to an
+        explicit fallback — never silently default a value the way
+        Gladstone's ingestion code did.</li>
+        <li>A contract is a software artifact, exactly like a prompt.
+        Version it, name every real consumer (not just the model-facing
+        side) before changing it, diff-review whether a change widens
+        what's emitted without a matching change to what's accepted, and
+        ship progressively — Chapter 3's full discipline, applied to a
+        schema.</li>
+        <li>This chapter gets the shape of a response right and reliable
+        at the call level. Module 3 (Chapters 5-7) measures whether the
+        content inside that shape is actually good, at scale, over time
+        — a different job that depends on this one already working.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      Checked fresh this session, the same discipline as Chapters 1-3:
+      <code>curl</code> against Ollama's local OpenAI-compatible
+      endpoint. <code>GET /api/tags</code> responded normally and
+      confirmed the same installed model (<code>llama3.2:latest</code>,
+      whose model card reports <code>tools</code> among its listed
+      capabilities). <code>POST /api/chat</code> again did not return
+      within an 18-second timeout (<code>curl -m 18</code>, exit code
+      28) — identical to every prior chapter's finding in this sandbox.
+      Consequence, stated plainly: the schemas, the dispatcher code, and
+      the retry-with-feedback pattern shown above are realistic,
+      carefully constructed illustrations of documented provider
+      mechanisms (see sources 1-4 below for the live, fetched provider
+      documentation this chapter's schema and dispatcher examples are
+      drawn from) and of a real, independently reported production
+      failure pattern (sources 5-6) — not a transcript captured from a
+      running model this session, and not a claim that this specific
+      Python was executed against a live tool-calling model. No output
+      in this chapter is presented as a live model response. Chapters
+      5-7 remain the ones that need Ollama's chat endpoint working for
+      real, and will re-check and disclose honestly when their turn
+      comes.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, not recalled from training data or reused from a prior chapter's citation set without re-verifying:</p>
+    <ol>
+      <li id="src-1">Anthropic, <em>"Structured outputs"</em> —
+      <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs" target="_blank" rel="noopener">platform.claude.com/docs/en/build-with-claude/structured-outputs</a>.
+      States that without structured outputs "Claude can generate
+      malformed JSON responses or invalid tool inputs that break your
+      applications," and distinguishes <code>output_config.format</code>
+      ("JSON outputs control Claude's response format") from
+      <code>strict: true</code> tool use ("validates tool parameters") —
+      the direct source for this chapter's two-mechanism framing in
+      Section 4.</li>
+      <li id="src-2">Anthropic, <em>"Tool use with Claude"</em> —
+      <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">platform.claude.com/docs/en/agents-and-tools/tool-use/overview</a>.
+      Documents the full tool-use round trip (a <code>tool_use</code>
+      block naming the tool and arguments, application-side execution, a
+      <code>tool_result</code> block carrying the outcome back) and
+      states plainly that when required parameters are missing, a model
+      asking rather than guessing "is not guaranteed... especially for
+      more ambiguous prompts and for less capable models" — the direct
+      source for Section 5's dispatcher-as-real-enforcement-point
+      argument.</li>
+      <li id="src-3">OpenAI, <em>"Structured Outputs"</em> —
+      <a href="https://developers.openai.com/api/docs/guides/structured-outputs" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/structured-outputs</a>
+      (this session's fetch of <code>platform.openai.com/docs/guides/structured-outputs</code>
+      redirected here, HTTP 301, followed and confirmed live). States
+      structured outputs "ensures the model will always generate
+      responses that adhere to your supplied JSON Schema" and, distinctly
+      from JSON mode, "ensure schema adherence" — but also warns plainly
+      that "Structured Outputs can still contain mistakes" — the direct
+      source for both Section 4's strict-mode guarantee and Section 6's
+      "shape is not correctness" caution.</li>
+      <li id="src-4">OpenAI, <em>"Function calling"</em> —
+      <a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/function-calling</a>
+      (this session's fetch of <code>platform.openai.com/docs/guides/function-calling</code>
+      redirected here, HTTP 301, followed and confirmed live). States
+      strict mode "ensures function calls reliably adhere to the
+      function schema," requiring <code>additionalProperties: false</code>
+      and every property marked required, and lays out the five-step
+      parse/validate/route/return/resubmit sequence "to prevent arbitrary
+      code execution and ensure predictable behavior" — the direct
+      source for Section 5's dispatcher pattern.</li>
+      <li id="src-5">Rost Glukhov, <em>"Your LLM JSON Is Valid — And Still Wrong"</em> (Medium) —
+      <a href="https://medium.com/@rosgluk/your-llm-json-is-valid-and-still-wrong-12dbbecf1fdc" target="_blank" rel="noopener">medium.com/@rosgluk/your-llm-json-is-valid-and-still-wrong</a>.
+      States "JSON mode and structured output enforce shape, not
+      correctness — a response can match every field and still be
+      wrong," names business-rule/cross-field validation as the missing
+      layer schema checks can't cover, and recommends "the retry is
+      driven by real validator output, not a generic 'try again'
+      message" — the direct source for Section 6's core distinction and
+      part of Section 7's retry guidance.</li>
+      <li id="src-6">Digital Applied, <em>"Structured Output That Holds: LLM JSON in Production"</em> —
+      <a href="https://www.digitalapplied.com/blog/llm-structured-output-json-reliability-production" target="_blank" rel="noopener">digitalapplied.com/blog/llm-structured-output-json-reliability-production</a>.
+      States "grammar constraints remove one failure class; they do not
+      remove the need for a validation boundary," recommends a bounded
+      "failed parse becomes a bounded retry with the validation errors
+      appended to the prompt," and frames each provider's schema subset
+      as "a versioned API surface: documented in your codebase, tested in
+      CI, and owned by someone" — the direct source for this chapter's
+      "treat the contract as a versioned artifact" framing in Section 8
+      and the retry-budget guidance in Section 7.</li>
+    </ol>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 4 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

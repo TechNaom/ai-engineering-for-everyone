@@ -30,19 +30,19 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-3 are complete — Module 1 (the Engineering Mental Model) is
-fully shipped, and Chapter 3 (starting Module 2, Prompt Engineering as a
-Software Discipline) is now live.** This repo builds one chapter at a
-time, validated before scaling, per the TechNaom master workflow.
-Chapter 4 and beyond are intentionally NOT built yet.
+Chapters 1-4 are complete — Module 1 (the Engineering Mental Model) and
+Module 2 (Prompt Engineering as a Software Discipline) are both fully
+shipped, including Module 2's combined written exam.** This repo builds
+one chapter at a time, validated before scaling, per the TechNaom master
+workflow. Chapter 5 and beyond are intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
   sibling courses, where an empty dir's `.gitkeep` gets missed and CI's
   structure-check catches it on the first real run, is avoided here by
   starting with it in place; `.gitkeep` was removed from
-  `chapters/chapter-02-*/` and `chapters/chapter-03-*/` once each had
-  real content), `docs/curriculum/CURRICULUM_MAP.md`,
+  `chapters/chapter-02-*/` through `chapters/chapter-04-*/` once each
+  had real content), `docs/curriculum/CURRICULUM_MAP.md`,
   `docs/discovery-notes.md`, `docs/course-architecture.md`, `README.md`,
   this file, `PROJECT_STATE.md`, `LICENSE`/`LICENSE-CONTENT`,
   `CONTRIBUTING.md`, `CHANGELOG.md`.
@@ -74,6 +74,21 @@ Chapter 4 and beyond are intentionally NOT built yet.
   prompt/code separation, a human-scale before/after check, diff review,
   and a repeatable six-step prompt-change workflow. See
   `quality-audits/chapter-03-audit.md`.
+- **Chapter 4 ("Structured Output and Tool-Calling Contracts") is built
+  and live** — completes Module 2, built fresh in one pass this session.
+  Hook: Gladstone Benefits' "BenefitsBot" — a tool schema correctly
+  widened to allow a new dependent-relationship enum value, while a
+  separately-owned downstream system silently defaulted any value it
+  didn't recognize instead of validating and rejecting it, with no
+  attacker and no model bug. Teaches JSON schema design and strict mode,
+  tool-calling contract shape and dispatcher validation, the
+  schema-valid-versus-correct distinction (this chapter's central
+  finding), bounded retry-with-feedback for malformed output, and
+  versioning the contract itself as a direct reuse of Chapter 3's
+  discipline. Also builds Module 2's combined written exam
+  (`assessments/written-exams/module-2-prompt-versioning-and-contract-design-exam.md`/`.html`),
+  the two-chapter assessment Chapter 3's own audit explicitly deferred
+  rather than dropped. See `quality-audits/chapter-04-audit.md`.
 
 ## Naming conventions
 
@@ -136,29 +151,26 @@ Chapter 4 and beyond are intentionally NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-3 are
-complete — Module 1 is fully shipped, Module 2 is half-shipped.**
-Chapter 4, "Structured Output and Tool-Calling Contracts" (completing
-Module 2), is the next chapter to build. See `PROJECT_STATE.md`'s "Next
-Recommended Task" section for detailed, session-specific build notes
-(what Chapter 3 already built that Chapter 4 should reuse rather than
-re-derive, what's genuinely new material for Chapter 4, the current
-fictional-org exclusion list, the Module 2 combined-assessment gap
-Chapter 3's audit flagged, and the Ollama/citation re-verification
-discipline to repeat).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-4 are
+complete — Module 1 and Module 2 are both fully shipped**, including
+Module 2's combined written exam. Chapter 5, "Building an Evaluation
+Harness" (starting Module 3), is the next chapter to build. See
+`PROJECT_STATE.md`'s "Next Recommended Task" section for detailed,
+session-specific build notes (what Chapters 3-4 already built that
+Chapter 5 should reuse rather than re-derive, what's genuinely new
+material for Chapter 5, the current fictional-org exclusion list, the
+Module 3 assessment shape to scope or honestly defer, and the
+Ollama/citation re-verification discipline to repeat — including why
+Ollama's `/api/chat` status matters more for Chapter 5 than it did for
+Chapters 1-4).
 
 ## Next task after that
 
-Once Chapter 4 ships (completing Module 2): **Chapter 5, "Building an
-Evaluation Harness"** — starts Module 3, and is where Chapter 3's
-deliberately small, human-scale before/after check gets replaced with
-real, automated, scaled measurement machinery (a golden set at scale,
-metrics, and the beginning of CI-for-prompts) — Chapter 3's lesson
-explicitly named this handoff ("If Chapter 5 sounds like it's teaching
-the same thing, it isn't — it's teaching what happens after this
-chapter's discipline is already in place and a team wants that check
-automated, scaled, and enforced"). One chapter at a time, validated
-before scaling.
+Once Chapter 5 ships (starting Module 3): **Chapter 6, "LLM-as-Judge and
+Human-in-the-Loop Evaluation"** — deepens Module 3 with when an
+automated judge is trustworthy and when a human needs to be in the
+loop, building on Chapter 5's harness rather than re-deriving it. One
+chapter at a time, validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

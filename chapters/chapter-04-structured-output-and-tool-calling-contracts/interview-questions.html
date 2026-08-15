@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Structured Output and Tool-Calling Contracts Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Structured Output and Tool-Calling Contracts.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-04">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 4 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Structured Output and Tool-Calling Contracts</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) In the lesson's hook, Gladstone's BenefitsBot always returned the correct "domestic_partner" value, but dependents still got mis-enrolled as "child." Was that a model bug?</h2>
+    <p><strong>Strong answer:</strong> No — the model side of the contract worked exactly as intended the whole time. The bug was entirely downstream: the HRIS ingestion code defaulted any relationship value it didn't recognize to "child" instead of rejecting it, and the tool wasn't in strict mode, so nothing forced both sides of the contract to stay in sync. The fix isn't a smarter model — it's enforcing the schema on the receiving end and treating an unrecognized value as an error, not a default.</p>
+    <p><strong>Red flag:</strong> Blames the model for "not being careful enough," rather than identifying that the downstream code silently substituted a default instead of validating and rejecting.</p>
+    <p><strong>Follow-up:</strong> "Name the one specific line of code that caused this incident, and what it should have done instead."</p>
+    <p><strong>What this proves:</strong> Understands the chapter's core distinction — schema-correct model output is not the same as a safe end-to-end contract.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What does "strict mode" concretely require in a JSON schema, per this chapter?</h2>
+    <p><strong>Strong answer:</strong> Every object must set <code>additionalProperties</code> to <code>false</code>, and every field must appear in <code>required</code> — an optional field is modeled as an explicit nullable type rather than simply omitted from required. This removes an entire class of failures at generation time: a model can't emit an extra field, and can't silently omit a field the schema expects.</p>
+    <p><strong>Red flag:</strong> Describes strict mode as "the model tries harder to return good JSON" rather than naming the specific mechanical requirements.</p>
+    <p><strong>Follow-up:</strong> "If a field is genuinely optional, how do you model it in a strict-mode schema without leaving it out of required?"</p>
+    <p><strong>What this proves:</strong> Knows the actual mechanism, not just that "strict mode makes output more reliable."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) A teammate says: "our tool calls are always strict-mode schema-valid, so we don't need any other validation." What's the gap in that reasoning?</h2>
+    <p><strong>Strong answer:</strong> Strict mode guarantees shape — fields, types, enum membership — but can't express a cross-field or cross-system business rule, like "this enum value must also be one the downstream system currently recognizes." A response can pass every schema check and still be wrong in exactly this way — Gladstone's "domestic_partner" was a valid enum value, but the downstream system didn't actually accept it yet. That gap needs its own business-rule validation layer, checked independently.</p>
+    <p><strong>Red flag:</strong> Treats "schema-valid" and "correct" as synonyms, or can't give a concrete example of a rule a JSON schema can't express.</p>
+    <p><strong>Follow-up:</strong> "Give one more example, beyond the lesson's, of a business rule a JSON schema literally cannot enforce."</p>
+    <p><strong>What this proves:</strong> Understands the schema-valid-versus-correct distinction as a real engineering gap, not a slogan.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) Your dispatcher validates a tool call's arguments before executing the handler. A colleague wants to move validation to happen after, "since it's faster to just try it." What's wrong with that?</h2>
+    <p><strong>Strong answer:</strong> Validating before execution is what prevents a malformed or out-of-contract call from having any real-world effect — validating after means the handler (which might write to a database or submit an HRIS change) already ran on unvalidated input. This is the parse-then-validate-then-execute sequence the chapter's cited sources describe, specifically to prevent unsafe execution. A rejected call costs nothing; an executed-then-rejected one may already be irreversible.</p>
+    <p><strong>Red flag:</strong> Treats validation ordering as a pure performance question without recognizing post-execution validation can't undo a side effect that already happened.</p>
+    <p><strong>Follow-up:</strong> "Name one Gladstone-shaped consequence of validating after execution instead of before."</p>
+    <p><strong>What this proves:</strong> Understands validate-before-use as a safety property, not a style preference.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Your team ships structured-output contracts to several downstream consumers. A schema change (widening an enum) passes all your tests. Is it safe to ship?</h2>
+    <p><strong>Strong answer:</strong> Not necessarily — "passes our tests" only tells you the model-facing side works with data you thought to write. The real question is whether every actual consumer of the schema (not just the one your team owns) has been identified and updated in the same versioned change. Gladstone's incident happened with a change that likely passed tests on the model side; it failed because a second consumer, owned by a different team, was never touched.</p>
+    <p><strong>Red flag:</strong> Equates "our tests pass" with "safe to ship" without asking who else depends on this schema.</p>
+    <p><strong>Follow-up:</strong> "How would you discover, systematically, every real consumer of a given schema in a system you didn't build?"</p>
+    <p><strong>What this proves:</strong> Recognizes a contract's safety depends on every party to it changing together.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) You're designing the malformed-output handling for a new tool-calling contract. What do you build, and in what order?</h2>
+    <p><strong>Strong answer:</strong> First, independent schema re-validation on the receiving side, not just trust in provider strict-mode enforcement. Second, a business-rule validation layer for anything the type system can't express. Third, a bounded retry path where a failed validation feeds the specific error back to the model as context, not a generic "try again." Fourth, a hard retry budget with an explicit fallback (e.g., escalate to a human), so a persistent failure never becomes a silent default or an infinite loop.</p>
+    <p><strong>Red flag:</strong> Proposes retries without first establishing what specific, actionable validation failure triggers them, or has no fallback once the budget is exhausted.</p>
+    <p><strong>Follow-up:</strong> "What's the difference between a retry-with-feedback loop and just calling the model again with the same prompt?"</p>
+    <p><strong>What this proves:</strong> Can design malformed-output handling as a layered system, not a single retry loop bolted on.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) Design a governance process for structured-output contracts across an organization with many teams building against shared internal systems. What do you require?</h2>
+    <p><strong>Strong answer:</strong> Treat every schema as a versioned API surface with a named owner. Require: strict-mode compliance by default; every schema change lists every real consumer, discovered systematically (a registry or contract-test suite), not just the requesting team's own consumer; a schema change and every affected consumer ship as one versioned, diff-reviewed unit; contract tests run in CI so a mismatch fails a build instead of reaching production; every integration has an independent business-rule validation layer and a bounded retry-with-fallback path, audited on a schedule.</p>
+    <p><strong>Red flag:</strong> Proposes a purely advisory guideline with no enforcement mechanism — the exact gap that let Gladstone's incident happen.</p>
+    <p><strong>Follow-up:</strong> "How would contract tests in CI have specifically caught Gladstone's incident before it shipped?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts a single-engineer discipline into an enforced, org-wide process with real teeth.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team wants an LLM to call an increasingly large, dynamic set of internal tools, with new tools added by different teams over time. How do you keep the output contract reliable as the tool surface grows?</h2>
+    <p><strong>Strong answer:</strong> Scale the same disciplines rather than abandon them under growth pressure. Every tool schema is strict-mode compliant and discoverable in a registry, so new teams reuse existing contracts instead of inventing near-duplicates. Ownership is explicit per schema, so "every real consumer" has a concrete person to notify. Contract tests run automatically against every registered consumer on any schema change. Business-rule validation and retry-with-fallback paths are shared infrastructure every new integration uses by default, not reinvented per team.</p>
+    <p><strong>Red flag:</strong> Assumes growth is purely a tooling/scale problem and doesn't address the governance and ownership gap that let a Gladstone-shaped incident happen with even a small number of consumers.</p>
+    <p><strong>Follow-up:</strong> "What's the first thing that breaks if a new team skips the shared retry-with-fallback infrastructure and builds their own ad hoc version?"</p>
+    <p><strong>What this proves:</strong> Can reason about how a single-contract discipline needs to become organizational infrastructure to hold up under real growth.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Build the Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>
