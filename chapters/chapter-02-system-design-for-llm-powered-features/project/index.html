@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design for LLM-Powered Features Project — AI Engineering for Everyone</title>
+<meta name="description" content="L1 Guided project, part 2: design a texting assistant's architecture from a one-sentence business requirement, using Chapter 2's full method.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-02">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 2 Project &middot; L1 Guided, part 2 of 2</span>
+    <span class="reading-time">~50 min</span>
+  </div>
+  <h1>Project: Design SmileLine's Architecture</h1>
+  <p>
+    This project completes the course's L1 Guided project (per the
+    curriculum map: "diagnose a given LLM feature's stack gaps and
+    design a fix plan," ships after Chapter 2). Chapter 1's project had
+    you <strong>diagnose</strong> an existing system, BillBuddy, fact by
+    fact. This one has you <strong>design a fix plan</strong> — a full
+    architecture — for a brand-new feature from a one-sentence business
+    requirement: Amberlea Dental Group, a fictional 12-office dental
+    practice, wants a texting assistant ("SmileLine") patients can
+    message about a symptom's urgency, a procedure's cost, or a
+    reschedule request, all in one conversation, with fast replies,
+    launching across all 12 offices within the quarter.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    This mirrors exactly what Chapter 2's own lesson did for Thornwell
+    Brokerage's PortfolioPilot — you're now doing the same design
+    method yourself, on a fresh requirement, in a different domain,
+    without the lesson doing it for you first. Design, not just
+    diagnosis, is the skill this project adds to Chapter 1's.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the request-path decision,
+    the deterministic/nondeterministic split, the architecture decision,
+    the failure modes, and all six stack-layer answers, then run
+    <code>python3 starter.py</code> to see a structural self-check (this
+    task is open-ended, so it verifies completeness and well-formedness,
+    not one exact wording). Compare against <code>solution.py</code>,
+    then self-grade against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>The one-sentence business requirement, and six named SmileLine subtasks to classify: judging a symptom's urgency, looking up a procedure's cost, checking real appointment availability, executing a reschedule, composing the reply, and deciding whether to escalate to a human.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A request-path decision with justification; a deterministic/nondeterministic classification for all six subtasks with real reasons; an architecture decision (prompt, RAG, fine-tune, or agent) that explicitly explains why the other three don't fit; at least four SmileLine-specific failure modes each with a real control; and a real, specific design answer for all six of Chapter 1's stack layers — the same shape as the lesson's own PortfolioPilot walkthrough, applied by you, to a fresh feature.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference design scoring a full 20/20 — not the only correct design, since this project is intentionally open-ended.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design for LLM-Powered Features Practice Bank — AI Engineering for Everyone</title>
+<meta name="description" content="Eight fast scenario-based practice items for System Design for LLM-Powered Features.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-02">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../exercises/index.html">&larr; Back to exercises</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 2 Practice Bank</span>
+    <span class="reading-time">~20 min, fast pattern recognition</span>
+  </div>
+  <h1>Practice Bank: System Design for LLM-Powered Features</h1>
+  <p>
+    Eight short, independent scenarios, each its own fictional system —
+    none of them Thornwell Brokerage/PortfolioPilot or Driftwood
+    Grocers/SubSwap again. Each scenario is a few sentences and one
+    design judgment. The point of this bank isn't depth on one system
+    (that's what the exercises did) — it's speed and accuracy across
+    many different systems, the way a real design review actually
+    feels: a fast parade of "what's the right call here" questions
+    across a whole backlog of feature requests.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Practice standard</span>
+    Eight scenarios. Two are pure judgment calls with no single obvious
+    "gotcha" keyword (Scenario 5 asks whether a streaming-by-default
+    policy is sound reasoning; Scenario 6 asks you to prioritize between
+    two real but unequal gaps) — these test judgment, not just pattern
+    matching against a label.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect 8/8.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 1</span>
+    <h3>Ashford Parcel</h3>
+    <p>A driver-facing internal app needs a one-word ETA update in under a second while the driver is parked outside a delivery stop, computed from live GPS and traffic data already cached and refreshed every 10 seconds. What request path fits: synchronous, asynchronous, or streaming?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 2</span>
+    <h3>Bellwood Health Clinic</h3>
+    <p>An intake assistant needs to confirm the next available appointment slot by checking the clinic's scheduling system. Should that subtask be handled by deterministic code, or is it genuinely the model's job?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 3</span>
+    <h3>Cranmoor Legal Aid</h3>
+    <p>A public-facing Q&amp;A tool must answer eligibility questions by citing the exact section of a 3,000-page legal-aid handbook that's updated monthly. Which architecture fits best?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 4</span>
+    <h3>Windmere Retail</h3>
+    <p>Windmere wants the smallest, cheapest possible model to reliably rewrite every product description into their exact "friendly and concise" brand voice at huge volume — and plain prompting alone hasn't held the format consistently across thousands of trials. Which architecture fits best?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 5 &middot; Judgment</span>
+    <h3>Oakstead Credit Union</h3>
+    <p>A team says: "let's stream every response by default, since streaming can only help." Per this chapter's own discussion of streaming's trade-offs, is that reasoning sound?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 6 &middot; Judgment</span>
+    <h3>Pinehaven Telecom</h3>
+    <p>Two real, unequal gaps, only one fixable before next week's launch: (a) an agentic account-changes assistant with no bounded autonomy and no human-confirmation step before executing a plan change, or (b) no golden set yet for a read-only FAQ-answering prompt change. Which is the higher-priority fix?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 7 &middot; Production-gear</span>
+    <h3>Rosewick Manufacturing</h3>
+    <p>A defect-report summarizer's team has budget for one investment. Which of four candidates — a bigger model, a secondary model provider behind a circuit breaker, a UI redesign, or a faster developer laptop — most directly closes a Reliability gap in the request path?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 8 &middot; Production-gear</span>
+    <h3>Talbridge University</h3>
+    <p>An academic-advising chatbot both fetches a student's real GPA/credits (fine) and, unprompted, decides across an unknown number of steps whether to autonomously drop or add courses on the student's behalf, with no human confirmation step before it executes. Is this architecture over-scoped for what the task needs, or under-scoped?</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../exercises/index.html">&larr; Exercises</a>
+    <a href="../interview-questions.html">Interview Questions &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design for LLM-Powered Features — AI Engineering for Everyone</title>
+<meta name="description" content="A repeatable method for designing an LLM-powered feature's architecture: the request path, the deterministic/nondeterministic split, the prompt-vs-RAG-vs-fine-tune-vs-agent decision, failure-mode enumeration, and where each of Chapter 1's six stack layers shows up before a line of code exists.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-02">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 2</span>
+    <span class="badge-difficulty">Intermediate</span>
+    <span class="reading-time">~30 min</span>
+  </div>
+
+  <h1>System Design for LLM-Powered Features</h1>
+  <p class="lede">
+    Chapter 1 gave you the six-layer stack and showed it applied to one
+    incident, after the fact. This chapter teaches the skill Chapter 1
+    only demonstrated: how to design an LLM-powered feature's
+    architecture <em>before</em> a line of it exists — where the model
+    call sits in the request path, what's deterministic versus what
+    isn't, when to reach for a plain prompt versus RAG versus
+    fine-tuning versus an agent, what fails and how, and where each
+    stack layer shows up in a concrete design. You'll get a repeatable
+    design-review method and a full worked example on a feature with a
+    genuinely different shape from Chapter 1's: a customer-facing,
+    streaming assistant instead of an internal batch triage job.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The demo that couldn't survive market open</a>
+    <a href="#recap">2. What Chapter 1 already gave you</a>
+    <a href="#request-path">3. The request path: sync, async, and streaming</a>
+    <a href="#determinism">4. Deterministic vs. nondeterministic: what to push out of the model</a>
+    <a href="#architecture-decision">5. The architecture decision: prompt, RAG, fine-tune, or agent</a>
+    <a href="#failure-modes">6. Failure-mode enumeration</a>
+    <a href="#stack-mapping">7. Mapping the six-layer stack onto a concrete design</a>
+    <a href="#method">8. A repeatable design-review method</a>
+    <a href="#thought-process">9. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">10. Points to remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Thornwell Brokerage is a fictional online investing platform. Its
+      product team wants a feature that's been on the roadmap for a
+      year: let a customer open the mobile app and ask, in plain
+      English, "how's my portfolio doing this year" or "why did my
+      balance drop yesterday," and get a real answer instead of
+      clicking through four screens of charts. The business requirement
+      arrives as one sentence in a planning doc: <em>"Customers should
+      be able to ask questions about their own portfolio and get a
+      conversational answer, right in the app, at launch-day
+      volume."</em> An engineer named Dana is handed that sentence and
+      told to ship "PortfolioPilot" in six weeks.
+    </p>
+    <p>
+      Dana's first design is the one almost every team reaches for
+      first: one model call. At the start of a conversation, the
+      backend fetches the customer's full account snapshot — balances,
+      holdings, recent transactions — serializes it to JSON, and stuffs
+      it into the prompt's context alongside the conversation history.
+      The model is asked to answer questions using that JSON, including
+      computing things like year-to-date return when a customer asks
+      for one. The request is synchronous: the app calls one endpoint,
+      waits, and renders the full reply when it arrives. It works
+      cleanly against Dana's own test account, and against a dozen
+      colleagues' accounts in a hallway demo. It ships.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">portfoliopilot_v1.py (the design that shipped)</span>
+      </div>
+      <pre><code>  def handle_question(account_id, question, history):
+      # Fetched once, at the start of the conversation.
+      snapshot = fetch_full_account_snapshot(account_id)  # ~40-60 KB of JSON
+
+      prompt = build_prompt(snapshot, history, question)
+      # One synchronous call. The customer's screen shows a spinner
+      # until this returns -- no partial output, no streaming.
+      response = llm.chat.completions.create(
+          model="gpt-4.1",
+          messages=prompt,
+      )
+      return response.choices[0].message.content  # rendered all at once</code></pre>
+    </div>
+    <p>
+      Launch morning, 9:31 a.m., market open. Trading volume across the
+      app spikes, and so does PortfolioPilot usage — customers checking
+      what an overnight move did to their balances, all inside the same
+      few minutes. Two things go wrong within the hour, and a third
+      surfaces by lunchtime. First, latency: each request already took
+      6-9 seconds end to end (large context, one blocking call, no
+      streaming), and under load the app's connection pool starts
+      queuing requests behind each other; a meaningful share of
+      customers see a timeout instead of an answer. Second, staleness: a
+      customer asks a follow-up mid-conversation ("what about now?")
+      forty seconds after a fast intraday price move — the snapshot was
+      fetched once, at the start of the conversation, and the model
+      answers confidently from data that's already out of date. Third,
+      and the one that reaches compliance by lunch: a customer asks for
+      their year-to-date return, the model computes it itself from the
+      raw numbers in its context instead of using a value anyone
+      verified, and gets the arithmetic subtly wrong — off by enough to
+      matter, in a regulated product where a wrong number in writing is
+      a real problem, not a rounding curiosity.
+    </p>
+    <p>
+      Notice what's <em>not</em> the cause here: the model didn't
+      misbehave, there was no attacker, and the underlying model was the
+      same one that worked fine in the demo. Every failure traces back
+      to a design decision made before any code was written — a
+      synchronous request path chosen for a launch-day-volume feature, a
+      model asked to compute a number instead of look one up, and a data
+      fetch treated as a one-time event inside a conversation that can
+      run for minutes. This chapter is about making those decisions on
+      purpose, with a repeatable method, instead of discovering them the
+      way Dana did.
+    </p>
+  </div>
+
+  <section id="recap" class="subtopic">
+    <h2>What Chapter 1 Already Gave You</h2>
+    <p>
+      Quick recap, not a re-derivation. Chapter 1 built the working
+      definition of an LLM feature as software with a nondeterministic,
+      expensive, unversioned dependency, and the six-layer stack —
+      Prompt/Interface, Evaluation, Cost/Latency, Reliability,
+      Deployment, Observability — as the lens for diagnosing a feature
+      that already exists. This chapter uses that exact same lens on a
+      feature that doesn't exist yet: instead of tracing a postmortem
+      backward through the six layers the way Chapter 1's Northfield
+      walkthrough did, you're going to place each layer <em>forward</em>,
+      as a design decision, before the first request ever hits
+      production. If the six-layer vocabulary (or Wayfinder's incident)
+      isn't fresh, Chapter 1 is a five-minute reread; this chapter
+      assumes it, it doesn't repeat it.
+    </p>
+    <p>
+      What's genuinely new here is the shape of the problem. Wayfinder
+      was an internal, asynchronous batch job — tickets arrive, get
+      processed, and a human never waits on the response in real time.
+      PortfolioPilot is the opposite shape: customer-facing, a human
+      staring at a spinner, launch-day traffic bursts, and a regulated
+      number in the answer. System design has to account for that shape
+      before any of Chapter 1's six layers can even be filled in
+      correctly — you can't design a good evaluation harness (Layer 2)
+      or a good observability plan (Layer 6) for a request path you
+      haven't decided on yet.
+    </p>
+  </section>
+
+  <section id="request-path" class="subtopic">
+    <h2>The Request Path: Sync, Async, and Streaming</h2>
+    <p>
+      The first design decision, before anything about prompts or
+      models, is where the LLM call sits in the request path and how
+      the caller experiences waiting for it. There are three basic
+      shapes, and picking the wrong one is exactly what broke
+      PortfolioPilot at market open.
+    </p>
+    <div class="lesson-card">
+      <h3>Synchronous (blocking)</h3>
+      <p>
+        The caller sends a request and blocks until the full response
+        is ready. Simple to build, simple to reason about — and the
+        worst fit for anything with real latency or real traffic
+        variance, because every waiting request holds a connection (and
+        often a worker thread) open for the full duration of the model
+        call. A pattern write-up on core LLM system-design patterns
+        puts the practical cutoff plainly: synchronous suits
+        "immediate, low-latency needs" — under roughly two
+        seconds — using fast or cached responses; anything slower starts
+        to feel broken to a human waiting on it.<sup><a href="#src-5">[5]</a></sup>
+        PortfolioPilot's first version was synchronous with a 6-9 second
+        response time — already past the point where "blocking" is a
+        reasonable choice, before load was even a factor.
+      </p>
+    </div>
+    <div class="lesson-card">
+      <h3>Asynchronous (queued)</h3>
+      <p>
+        The caller submits a request and gets an acknowledgment
+        immediately (a job ID, a "we'll notify you"), while the actual
+        model work happens on a queue in the background — the same
+        source describes returning "202 Accepted" immediately and
+        decoupling the request from the work via a message
+        queue.<sup><a href="#src-5">[5]</a></sup> This is the right shape
+        when nobody is watching a spinner: a nightly report generation
+        job, a batch of documents to summarize, Chapter 1's Wayfinder
+        triaging tickets. It is the wrong shape for PortfolioPilot,
+        where a customer is actively in the app waiting for a reply to
+        their question.
+      </p>
+    </div>
+    <div class="lesson-card">
+      <h3>Streaming</h3>
+      <p>
+        The caller keeps one connection open, but the server sends
+        tokens incrementally as the model generates them, instead of
+        waiting for the full response. OpenAI's own guidance frames the
+        core benefit directly: "Streaming responses lets you start
+        printing or processing the beginning of the model's output
+        while it continues generating the full response," which matters
+        most "when generating long outputs" where waiting for the whole
+        thing to finish takes real time.<sup><a href="#src-1">[1]</a></sup>
+        The practical effect is on <strong>perceived</strong> latency —
+        time-to-first-token, not total completion time — which is what
+        actually determines whether a human waiting on a screen
+        perceives a feature as fast or broken, even when the total time
+        to finish is unchanged.<sup><a href="#src-5">[5]</a></sup> This
+        is the right shape for PortfolioPilot: the customer is watching,
+        the answer is a paragraph or two of prose, and a first partial
+        sentence arriving in under a second changes the felt experience
+        even if full generation still takes several seconds.
+      </p>
+    </div>
+    <p>
+      Streaming has a real cost worth naming, not just a benefit: OpenAI
+      itself flags that "streaming the model's output in a production
+      application makes it more difficult to moderate the content of
+      the completions"<sup><a href="#src-1">[1]</a></sup> — you can't
+      run a full-response safety check before anything reaches the
+      user, so a streaming design needs its own answer for that
+      (streaming-aware moderation, or a short buffered head-start before
+      the first token is released). And streaming needs a server
+      architecture that can hold many concurrent long-lived connections
+      cheaply — an async worker model (not a thread-per-request
+      synchronous one) is what actually makes that affordable at
+      scale.<sup><a href="#src-5">[5]</a></sup>
+    </p>
+    <p>
+      PortfolioPilot's corrected request path: synchronous from the
+      client's point of view (it's one active conversation, not a
+      background job), but the response itself streams token-by-token
+      over the same connection, served by an async worker pool sized
+      for launch-day concurrency rather than Dana's original
+      thread-per-request setup.
+    </p>
+  </section>
+
+  <section id="determinism" class="subtopic">
+    <h2>Deterministic vs. Nondeterministic: What to Push Out of the Model</h2>
+    <p>
+      The second design decision — and the one that actually caused
+      PortfolioPilot's wrong-number incident — is deciding, subtask by
+      subtask, which parts of the feature need the model's judgment and
+      which parts have one correct answer that should never touch the
+      model at all.
+    </p>
+    <div class="what-is">
+      <span class="label">The rule of thumb</span>
+      If a subtask has exactly one correct answer that can be computed
+      or looked up from a system of record, compute or look it up in
+      deterministic code and hand the model the result. Only give the
+      model the parts of the task where judgment, synthesis, or natural
+      language actually is the job — deciding what to say, not what the
+      numbers are.
+    </div>
+    <p>
+      Apply that to PortfolioPilot's actual subtasks:
+    </p>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Subtask</th>
+          <th>Deterministic or nondeterministic?</th>
+          <th>Where it belongs</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Current account balance</td>
+          <td>Deterministic — one system of record</td>
+          <td>A tool call to the account API, called fresh on the turn that needs it, never memorized in context from conversation start.</td>
+        </tr>
+        <tr>
+          <td>Year-to-date return calculation</td>
+          <td>Deterministic — one correct formula, one correct answer</td>
+          <td>A tool call to a calculation service (or code executed server-side), never computed by the model reading raw numbers. This is exactly the subtask v1 got wrong.</td>
+        </tr>
+        <tr>
+          <td>Explaining <em>why</em> a balance moved, in plain language</td>
+          <td>Nondeterministic — synthesis and judgment about what's worth mentioning</td>
+          <td>The model's actual job: given deterministic facts (a list of the day's biggest position movers, fetched via tool call), write a clear, appropriately-hedged explanation.</td>
+        </tr>
+        <tr>
+          <td>Deciding which follow-up question the customer is really asking</td>
+          <td>Nondeterministic — genuine language understanding</td>
+          <td>The model's job, same as any conversational interface — this is the part a rules engine can't do well.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>
+      This split is also the mechanism behind tool calling / function
+      calling as a system-design primitive, not just an API feature.
+      OpenAI describes it as letting a model "interface with external
+      systems and access data outside their training data," giving
+      concrete examples like checking account details or issuing a
+      refund<sup><a href="#src-2">[2]</a></sup> — the model's job
+      becomes deciding <em>when</em> to call a tool and how to phrase
+      the answer using the tool's result, not generating the fact
+      itself. And it names a direct reliability lever for exactly the
+      kind of malformed-output risk Chapter 1's Wayfinder hit: "Setting
+      <code>strict</code> to <code>true</code> will ensure function
+      calls reliably adhere to the function schema, instead of being
+      best effort. We recommend always enabling strict
+      mode."<sup><a href="#src-2">[2]</a></sup> PortfolioPilot's
+      corrected design gives the model two tools —
+      <code>get_account_snapshot(account_id)</code> and
+      <code>get_return_calculation(account_id, period)</code> — called
+      fresh on whichever turn actually needs current data, with the
+      model never asked to do arithmetic on raw numbers itself.
+    </p>
+  </section>
+
+  <section id="architecture-decision" class="subtopic">
+    <h2>The Architecture Decision: Prompt, RAG, Fine-Tune, or Agent</h2>
+    <p>
+      This is the decision this course names as a core differentiator —
+      not "which is best" in the abstract, but which one actually fits
+      a given feature's shape. Four options, stated as what each one is
+      actually for:
+    </p>
+    <div class="lesson-card">
+      <h3>Plain prompt (+ tool calling)</h3>
+      <p>
+        A single model call per turn, with function/tool calling for
+        anything that needs live or structured data. Anthropic's own
+        engineering guidance is blunt about defaulting here: "Start with
+        simple prompts, optimize them with comprehensive evaluation, and
+        add multi-step agentic systems only when simpler solutions fall
+        short," and specifically that "for many applications... optimizing
+        single LLM calls with retrieval and in-context examples is
+        usually enough."<sup><a href="#src-3">[3]</a></sup> PortfolioPilot's
+        Q&amp;A feature fits here exactly: bounded scope (answer
+        questions about one customer's own account), a small number of
+        well-defined tools, one turn of reasoning per question.
+      </p>
+    </div>
+    <div class="lesson-card">
+      <h3>RAG (retrieval-augmented generation)</h3>
+      <p>
+        The right tool when the answer depends on a body of text that
+        changes over time and needs to be cited or kept current without
+        retraining — "handling frequently updated data" and "requiring
+        real-time information integration" are the concrete triggers a
+        recent comparison names.<sup><a href="#src-4">[4]</a></sup>
+        PortfolioPilot's Q&amp;A feature does <em>not</em> need this —
+        account data comes from a live tool call, not a document corpus.
+        But a closely related feature would: if Thornwell later lets
+        customers ask "what does this fund's prospectus say about early
+        redemption fees," that answer lives in a large, frequently
+        updated set of documents no prompt can hold in full — that's a
+        genuine RAG problem, and it's <code>rag-for-everyone</code>'s
+        depth to build, not this course's (see Chapter 1's positioning
+        section).
+      </p>
+    </div>
+    <div class="lesson-card">
+      <h3>Fine-tuning</h3>
+      <p>
+        Fine-tuning does not extend a model's knowledge of live,
+        changing facts (the wrong tool for what PortfolioPilot needs);
+        it's the right tool for locking in a stable style, format, or
+        specialized behavior that plain prompting can't reliably hold —
+        the same comparison frames it as fitting when you're "targeting
+        specific, stable domains" and "requiring high accuracy in
+        specialized tasks."<sup><a href="#src-4">[4]</a></sup>
+        PortfolioPilot doesn't need it: its tone requirements (calm,
+        precise, appropriately hedged about market movement) are well
+        within what prompting plus a golden-set eval (Chapter 1's Layer
+        2, built out in Chapters 5-7) can hold. A future feature that
+        needed a smaller, cheaper, low-latency model to hit the same
+        quality bar at high volume would be a real fine-tuning
+        candidate — that's a cost/latency trade-off this course covers
+        in Chapters 8-9, not a Chapter 2 concern.
+      </p>
+    </div>
+    <div class="lesson-card">
+      <h3>Agent (multi-step, model-directed)</h3>
+      <p>
+        Anthropic distinguishes workflows — "LLMs and tools orchestrated
+        through predefined code paths" — from agents, where "LLMs
+        dynamically direct their own processes and tool usage," and
+        states the core principle plainly: "you should consider adding
+        complexity only when it demonstrably improves
+        outcomes."<sup><a href="#src-3">[3]</a></sup> PortfolioPilot's
+        Q&amp;A feature is a workflow, not an agent — the model picks
+        which of two known tools to call and reports the result, one
+        turn at a time, with the code path predefined. A genuinely
+        agentic feature would be something like a hypothetical "rebalance
+        my portfolio to my target allocation" assistant: unknown number
+        of steps, the model deciding what sequence of trades achieves a
+        goal, real financial consequences if it decides wrong — that
+        needs bounded autonomy, tool-use guardrails, and a human
+        confirmation step before anything executes, a materially
+        higher-stakes design this chapter deliberately does not build,
+        because PortfolioPilot doesn't need it.
+      </p>
+    </div>
+    <p>
+      The decision, stated as one sentence per feature: PortfolioPilot
+      is a <strong>plain prompt with two tool calls</strong> — the
+      simplest architecture that satisfies the requirement, chosen
+      because a fatter architecture (RAG, fine-tuning, or an agent) adds
+      real cost, latency, and failure surface that this specific feature
+      has no need to pay for. That's the actual skill this section
+      teaches: not memorizing four definitions, but starting from "what
+      does this specific requirement need" and adding complexity only
+      when the simpler answer demonstrably falls short — Anthropic's own
+      framing, applied as a decision procedure rather than a slogan.<sup><a href="#src-3">[3]</a></sup>
+    </p>
+  </section>
+
+  <section id="failure-modes" class="subtopic">
+    <h2>Failure-Mode Enumeration</h2>
+    <p>
+      Before writing a design down as final, enumerate what can actually
+      go wrong, component by component, the way a real design review
+      would. This isn't abstract risk theater — every row below is a
+      failure mode PortfolioPilot's v1 either hit at launch or was one
+      bad day away from hitting.
+    </p>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Failure mode</th>
+          <th>What it looks like to the customer if unhandled</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Account API tool call</td>
+          <td>Times out or errors under load</td>
+          <td>The whole answer fails, or the model invents a plausible-sounding balance instead of saying "I can't fetch that right now."</td>
+        </tr>
+        <tr>
+          <td>Streaming connection</td>
+          <td>Drops mid-stream (mobile network handoff, app backgrounded)</td>
+          <td>A half-finished sentence with no error shown, which reads as the app being broken.</td>
+        </tr>
+        <tr>
+          <td>Model provider</td>
+          <td>Outage or elevated error rate on the primary provider</td>
+          <td>Every customer sees a failure at once, at the worst possible time (an outage is more likely exactly when markets are volatile and usage spikes).</td>
+        </tr>
+        <tr>
+          <td>Rate limiting</td>
+          <td>Provider-side rate limit hit during a legitimate traffic spike (market open)</td>
+          <td>Requests queue or fail in a burst, exactly the market-open scenario in this chapter's hook.</td>
+        </tr>
+        <tr>
+          <td>Model reasoning</td>
+          <td>Model ignores tool output and states a number from its own reasoning instead</td>
+          <td>A confidently wrong, unverifiable figure in a regulated product — the exact incident in this chapter's hook.</td>
+        </tr>
+        <tr>
+          <td>Data freshness</td>
+          <td>A long-running conversation holds stale data fetched at the start</td>
+          <td>A correct-sounding answer that's actually out of date, with no way for the customer to know.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>
+      A production-readiness write-up on deployment practice states the
+      reliability half of this plainly: automatic failover between
+      providers matters, but "a fallback that has not been
+      load-tested is not a fallback"<sup><a href="#src-6">[6]</a></sup> —
+      enumerating a failure mode on paper is necessary but not
+      sufficient; the corresponding control (tool-call timeout with a
+      spoken "I can't check that right now," a resumable or gracefully-
+      closed stream, a secondary model provider actually exercised under
+      load, per-turn tool calls instead of conversation-start caching)
+      has to be built and tested, not just listed. Chapter 10 builds the
+      full reliability toolkit (retries, fallbacks, circuit breakers);
+      this chapter's job is only to make sure the failure modes are
+      identified at design time, before the reliability work is scoped.
+    </p>
+  </section>
+
+  <section id="stack-mapping" class="subtopic">
+    <h2>Mapping the Six-Layer Stack onto a Concrete Design</h2>
+    <p>
+      Chapter 1's six layers aren't just a diagnosis tool for postmortems
+      — they're a design checklist for a feature that doesn't exist yet.
+      Here's PortfolioPilot's corrected design, one layer at a time.
+    </p>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>PortfolioPilot's design answer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1 — Prompt / Interface</td>
+          <td>A versioned system prompt plus two strict-mode tool schemas (<code>get_account_snapshot</code>, <code>get_return_calculation</code>) — the model's contract is "call the tool, then explain the result," not "know the answer."</td>
+        </tr>
+        <tr>
+          <td>2 — Evaluation</td>
+          <td>A golden set of real customer question types (balance check, return question, "why did it move," ambiguous follow-ups), graded on whether tool calls fired correctly and whether any number in the answer matches the tool's return value exactly — not just whether the prose reads well.</td>
+        </tr>
+        <tr>
+          <td>3 — Cost / Latency</td>
+          <td>A per-turn budget: time-to-first-token target (streaming makes this the number that matters, not total completion time) and a cost-per-conversation ceiling, both measured against a load test that simulates market-open concurrency, not just Dana's hallway demo.</td>
+        </tr>
+        <tr>
+          <td>4 — Reliability</td>
+          <td>Bounded retry plus a spoken fallback on tool-call failure ("I can't check your current balance right now — try again in a moment"), and a secondary model provider behind a circuit breaker for provider-level outages.</td>
+        </tr>
+        <tr>
+          <td>5 — Deployment</td>
+          <td>A canary on real traffic before market open, not a first exposure at 9:30 a.m. to 100% of the app's user base at once.</td>
+        </tr>
+        <tr>
+          <td>6 — Observability</td>
+          <td>Real-time monitors on p95 time-to-first-token, tool-call failure rate, and — specifically because of this chapter's hook — a monitor that flags any numeric value in a model response that doesn't match the corresponding tool call's return value, catching a repeat of the wrong-return-figure incident before a customer reports it.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>
+      Notice the direction of travel compared to Chapter 1: there, the
+      table explained what was <em>missing</em> after an incident. Here,
+      the same six cells are filled in <em>before</em> the incident,
+      because the request-path decision (streaming), the determinism
+      split (tool calls, not model arithmetic), and the failure-mode
+      list above all fed directly into what each layer needed to answer.
+      System design isn't a seventh layer bolted onto the stack — it's
+      the exercise of filling in all six layers with real answers before
+      shipping, instead of discovering the gaps in production.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Design-Review Method</h2>
+    <p>
+      Here's the procedure this chapter just ran against PortfolioPilot,
+      stripped down to a checklist you can run against any new LLM
+      feature requirement. Run it in order — each step's answer feeds
+      the next one.
+    </p>
+    <div class="thinking-box">
+      <p><strong>1. Restate the requirement as one job-to-be-done
+      sentence.</strong> Not a feature list — the actual job a user is
+      trying to get done, and who's waiting on the answer. ("A customer,
+      actively in the app, wants a conversational answer about their own
+      account.")</p>
+      <p><strong>2. Choose the request path.</strong> Is anyone watching
+      in real time? If yes, is the response short enough to wait for
+      synchronously, or does it need streaming? If nobody's watching,
+      it's async. Get this wrong and every later layer inherits the
+      mistake — this is what broke PortfolioPilot v1 first.</p>
+      <p><strong>3. Split every subtask into deterministic vs.
+      nondeterministic.</strong> List every distinct thing the feature
+      needs to produce. For each one: is there one correct answer
+      computable from a system of record? Push that into deterministic
+      code (a tool call, a calculation service). Keep the model only for
+      genuine synthesis, judgment, or natural-language understanding.</p>
+      <p><strong>4. Make the architecture decision explicitly.</strong>
+      Default to a plain prompt with tool calling. Add RAG only if the
+      answer depends on a large, changing body of text that needs
+      citation. Add fine-tuning only for a stable-format or cost/latency
+      need prompting can't hit. Add agentic, model-directed multi-step
+      behavior only if the task's shape genuinely requires unknown-length
+      reasoning over tools — and if you do, treat it as a materially
+      higher-stakes design needing its own guardrails, not an
+      incremental add-on.</p>
+      <p><strong>5. Enumerate failure modes per component.</strong> For
+      every external dependency (tool call, model provider, network
+      connection), ask: what happens when this is slow, wrong, or down?
+      Write down what the user sees if nothing catches it — that's the
+      list Chapter 10 will build real controls against.</p>
+      <p><strong>6. Fill in all six stack layers with real answers.</strong>
+      Prompt/interface contract, evaluation plan, cost/latency budget,
+      reliability controls, deployment plan, observability monitors —
+      one real, checkable answer each, not "we'll figure it out once
+      it's live." A design with a strong architecture decision and five
+      blank layers is exactly Chapter 1's warning repeated at design
+      time instead of postmortem time.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> a team is handed a one-sentence
+      business requirement for a new LLM-powered feature and has to
+      turn it into an architecture, not just a prompt, before writing
+      any code.</p>
+      <p><strong>Assumption being made:</strong> that "which model to
+      use" or "what should the prompt say" is the first design question.
+      It isn't — the request path (sync/async/streaming) and the
+      deterministic/nondeterministic split have to be decided first,
+      because they determine what the prompt even needs to contain and
+      what the model is actually being asked to do.</p>
+      <p><strong>What actually distinguishes a well-designed LLM
+      feature:</strong> not a clever prompt, but whether the request
+      path matches how the user actually experiences waiting, whether
+      anything with one correct answer is computed in deterministic
+      code instead of asked of the model, whether the architecture
+      choice (prompt/RAG/fine-tune/agent) is the simplest one that
+      satisfies the requirement, whether failure modes were enumerated
+      per component, and whether all six of Chapter 1's stack layers
+      have a real, specific answer — not whether the demo looked
+      impressive.</p>
+      <p><strong>Why this matters before Chapter 3:</strong> Chapter 3
+      takes the "Prompt / Interface" layer this chapter only sketched
+      (a versioned prompt, a couple of tool schemas) and goes deep on
+      turning it into an actual tested, versioned software artifact —
+      you can't template and version a prompt meaningfully until you
+      know exactly what job that prompt is supposed to do, which is what
+      this chapter's determinism split and architecture decision
+      establish first.</p>
+      <p><strong>Working definition to carry forward:</strong> designing
+      an LLM feature means choosing a request path that matches how the
+      user waits, pushing every subtask with one correct answer out of
+      the model, picking the simplest architecture that satisfies the
+      requirement, and giving every one of the six stack layers a real
+      answer — in that order, before any code is written.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>The request path is the first design decision, not an
+        implementation detail: synchronous suits genuinely fast,
+        low-latency work; async suits anything nobody's watching in real
+        time; streaming suits a human waiting on a longer answer, by
+        improving perceived latency (time-to-first-token) even when
+        total completion time is unchanged.</li>
+        <li>Split every subtask into deterministic (one correct answer,
+        computable from a system of record — push it into a tool call)
+        versus nondeterministic (synthesis, judgment, natural language —
+        the model's actual job). A model computing a number that a tool
+        call should have returned is a design bug, not a model bug.</li>
+        <li>Default to a plain prompt with tool calling. Add RAG only
+        for a large, changing, citable text corpus; fine-tuning only for
+        a stable format or cost/latency need prompting can't hit; an
+        agent only when the task genuinely needs unknown-length,
+        model-directed reasoning over tools — and treat that as a
+        higher-stakes design, not an incremental step up.</li>
+        <li>Enumerate failure modes per component before calling a
+        design final — every external dependency (tool call, provider,
+        connection) needs an explicit answer for what the user sees when
+        it's slow, wrong, or down.</li>
+        <li>The six-layer stack from Chapter 1 is a design checklist, not
+        just a postmortem tool: a design with a strong architecture
+        decision and five blank stack layers is Chapter 1's warning,
+        repeated before the incident instead of after it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      Checked fresh this session, the same way Chapter 1 did, before
+      writing this chapter: <code>curl</code> against Ollama's local
+      OpenAI-compatible endpoint. <code>GET /api/tags</code> responded
+      normally and confirmed the same installed model
+      (<code>llama3.2:latest</code>). <code>POST /api/chat</code> did
+      not return a response within an 18-second timeout on this attempt
+      either (the request timed out with no output) — the identical
+      behavior Chapter 1 found and every sibling TechNaom course has
+      independently reported in this sandbox. Consequence, stated
+      plainly: PortfolioPilot's example code, prompts, and tool schemas
+      above are a realistic, carefully constructed illustration of a
+      real, well-documented system-design pattern (see sources 1, 2, and
+      5 below for the live, fetched documentation those patterns are
+      drawn from), not a transcript this session actually captured from
+      a running model. No output shown in this chapter is presented as a
+      live model response. This chapter also has no load-bearing
+      dependency on a live model call — the request-path, determinism-
+      split, and architecture-decision reasoning is method, not a
+      captured transcript. Chapters 5-7 (which build a runnable eval
+      harness) remain the ones that will need Ollama's chat endpoint
+      working for real, and will re-check and disclose honestly at that
+      point.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, not recalled from training data:</p>
+    <ol>
+      <li id="src-1">OpenAI, <em>Streaming API responses guide</em> —
+      <a href="https://developers.openai.com/api/docs/guides/streaming-responses" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/streaming-responses</a>
+      (redirected this session from <code>platform.openai.com</code>'s
+      old URL, followed and re-verified live, not left broken). States
+      that streaming "lets you start printing or processing the
+      beginning of the model's output while it continues generating the
+      full response," most useful "when generating long outputs," and
+      flags that streaming "makes it more difficult to moderate the
+      content of the completions" — the direct source for this
+      chapter's streaming benefit and its named trade-off.</li>
+      <li id="src-2">OpenAI, <em>Function calling guide</em> —
+      <a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/function-calling</a>
+      (same redirect, followed live). States function calling lets
+      models "interface with external systems and access data outside
+      their training data," and recommends always enabling
+      <code>strict</code> mode so "function calls reliably adhere to the
+      function schema, instead of being best effort" — the direct
+      source for this chapter's deterministic/nondeterministic split and
+      PortfolioPilot's tool-schema design.</li>
+      <li id="src-3">Anthropic, <em>"Building Effective Agents"</em> —
+      <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">anthropic.com/engineering/building-effective-agents</a>.
+      States "start with simple prompts... add multi-step agentic
+      systems only when simpler solutions fall short," that "for many
+      applications... optimizing single LLM calls with retrieval and
+      in-context examples is usually enough," and distinguishes
+      workflows ("predefined code paths") from agents ("LLMs
+      dynamically direct their own processes") — the direct source for
+      this chapter's default-to-simple architecture decision.</li>
+      <li id="src-4">Glean, <em>"A complete guide to retrieval augmented
+      generation vs. fine-tuning"</em> —
+      <a href="https://www.glean.com/blog/retrieval-augemented-generation-vs-fine-tuning" target="_blank" rel="noopener">glean.com/blog/retrieval-augemented-generation-vs-fine-tuning</a>.
+      Frames RAG as fitting "frequently updated data" and "real-time
+      information integration," and fine-tuning as fitting "specific,
+      stable domains" needing "high accuracy in specialized tasks" — the
+      direct source for this chapter's RAG-vs-fine-tune framing.</li>
+      <li id="src-5">Deep Engineering, <em>"Core Architectural Patterns
+      for LLM System Design"</em> —
+      <a href="https://deepengineering.net/p/core-architectural-patterns-for-llm-system-design" target="_blank" rel="noopener">deepengineering.net/p/core-architectural-patterns-for-llm-system-design</a>.
+      States a synchronous path suits "immediate, low-latency needs"
+      under roughly two seconds, an asynchronous path returns "202
+      Accepted" immediately and decouples the request via a message
+      queue for long-running work, and that streaming "dramatically
+      improves perceived latency by lowering the time-to-first-token" —
+      the direct source for this chapter's sync/async/streaming
+      framework and its concrete latency thresholds.</li>
+      <li id="src-6">FutureAGI, <em>"LLM Deployment Best Practices in
+      2026: A Production Checklist"</em> —
+      <a href="https://futureagi.com/blog/llm-deployment-best-practices-2026/" target="_blank" rel="noopener">futureagi.com/blog/llm-deployment-best-practices-2026</a>.
+      States plainly that "a fallback that has not been load-tested is
+      not a fallback," in the context of automatic provider failover —
+      the direct source for this chapter's failure-mode-enumeration
+      closing point, that naming a failure mode is necessary but not
+      sufficient without a tested control.</li>
+    </ol>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this framework out loud — see
+    <a href="interview-questions.html">Chapter 2 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,8 +1,10 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
 Last updated: 2026-08-15 (Discovery, curriculum map, repo scaffold, and
-Chapter 1 — the reference chapter — complete. **Stopped here per
-workflow discipline.**)
+Chapters 1-2 complete — **Module 1, the Engineering Mental Model, is
+fully shipped.** Stopped here per the ecosystem's one-chapter-at-a-time
+discipline; see "Next Recommended Task" below for Chapter 3's build
+notes.)
 
 ## Course Objective
 
@@ -112,37 +114,81 @@ grade, interview-ready, original content only).
       necessity, third-party pricing source since OpenAI's own pricing
       page 403'd this session's fetch), and documents the citation issue
       found and fixed during validation.
+- [x] **Chapter 2 built and live — "System Design for LLM-Powered
+      Features," completing Module 1.** Hook: Thornwell Brokerage's
+      "PortfolioPilot," a customer-facing streaming portfolio Q&A
+      assistant — a genuinely different system shape from Chapter 1's
+      internal, asynchronous ticket-triage assistant. An engineer's
+      first design (synchronous, no streaming, no tool calling, the
+      model asked to compute a customer's return itself from raw
+      numbers) breaks under market-open load, goes stale mid-
+      conversation, and reports a wrong regulated figure — three design
+      bugs, no attacker, no model bug. Builds on Chapter 1's six-layer
+      stack as a lens rather than re-teaching it, and teaches the
+      chapter's real, reusable skill: a six-step design-review method
+      (restate the job-to-be-done, choose the request path, split
+      deterministic from nondeterministic subtasks, make the prompt-
+      vs-RAG-vs-fine-tune-vs-agent architecture decision explicitly,
+      enumerate failure modes per component, fill in all six stack
+      layers with real design answers) — mirroring how
+      `ai-security-for-everyone`'s Chapter 2 taught a repeatable attack-
+      surface-enumeration method after its own Chapter 1 only
+      demonstrated the concept once. Grounded in 6 real, live-verified
+      sources this session (OpenAI's streaming and function-calling
+      guides, Anthropic's "Building Effective Agents," Glean's
+      RAG-vs-fine-tuning comparison, Deep Engineering's core LLM
+      system-design patterns write-up, FutureAGI's 2026 LLM deployment
+      checklist). 8 exercises (5 production-gear: architecture decision,
+      failure-mode matching, concurrency arithmetic, stack-layer
+      mapping, design-review method ordering) on a fresh scenario
+      (Driftwood Grocers/SubSwap, a multi-step order-substitution
+      workflow), 8 practice scenarios (2 judgment calls, 2 production-
+      gear) across 8 fresh fictional orgs, 8 interview questions across
+      all 4 levels, and a real, gradeable project that **completes
+      Module 1's L1 Guided project** per the curriculum map's project
+      ladder — Chapter 1's project diagnosed an existing system
+      (BillBuddy); this one designs a new one from a business
+      requirement (Amberlea Dental Group's SmileLine), with a
+      structural self-check harness and a 5-criterion/20-point
+      `RUBRIC.md`. Honest Ollama re-check disclosed directly in the
+      lesson text — same result as Chapter 1 (`/api/tags` OK, `/api/chat`
+      timed out).
+- [x] **Quality audit** (`quality-audits/chapter-02-audit.md`) — honest
+      self-critique, an explicit fictional-org exclusion check against
+      this repo and `ai-security-for-everyone`'s own audit trail, and
+      named gaps (structural-only project grading by necessity, no
+      separate written-exam artifact, streaming's moderation trade-off
+      named but not built out).
 - [x] **Step 5: Validation** — `scripts/local_check.sh` passes all 6
       checks clean (folders, placeholder scan, Python syntax, every
       `solution.py` runs to completion with a perfect score, JS syntax +
       chapter-path validation, secret scan). A standalone link-walker
-      checked all 8 real content HTML files this chapter shipped: **89
-      internal href/src targets, 0 broken**.
+      checked **every real content HTML file across the whole site**
+      (14 files, excluding `templates/`'s deliberately unresolved
+      placeholder paths): **160 internal href/src targets, 0 broken.**
 
 ## Pending / Not Started
 
-- [ ] **Chapters 2-13** — intentionally NOT built this session. Per the
-      TechNaom master workflow (Discovery → Curriculum Map → Repo
-      Architecture → Reference Chapter → Validation → **stop**), this is
-      the deliberate stopping point: the full 13-chapter curriculum
-      proposal (see `docs/discovery-notes.md` and
-      `docs/curriculum/CURRICULUM_MAP.md`) needs human review of its
-      positioning and scope before mass-building the rest. Every prior
-      course in this ecosystem was built this way.
+- [ ] **Chapters 3-13** — intentionally NOT built this session. This
+      course builds one chapter at a time, validated before scaling —
+      Module 1 (Chapters 1-2) is now complete; Chapter 3 ("Prompt
+      Engineering as Software," starting Module 2) is the natural next
+      chapter. See "Next Recommended Task" below for real build notes
+      handed off from this session.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
       deliberately, per the task's explicit instruction not to push or
       add a remote this session. Local commit only.
-- [ ] Module 1's second half (Chapter 2, "System Design for LLM-Powered
-      Features") — the natural next chapter once the course's
-      positioning is confirmed.
 
 ## Known Issues
 
 - None blocking. One citation (opsmeter.io) was found stale (expired
-  TLS certificate) during this session's own validation pass and was
-  replaced with a freshly live-verified source before this file was
-  written — see `quality-audits/chapter-01-audit.md` for the full
-  account. All local checks pass as of this commit.
+  TLS certificate) during Chapter 1's own validation pass and was
+  replaced with a freshly live-verified source — see
+  `quality-audits/chapter-01-audit.md` for the full account. Chapter
+  2's citation pass found no stale/broken sources, only two OpenAI URLs
+  that had moved hosts (`platform.openai.com` → `developers.openai.com`,
+  both HTTP 301s followed and disclosed in-text, not silently masked).
+  All local checks pass as of this commit.
 
 ## Open Decisions
 
@@ -154,9 +200,12 @@ grade, interview-ready, original content only).
   explicit instruction; pending human review and confirmation.
 - **13-chapter positioning and module/chapter breakdown**: proposed and
   documented in `docs/discovery-notes.md` and
-  `docs/curriculum/CURRICULUM_MAP.md`, but genuinely a judgment call
-  made without live human confirmation this session — flagged
-  explicitly for review before Chapters 2-13 get built.
+  `docs/curriculum/CURRICULUM_MAP.md`. Module 1 (Chapters 1-2) is now
+  fully built against that proposal with no positioning issues surfaced
+  during the build — the prompt-vs-RAG-vs-fine-tune-vs-agent
+  differentiator named in Discovery got real, applied depth in Chapter
+  2, not just a mention. Chapters 3-13 remain to be built, one at a
+  time.
 
 ## Design Standards
 
@@ -166,12 +215,59 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Human review of `docs/discovery-notes.md` and
-`docs/curriculum/CURRICULUM_MAP.md`'s positioning and 13-chapter
-proposal.** Once confirmed (or redirected), the next chapter to build is
-Chapter 2, "System Design for LLM-Powered Features" — starts Module 1's
-second half, and is the chapter where the prompt-vs-RAG-vs-fine-tune-
-vs-agent decision framework (named as a key differentiator in Discovery)
-gets built out in full. Do not mass-build Chapters 2-13 in one pass —
-this course's own standing discipline, inherited from every sibling
-course, is one chapter at a time, validated before scaling.
+**Build Chapter 3, "Prompt Engineering as Software"** — starts Module 2
+(`docs/curriculum/CURRICULUM_MAP.md`, Chapters 3-4), the module
+outcome is to "version and test a prompt like code; design a
+structured-output/tool-calling contract a downstream system can rely
+on," with a stated lab of templating and version-controlling a
+production prompt. Real build notes from this session, so Chapter 3
+doesn't re-derive or re-litigate what Chapter 2 already settled:
+
+- **Don't re-teach the six-layer stack or the request-path/determinism/
+  architecture-decision method** — Chapter 3 should assume a learner
+  who's completed Module 1 already has all of that, the same way
+  Chapter 2 assumed Chapter 1's stack rather than re-deriving it. Cite
+  back to Chapter 1/2 by name where relevant, don't repeat the content.
+- **Chapter 2 already sketched Layer 1 (Prompt/Interface) at the
+  design level** — PortfolioPilot's lesson names "a versioned system
+  prompt plus two strict-mode tool schemas" as its Layer 1 answer, but
+  deliberately does not show what a real templated, versioned prompt
+  artifact looks like, or a real review/diff workflow for one. That's
+  explicitly left for Chapter 3 to build out in full (stated directly
+  in Chapter 2's own "AI Engineering Builder Thought Process" section:
+  "Chapter 3 takes the Prompt/Interface layer this chapter only
+  sketched... and goes deep on turning it into an actual tested,
+  versioned software artifact").
+- **Tool/function calling has real depth already spent in Chapter 2** —
+  the OpenAI function-calling guide (strict mode, schema adherence) was
+  cited there for the deterministic/nondeterministic split. Chapter 4
+  ("Structured Output and Tool-Calling Contracts") is the natural home
+  for the next layer of depth on this (designing the actual contract
+  shape, validation, and downstream reliability), not Chapter 3 — don't
+  duplicate the strict-mode citation without adding genuinely new
+  material.
+- **New fictional org needed, distinct from every org used so far** —
+  see `quality-audits/chapter-02-audit.md`'s exclusion-check section for
+  the full running list across this repo and `ai-security-for-everyone`;
+  extend that check rather than restarting it. As of this session:
+  Northfield Logistics/Wayfinder, ClearDesk, BillBuddy/Alderwood
+  Utilities, PulseNews, BrightPath Tutoring, Solstice Realty, Anchorline
+  Insurance, Cedarview Bank, Harborline Freight, Meridian Health
+  Records, Fernbrook Municipal Services (Chapter 1), plus Thornwell
+  Brokerage/PortfolioPilot, Driftwood Grocers/SubSwap, Amberlea Dental
+  Group/SmileLine, Ashford Parcel, Bellwood Health Clinic, Cranmoor
+  Legal Aid, Windmere Retail, Oakstead Credit Union, Pinehaven Telecom,
+  Rosewick Manufacturing, Talbridge University (Chapter 2) are all
+  taken.
+- **Re-verify every citation live, every session** — do not reuse
+  Chapter 1's or Chapter 2's citations (even to the same real source,
+  e.g. Anthropic's "Building Effective Agents") without re-fetching;
+  Chapter 2 caught two OpenAI URLs that had moved hosts since Chapter 1
+  was drafted, precisely by not assuming a prior fetch was still good.
+- **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
+  `/api/chat` both, disclose honestly whatever the result is. Two
+  sessions in a row have found `/api/tags` OK and `/api/chat` hanging;
+  don't assume a third will match without testing.
+- Do not build Chapters 4-13 in the same pass — one chapter at a time,
+  validated before scaling, is this course's own standing discipline,
+  inherited from every sibling TechNaom course.

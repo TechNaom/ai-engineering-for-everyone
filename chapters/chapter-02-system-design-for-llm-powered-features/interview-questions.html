@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design for LLM-Powered Features Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for System Design for LLM-Powered Features.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-02">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 2 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: System Design for LLM-Powered Features</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Why would you choose a streaming response over a normal synchronous one for a customer-facing chat feature?</h2>
+    <p><strong>Strong answer:</strong> Streaming sends tokens as they're generated instead of making the user wait for the entire response, improving perceived latency — specifically time-to-first-token — even if total completion time is unchanged. For a feature where a human is actively watching, a first partial sentence arriving quickly feels responsive; a multi-second blank spinner feels broken, at the same total completion time.</p>
+    <p><strong>Red flag:</strong> Says streaming "makes the model faster," confusing perceived latency with actual total generation time.</p>
+    <p><strong>Follow-up:</strong> "Name one real cost streaming adds, beyond implementation complexity."</p>
+    <p><strong>What this proves:</strong> Understands the specific mechanism behind streaming's benefit, not just that "streaming is good UX."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) In the lesson's hook, PortfolioPilot's model gave a customer a wrong year-to-date return figure. Was that a model bug?</h2>
+    <p><strong>Strong answer:</strong> No — it was a design bug. The model was asked to compute the return itself instead of calling a deterministic calculation service and reporting its result. Any subtask with exactly one correct, computable answer should be pushed into deterministic code, leaving the model to handle only genuine synthesis and language understanding.</p>
+    <p><strong>Red flag:</strong> Suggests the fix is "use a smarter model" rather than removing the arithmetic from the model's responsibility altogether.</p>
+    <p><strong>Follow-up:</strong> "Name one other PortfolioPilot subtask that's genuinely nondeterministic and should stay with the model."</p>
+    <p><strong>What this proves:</strong> Understands the deterministic/nondeterministic split as a design principle, not a prompting trick.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) Walk through how you'd decide between a synchronous, asynchronous, and streaming request path for a new LLM feature.</h2>
+    <p><strong>Strong answer:</strong> Start with who's waiting and how long the work takes. If nobody's watching in real time, use async. If someone's actively waiting and the response is fast or cacheable, synchronous is fine. If someone's actively waiting and the response takes longer, stream it, so the user sees progress instead of a blank wait. Getting this wrong compounds: a synchronous design for a slow, high-traffic feature creates connection-pool exhaustion under load, which no prompt tuning fixes.</p>
+    <p><strong>Red flag:</strong> Treats the choice as arbitrary or purely developer convenience, without reasoning about who's waiting and for how long.</p>
+    <p><strong>Follow-up:</strong> "What does streaming cost you that a synchronous response doesn't have to worry about?"</p>
+    <p><strong>What this proves:</strong> Can reason about request-path design as the first architectural decision, not an afterthought.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A teammate says "let's just fine-tune a model on our support transcripts so it knows our product." What's the gap in that reasoning?</h2>
+    <p><strong>Strong answer:</strong> Fine-tuning locks in stable style, format, or specialized behavior — it's the wrong tool for facts that change over time. If "knows our product" means facts that get updated, fine-tuning bakes in a snapshot that goes stale, and re-fine-tuning on every update costs far more than updating a retrieval corpus or calling a live API. RAG or a tool call are the right defaults for current facts; fine-tuning is right once format or tone is the actual problem, not the facts.</p>
+    <p><strong>Red flag:</strong> Treats fine-tuning as a general-purpose "make it smarter about our stuff" lever.</p>
+    <p><strong>Follow-up:</strong> "If the real goal is a smaller, cheaper model at high volume, does that change your answer?"</p>
+    <p><strong>What this proves:</strong> Understands fine-tuning's actual use case precisely enough to catch a common, expensive misapplication of it.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) You're designing a new LLM feature and the product spec doesn't mention failure handling at all. How do you make sure it gets designed in, not bolted on later?</h2>
+    <p><strong>Strong answer:</strong> Enumerate failure modes per external dependency before the design is final — for every tool call, model provider, and connection, write down what happens when it's slow, wrong, or down, and what the user actually sees if nothing catches it. Do this alongside the request-path and determinism decisions, not after. Pair the list with the six-layer stack and make sure Reliability has a real, specific answer — a named retry policy, a named fallback — not "we'll add error handling later."</p>
+    <p><strong>Red flag:</strong> Treats failure handling as something to add after the happy path is built, or can't name a concrete failure mode for a specific component.</p>
+    <p><strong>Follow-up:</strong> "Which failure mode would you prioritize fixing first, and why that one before the others?"</p>
+    <p><strong>What this proves:</strong> Builds reliability into the design process itself, not as a separate hardening pass afterward.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) How would you explain to a product manager why "let's just add a chatbot" isn't a complete architecture decision?</h2>
+    <p><strong>Strong answer:</strong> "Add a chatbot" answers none of the actual design questions: how the response reaches the user given how they'll be waiting, which parts of the answer have one correct value versus which are genuinely open to judgment, whether a plain prompt is enough or the feature needs retrieval, fine-tuning, or agentic behavior, what happens when a dependency fails, and whether the team can measure cost, quality, and reliability once it ships. A chatbot is an interface, not an architecture — the same interface can sit on a well-designed system or a fragile one.</p>
+    <p><strong>Red flag:</strong> Can't translate the architectural concerns into business-relevant terms a PM would care about.</p>
+    <p><strong>Follow-up:</strong> "Give one concrete design question you'd need answered before committing to a launch date."</p>
+    <p><strong>What this proves:</strong> Can communicate system-design rigor to a non-technical stakeholder without resorting to jargon or "trust me."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) Design a lightweight architecture-decision record (ADR) template every team must fill out before building a new LLM-powered feature. What does it require, and why?</h2>
+    <p><strong>Strong answer:</strong> Require: the job-to-be-done and who's waiting; the chosen request path with reasoning; a subtask table marked deterministic/nondeterministic, deterministic ones mapped to a specific tool; the architecture choice with an explicit statement of why simpler options were rejected; a failure-mode table per dependency; and a filled-in answer for each of the six stack layers, even if some are "deferred, tracked before full-traffic launch." Keep it short enough to complete in an hour — the value is in forcing the decisions, not the document's length — and require a second engineer's review before it's final.</p>
+    <p><strong>Red flag:</strong> Proposes an unbounded document nobody completes, or omits the "why not the simpler architecture" justification — the place teams most often skip real reasoning.</p>
+    <p><strong>Follow-up:</strong> "How would this ADR differ for an internal tool versus a customer-facing feature reporting regulated numbers?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — turns this chapter's method into an enforceable process that scales across teams.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team wants a fully agentic system to automate portfolio rebalancing — the model decides what trades to make and executes them. How do you evaluate whether that's the right architecture, and what would you require before approving it?</h2>
+    <p><strong>Strong answer:</strong> Start from this chapter's decision procedure: is a plain prompt with tool calling, or a fixed multi-step workflow, actually insufficient? If the requirement is a small number of well-defined trade types under known conditions, a predefined workflow may satisfy it with far less failure surface. If it genuinely needs unknown-length, model-directed reasoning, an agent may be justified — but approval should require bounded autonomy (a hard cap without human sign-off), a mandatory human-confirmation step before any real-money action, full tool-use logging, and an evaluation harness run against adversarial and edge-case scenarios before launch. The default posture for direct financial consequences is "prove the simpler architecture is insufficient first."</p>
+    <p><strong>Red flag:</strong> Approves agentic autonomy over real financial actions without a bounded-autonomy or human-confirmation requirement, or treats "agent" as inherently more capable rather than a higher-stakes design.</p>
+    <p><strong>Follow-up:</strong> "What's the smallest version of this feature you'd approve for a first launch, and what would have to be true before expanding its autonomy?"</p>
+    <p><strong>What this proves:</strong> Can apply the architecture decision under real stakes, not just in the abstract.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Build the Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

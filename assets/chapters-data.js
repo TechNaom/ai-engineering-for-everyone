@@ -6,8 +6,8 @@
   set a placeholder path, or sidebar/home will link to a 404. The same
   rule applies to a module's `examPath`: set it to null until that
   module's written exam actually exists in assessments/written-exams/.
-  Only Chapter 1 (the reference chapter) is live as of this build --
-  see PROJECT_STATE.md for status and why the course stopped there.
+  Chapters 1-2 (Module 1, complete) are live as of this build -- see
+  PROJECT_STATE.md for status and why the course stopped there.
 */
 
 window.AIEFE_MODULES = [
@@ -27,7 +27,8 @@ window.AIEFE_MODULES = [
         id: "chapter-02",
         num: 2,
         title: "System Design for LLM-Powered Features",
-        description: "Designing an LLM feature's architecture, including the prompt/RAG/fine-tune/agent decision."
+        description: "Designing an LLM feature's architecture, including the prompt/RAG/fine-tune/agent decision.",
+        path: "chapters/chapter-02-system-design-for-llm-powered-features/lesson.html"
       }
     ]
   },

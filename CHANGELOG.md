@@ -5,6 +5,47 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — 2026-08-15 — Chapter 2, completing Module 1
+
+- **Chapter 2 — "System Design for LLM-Powered Features"**
+  (`chapters/chapter-02-system-design-for-llm-powered-features/`):
+  `lesson.html`, `quiz.html`, `interview-questions.md` + `.html`, 8
+  exercises (5 production-gear) with `README.md`, 8 practice scenarios
+  with `README.md`, a full project (`RUBRIC.md`, `starter.py`,
+  `solution.py`) — **completing Module 1's L1 Guided project**
+  (Chapter 1 diagnosed an existing system's stack gaps; Chapter 2's
+  project designs a new system's architecture from a business
+  requirement, per the curriculum map's project ladder).
+- New fictional scenario, distinct from Chapter 1's and every practice-
+  bank org used so far in this repo, and cross-checked against
+  `ai-security-for-everyone`'s exclusion lists: Thornwell Brokerage's
+  "PortfolioPilot," a customer-facing, streaming portfolio Q&A
+  assistant — a genuinely different system shape from Chapter 1's
+  internal, asynchronous ticket-triage assistant. Exercises use
+  Driftwood Grocers/SubSwap (a multi-step order-substitution workflow);
+  the project uses Amberlea Dental Group/SmileLine (a healthcare-
+  adjacent scheduling and triage assistant).
+- Teaches the request-path decision (sync/async/streaming), the
+  deterministic/nondeterministic split, the prompt-vs-RAG-vs-fine-tune-
+  vs-agent architecture decision (a named course differentiator),
+  failure-mode enumeration, mapping Chapter 1's six-layer stack onto a
+  concrete design, and a repeatable six-step design-review method.
+- Grounded in 6 real, live-verified sources this session (OpenAI's
+  streaming and function-calling guides, Anthropic's "Building
+  Effective Agents," Glean's RAG-vs-fine-tuning comparison, Deep
+  Engineering's core LLM system-design patterns write-up, and
+  FutureAGI's 2026 LLM deployment checklist).
+- **Ollama re-checked fresh this session**: `/api/tags` OK, `/api/chat`
+  timed out again (consistent with Chapter 1's finding and every
+  sibling course's reported sandbox behavior) — disclosed directly in
+  the lesson text.
+- **Quality audit** (`quality-audits/chapter-02-audit.md`).
+- Registered in `assets/chapters-data.js` (path added to the existing
+  placeholder entry), and marked live in `index.html` and
+  `docs/curriculum/index.html`.
+- Site-wide link check (14 real content HTML files, excluding
+  `templates/`): 160 internal href/src targets, 0 broken.
+
 ### Added — 2026-08-15 — Initial build: discovery, scaffold, Chapter 1
 
 - **Discovery and positioning** (`docs/discovery-notes.md`): course

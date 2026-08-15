@@ -30,34 +30,39 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapter 1 (the reference chapter) are complete. Chapters 2-13 are
-intentionally NOT built** — this repo deliberately stopped after the
-reference chapter, per the TechNaom master workflow (Discovery →
-Curriculum Map → Repo Architecture → Reference Chapter → Validation →
-**stop for human review**). Do not mass-build Chapters 2-13 without
-that review happening first.
+Chapters 1-2 are complete — Module 1 (the Engineering Mental Model) is
+fully shipped.** This repo builds one chapter at a time, validated
+before scaling, per the TechNaom master workflow. Chapters 3-13 are
+intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
   sibling courses, where an empty dir's `.gitkeep` gets missed and CI's
   structure-check catches it on the first real run, is avoided here by
-  starting with it in place), `docs/curriculum/CURRICULUM_MAP.md`,
-  `docs/discovery-notes.md`, `docs/course-architecture.md`, `README.md`,
-  this file, `PROJECT_STATE.md`, `LICENSE`/`LICENSE-CONTENT`,
-  `CONTRIBUTING.md`, `CHANGELOG.md`.
+  starting with it in place; `.gitkeep` was removed from
+  `chapters/chapter-02-*/` once that chapter had real content),
+  `docs/curriculum/CURRICULUM_MAP.md`, `docs/discovery-notes.md`,
+  `docs/course-architecture.md`, `README.md`, this file,
+  `PROJECT_STATE.md`, `LICENSE`/`LICENSE-CONTENT`, `CONTRIBUTING.md`,
+  `CHANGELOG.md`.
 - `templates/` and shared `assets/` copied from `ai-security-for-everyone`
   and rebranded (`window.AIEFE_MODULES`, `window.AIEFEProgress`,
   `aiefe-progress` localStorage key) — structure only, no content reused.
 - **CI (`.github/workflows/ci.yml`) and `scripts/local_check.sh`**
   copied from `ai-security-for-everyone` and adapted.
 - **Homepage (`index.html`) and roadmap
-  (`docs/curriculum/index.html`) built from day one**, showing Chapter 1
-  live and Chapters 2-13 as planned.
+  (`docs/curriculum/index.html`) built from day one**, showing Chapters
+  1-2 live and Chapters 3-13 as planned.
 - **NOT pushed to GitHub. No remote added.** Local `git commit` only,
   per the task's explicit instruction — this is a brand-new course
   whose positioning hasn't been reviewed by a human yet.
 - **Chapter 1 ("The LLM Engineering Stack") is built and live** — the
   reference chapter. See `quality-audits/chapter-01-audit.md`.
+- **Chapter 2 ("System Design for LLM-Powered Features") is built and
+  live** — completes Module 1, including Module 1's real L1 Guided
+  project (Chapter 1 diagnosed an existing system; Chapter 2's project
+  designs a new one from a business requirement). See
+  `quality-audits/chapter-02-audit.md`.
 
 ## Naming conventions
 
@@ -95,28 +100,35 @@ that review happening first.
   fetched earlier in the same session.
 - Don't copy lesson content, examples, or project stories from any
   sibling TechNaom repo — structure/templates only.
-- **Do not mass-build Chapters 2-13 without human review of
-  `docs/discovery-notes.md`'s positioning first** — this is the
-  explicit stopping point this session's task required, not an
-  oversight.
+- **Do not mass-build multiple chapters in one pass** — one chapter at a
+  time, validated before scaling, is this course's own standing
+  discipline, inherited from every sibling TechNaom course. Module 1
+  (Chapters 1-2) was built as two separate, validated sessions, not one.
+- **Check every fictional org against the running exclusion list before
+  naming a new one** — see `quality-audits/chapter-02-audit.md`'s
+  exclusion-check section for the full list across this repo and
+  `ai-security-for-everyone`, and extend it (don't restart it) for every
+  new chapter.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapter 1 are complete.
-STOPPED HERE per workflow discipline.** The full 13-chapter curriculum
-proposal (`docs/discovery-notes.md`, `docs/curriculum/CURRICULUM_MAP.md`)
-needs human review of its positioning/scope before Chapters 2-13 get
-built, the same discipline every prior course in this ecosystem followed
-at this exact stage.
+**Discovery, curriculum map, repo scaffold, and Chapters 1-2 are
+complete — Module 1 is fully shipped.** Chapter 3, "Prompt Engineering
+as Software" (starting Module 2), is the next chapter to build. See
+`PROJECT_STATE.md`'s "Next Recommended Task" section for detailed,
+session-specific build notes (what Chapter 2 already sketched at the
+design level that Chapter 3 should build out in full, what to leave for
+Chapter 4 instead, the current fictional-org exclusion list, and the
+Ollama/citation re-verification discipline to repeat).
 
 ## Next task after that
 
-Once positioning is confirmed (or redirected): build **Chapter 2,
-"System Design for LLM-Powered Features"** — starts Module 1's second
-half, and is where the prompt-vs-RAG-vs-fine-tune-vs-agent decision
-framework (a named differentiator in Discovery) gets built out in full,
-one chapter at a time, validated before scaling — the same discipline
-every sibling course followed.
+Once Chapter 3 ships: **Chapter 4, "Structured Output and Tool-Calling
+Contracts"** — completes Module 2, and is where the tool-calling
+contract design only briefly touched in Chapter 2 (strict-mode schemas)
+gets real depth: designing the actual contract shape, validation, and
+downstream reliability. One chapter at a time, validated before
+scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

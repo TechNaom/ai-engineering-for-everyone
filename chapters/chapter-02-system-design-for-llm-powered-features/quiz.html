@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design for LLM-Powered Features Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for System Design for LLM-Powered Features.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-02" data-chapter-id="chapter-02">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 2 Quiz</span>
+  <h1>System Design for LLM-Powered Features</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> A request path where the caller submits a request, gets an immediate acknowledgment, and the real work happens on a background queue is called ______.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="asynchronous,async" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> Streaming a response mainly improves ______ latency — specifically, time-to-first-token — even when total completion time stays the same.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="perceived" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> In the PortfolioPilot hook, the model got a customer's year-to-date return wrong because it performed the ______ itself instead of using a verified tool-call result.</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="calculation,arithmetic,math" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> This chapter's rule of thumb: if a subtask has exactly one correct answer computable from a system of record, it belongs in ______ code, not in the model's own reasoning.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="deterministic" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> This chapter's default architecture choice, before reaching for RAG, fine-tuning, or an agent, is a plain prompt with ______ calling.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="tool,function" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> RAG is the right architecture when an answer depends on a large, frequently updated body of text that needs to be ______, per this chapter's cited comparison.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="cited,attributed" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> Anthropic's engineering guidance distinguishes a workflow, which uses predefined code paths, from an ______, where the model dynamically directs its own process and tool usage.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="agent" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> This chapter's cited source on deployment practice states that a fallback which hasn't been ______-tested is not a real fallback.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="load" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>
