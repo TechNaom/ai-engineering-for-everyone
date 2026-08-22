@@ -30,11 +30,13 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-9 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
-and two-thirds of Module 4 (Chapters 8-9) are all fully shipped**,
-including Module 2's combined written exam. This repo builds one chapter
-at a time, validated before scaling, per the TechNaom master workflow.
-Chapter 10 and beyond are intentionally NOT built yet.
+Chapters 1-10 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
+and Module 4 (Chapters 8-10, Production Engineering: Cost, Latency,
+Reliability) are all fully shipped**, including Module 2's combined
+written exam and Module 4's own combined applied exercise. This repo
+builds one chapter at a time, validated before scaling, per the
+TechNaom master workflow. Chapter 11 and beyond are intentionally NOT
+built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -212,6 +214,41 @@ Chapter 10 and beyond are intentionally NOT built yet.
   flat across very different response lengths, while TTLT scaled
   directly with output length up to 20.306s). See
   `quality-audits/chapter-09-audit.md`.
+- **Chapter 10 ("Reliability Engineering: Retries, Fallbacks, and
+  Circuit Breakers") is built and live — completes Module 4**, built
+  fresh this session. Not a module boundary: builds directly on Chapters
+  8 and 9 by opening with reliability named as a third, differently-
+  shaped axis (not a per-request measurement like cost or TTFT/TTLT, but
+  what a system does when some of its requests fail — a system can be
+  cheap, fast, and down, all at once). Hook: Pikeman Freight
+  Underwriters' "BindLine" — a live-call insurance-binder drafting tool
+  whose immediate, unlimited, uncoordinated retry logic turned a brief
+  real provider-side partial degradation into a much longer visible
+  outage for ~40 concurrent broker sessions, because retries compounded
+  the provider's own overload and no shared circuit breaker ever stopped
+  any session from independently retrying into the same ongoing
+  incident. Teaches retryable-vs-not classification, exponential backoff
+  with jitter, honest fallback design (secondary model, cached/degraded
+  response, or clear failure, each with a real trade-off and required
+  disclosure), and circuit-breaker state-machine mechanics
+  (Closed/Open/Half-Open). All three core code examples were written and
+  tested for real against multiple scenarios before being written into
+  the lesson. **Ran a genuinely different kind of live Ollama test than
+  any prior chapter**: deliberately induced two real deterministic
+  failures (invalid model: 404 in 0.014s; malformed body: 400 in
+  <0.001s) and observed one genuinely variable transient-shaped case (a
+  valid request that timed out repeatedly before succeeding at 74.061s
+  in a later process, then a 1.988s warm call), disclosed honestly.
+  **Made the real Module 4 combined-assessment decision this session**:
+  built a real, deliberately smaller-than-a-chapter artifact
+  (`assessments/module-assessments/module-4-cost-latency-reliability-
+  engineering-exercise/`) rather than deferring — the artifact shape
+  wasn't novel, unlike Module 3's, since it reuses Chapters 8/9/10's own
+  decision functions plus one genuinely new cross-axis prioritization
+  task. Found and fixed two real, previously-undetected staleness gaps:
+  `docs/curriculum/index.html`'s own lede paragraph and `README.md`'s
+  entirely-unchecked "Current status" section. See
+  `quality-audits/chapter-10-audit.md`.
 
 ## Naming conventions
 
@@ -231,9 +268,16 @@ Chapter 10 and beyond are intentionally NOT built yet.
   18-second timeout for eight straight sessions (Chapters 1-8), then
   succeeded for the first time during Chapter 9's session with a
   genuine, generous-timeout retry — a real cold-start (57.195s to first
-  token) followed by fast warm calls (under 1.2s TTFT). `/api/tags` has
+  token) followed by fast warm calls (under 1.2s TTFT). Chapter 10's
+  session found real variability within one session: two fast,
+  deterministic real error responses (an invalid-model 404 in 0.014s, a
+  malformed-body 400 in under 0.001s), plus a valid request that timed
+  out repeatedly (0.05s/0.5s/15s/90s across a first process) before
+  succeeding at 74.061s in a later process (a fresh cold reload per
+  `load_duration`) and then completing warm in 1.988s. `/api/tags` has
   worked every session. Re-check and disclose honestly every session,
-  don't assume either the hang or the fix will persist without testing.
+  don't assume any prior session's hang, success, or variability will
+  repeat without testing.
 - Every code example — every eval harness, cost tracker, retry wrapper,
   logging shim — must be run for real before being written into a
   lesson. A claimed number that wasn't actually measured is the exact
@@ -260,7 +304,7 @@ Chapter 10 and beyond are intentionally NOT built yet.
 - **Check every fictional org against the running exclusion list before
   naming a new one** — see the most recently built chapter's own
   `quality-audits/chapter-NN-audit.md` (currently
-  `quality-audits/chapter-09-audit.md`) for the full, current list
+  `quality-audits/chapter-10-audit.md`) for the full, current list
   across this repo and `ai-security-for-everyone`, and extend it (don't
   restart it) for every new chapter. Each new chapter's audit
   reproduces the full list plus its own new orgs, so the next session
@@ -280,18 +324,19 @@ Chapter 10 and beyond are intentionally NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-9 are
-complete — Module 1, Module 2, Module 3 (Chapters 5-7), and two-thirds
-of Module 4 (Chapters 8-9) are all fully shipped.** Chapter 10,
-"Reliability Engineering: Retries, Fallbacks, and Circuit Breakers,"
-completing Module 4 (Production Engineering: Cost, Latency,
-Reliability), is the next chapter to build. See `PROJECT_STATE.md`'s
-"Next Recommended Task" section for detailed, session-specific build
-notes (this is a within-module transition, not a module boundary, so
-Chapter 10 can build on both Chapter 8's and Chapter 9's framing
-directly; the current fictional-org exclusion list; a warning against
-Chapter 10 quietly re-deriving Chapters 8 or 9's arguments under a new
-name; and the Ollama/citation re-verification discipline to repeat).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-10 are
+complete — Module 1, Module 2, Module 3 (Chapters 5-7), and Module 4
+(Chapters 8-10, Production Engineering: Cost, Latency, Reliability) are
+all fully shipped.** Chapter 11, "Deployment Patterns for LLM
+Applications," starting Module 5 (Shipping and Operating LLM Systems),
+is the next chapter to build. See `PROJECT_STATE.md`'s "Next Recommended
+Task" section for detailed, session-specific build notes (this IS a
+module boundary, similar in shape to the Chapter 7-to-8 transition, so
+Chapter 11 does not need to build directly on Chapter 10's framing; the
+current fictional-org exclusion list; a warning against conflating
+deployment rollback with Chapter 10's reliability engineering or Chapter
+7's regression testing under a new name; and the Ollama/citation
+re-verification discipline to repeat).
 
 Module 3's combined assessment ("build-and-run an evaluation harness
 against a provided pipeline") was evaluated during Chapter 7's session
@@ -299,20 +344,30 @@ and **explicitly deferred, not built** — see
 `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
 section for the full reasoning and a concrete recommended artifact
 shape for whichever future session picks it up. It does not block
-Chapter 10 or the rest of Module 4's work.
+Chapter 11 or the rest of Module 5's work.
+
+Module 4's combined assessment ("applied cost/latency/reliability
+engineering exercise") was evaluated during Chapter 10's session and
+**built, not deferred** — see
+`quality-audits/chapter-10-audit.md`'s "Module 4 combined-assessment
+decision" section for the full reasoning (the artifact shape wasn't
+novel, unlike Module 3's, so a full deferral wasn't justified; a full
+second chapter-sized project wasn't the right scope either, so a
+deliberately smaller, synthesis-focused artifact was built instead) and
+`assessments/module-assessments/module-4-cost-latency-reliability-
+engineering-exercise/` for the artifact itself.
 
 ## Next task after that
 
-Once Chapter 10 ships, Module 4 is complete, and its own combined
-assessment ("applied cost/latency/reliability engineering exercise," per
-`CURRICULUM_MAP.md`) becomes evaluable for the first time, since it
-spans all three of Chapters 8, 9, and 10 — the same point Module 3's
-assessment was evaluated at once Chapters 5-7 all existed. Chapter 10's
-own session should make this decision explicitly (build it, defer it
-with reasoning, or partially scope it), the same way Chapter 7's session
-did for Module 3, rather than silently skipping the decision. After
-that, Module 5 (Chapters 11-12: deployment patterns, observability)
-begins. One chapter at a time, validated before scaling.
+Once Chapters 11 and 12 both ship, Module 5 is complete, and its own
+combined assessment ("deployment-plan + observability-instrumentation
+review," per `CURRICULUM_MAP.md`) becomes evaluable for the first time.
+Whichever session completes Chapter 12 should make that decision
+explicitly (build it, defer it with reasoning, or partially scope it),
+the same way Chapter 7's session did for Module 3 and Chapter 10's
+session did for Module 4, rather than silently skipping the decision.
+After that, Module 6 (Chapter 13: the capstone) begins. One chapter at a
+time, validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

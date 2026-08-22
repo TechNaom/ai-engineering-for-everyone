@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reliability Engineering: Retries, Fallbacks, and Circuit Breakers Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for Reliability Engineering: Retries, Fallbacks, and Circuit Breakers.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-10">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 10 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Reliability Engineering: Retries, Fallbacks, and Circuit Breakers</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from the
+    lesson's Pikeman Freight Underwriters/BindLine hook: <strong>Loxley
+    Community Bank</strong>, a fictional retail bank. Its teller-facing
+    tool "LedgerAssist" drafts account-balance inquiry responses and
+    dispute-resolution summaries while a customer stands at the counter,
+    and engineering is retrofitting it with real retry, fallback, and
+    circuit-breaker logic. Applying the chapter's discipline to a fresh
+    system, from scratch, is the point; recalling the lesson's answers by
+    heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Four are marked production-gear — real exponential-
+    backoff arithmetic, a retryable-classification function call, a
+    circuit-breaker threshold check, and a fallback-decision function
+    call, not just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Retryable-vs-not classification</h3>
+    <p>Decide whether four LedgerAssist failure symptoms are retryable (transient) or not (deterministic).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Fallback-choice judgment</h3>
+    <p>Decide the correct fallback (secondary model, cached response, or clear failure) for four scenarios.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Circuit-breaker-trip judgment</h3>
+    <p>Decide whether a breaker should trip for four scenarios.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Exponential backoff arithmetic</h3>
+    <p>Use <code>exponential_backoff_delay()</code> to compute a real retry delay.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Retryable classification via function</h3>
+    <p>Use <code>is_retryable()</code> against a real error kind.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Circuit-breaker threshold arithmetic</h3>
+    <p>Use <code>circuit_should_trip()</code> against a real failure count.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Fallback decision via function</h3>
+    <p>Use <code>decide_fallback()</code> against LedgerAssist's real balance-inquiry fixture.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of this chapter's reliability-engineering method back into the correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reliability Engineering: Retries, Fallbacks, and Circuit Breakers — AI Engineering for Everyone</title>
+<meta name="description" content="When a failure is retryable versus not, exponential backoff with jitter, fallback design (secondary model, degraded response, or a clear failure), and circuit-breaker mechanics. Completes Module 4, with a live Ollama failure-inducing test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-10">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 10</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~38 min</span>
+  </div>
+
+  <h1>Reliability Engineering: Retries, Fallbacks, and Circuit Breakers</h1>
+  <p class="lede">
+    Chapter 8 taught you to measure cost per request instead of guessing
+    from a bill. Chapter 9 taught you to measure time-to-first-token and
+    time-to-last-token instead of guessing from "it feels slow." This
+    chapter completes Module 4 with a third axis that isn't about
+    measuring a single request more precisely at all — a single request
+    either succeeds or it doesn't. Reliability is about what a system
+    <em>does</em> when a call fails, times out, or a dependency degrades.
+    Cost, latency, and reliability are independently measurable and
+    independently failable: a feature can be cheap, fast, <strong>and
+    down</strong>.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The retry storm that outlasted the outage</a>
+    <a href="#axis">2. A Third, Differently-Shaped Axis</a>
+    <a href="#retryable">3. Retryable vs. Not: The First Question</a>
+    <a href="#backoff">4. Backoff Strategy: Why Immediate Retries Make It Worse</a>
+    <a href="#fallbacks">5. Fallbacks: A Secondary Path, Honestly Labeled</a>
+    <a href="#circuit-breakers">6. Circuit Breakers: Stop Calling a Dependency That's Already Down</a>
+    <a href="#hook-resolved">7. BindLine, Root-Caused</a>
+    <a href="#method">8. A Repeatable Reliability-Engineering Method</a>
+    <a href="#thought-process">9. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">10. Points to Remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Pikeman Freight Underwriters is a fictional cargo-insurance
+      brokerage. Its tool, "BindLine," listens in on a broker's live
+      phone call with a client and drafts the policy binder confirmation
+      and coverage summary the broker reads back to the client before
+      hanging up — the client is on the line, waiting, while BindLine
+      generates. One afternoon, Pikeman's model provider entered a
+      partial degradation: not a full outage, just an elevated rate of
+      server-side overload errors and timeouts affecting roughly 15% of
+      calls. BindLine's error handling, as built, was one rule: on any
+      failure, immediately retry, up to five times, no delay between
+      attempts.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">bindline_original_error_handling.py</span>
+      </div>
+      <pre><code>def draft_binder_confirmation(call_transcript):
+    for attempt in range(5):
+        try:
+            return model_call(call_transcript)
+        except Exception:
+            continue  # immediately try again, no delay, any failure
+    raise RuntimeError("BindLine could not draft a confirmation")</code></pre>
+    </div>
+    <p>
+      At normal load, this had never caused a visible problem — failures
+      were rare, and a same-instant retry usually just worked. During the
+      provider's partial degradation, with roughly 40 brokers on live
+      calls at once, it became something else. Every one of the ~15% of
+      calls that failed immediately fired up to five more calls at the
+      already-degraded provider, with zero delay and zero coordination
+      between Pikeman's own concurrent sessions. The added load pushed
+      the provider's error rate higher, which meant more failures, which
+      meant more immediate retries, which pushed the error rate higher
+      still. The partial degradation — which the provider's own status
+      history later showed had substantially recovered within about
+      eight minutes — visibly affected Pikeman's brokers for well over
+      forty minutes, well past the point the underlying dependency had
+      actually stabilized. Separately, one broker had mistyped a coverage
+      code earlier that same day, producing a request BindLine's backend
+      rejected as malformed; the exact same five-times-immediately logic
+      retried that identical malformed request five times too, uselessly
+      — it was never going to succeed, no matter how many times it ran.
+    </p>
+    <p>
+      Nobody at Pikeman diagnosed this as a retry-storm problem right
+      away. "The model provider is having an outage" was the first,
+      reasonable-sounding explanation — and partly true. What that
+      explanation missed: Pikeman's own retry logic was a real,
+      independent contributor to how <em>bad</em> and how <em>long</em>
+      the visible impact was, on top of a real but shorter provider-side
+      issue it had no control over.
+    </p>
+  </div>
+
+  <section id="axis" class="subtopic">
+    <h2>A Third, Differently-Shaped Axis</h2>
+    <p>
+      Chapters 8 and 9 each taught a per-request <em>measurement</em>
+      discipline — cost per request, time-to-first-token and
+      time-to-last-token per request — as the antidote to guessing.
+      Reliability doesn't have quite the same shape. A single request
+      either succeeds or it doesn't; there's no finer-grained number to
+      measure on that one request the way TTFT sits inside TTLT.
+      Reliability engineering is about what a <em>system</em> does across
+      many requests when some of them fail: does it retry sensibly, does
+      it have somewhere else to go, does it stop hammering a dependency
+      that's already struggling. Cost, latency, and reliability are three
+      separate, independently measurable, independently failable axes —
+      BindLine was neither unusually expensive nor unusually slow during
+      this incident; it was simply down for far longer than the actual
+      outage justified, because of a fourth thing nobody had engineered
+      at all.
+    </p>
+    <div class="what-is">
+      <span class="label">A brief, honest side note on cost and latency — not a rebuilt Chapter 8 or 9</span>
+      Retries interact with both of the prior two chapters' subjects, and
+      it's worth naming plainly rather than pretending reliability is
+      fully separate: a retried call is a second billed call (a real cost
+      side effect), and a retry storm adds real wall-clock time on top of
+      whatever the original failure already cost (a real latency side
+      effect) — BindLine's brokers didn't just see failures, they saw
+      failures <em>plus</em> the time five doomed attempts took before
+      the sixth thing (a raised exception) finally happened. That's the
+      full extent of this chapter's cost/latency discussion. The rest of
+      this chapter stays on reliability specifically: which failures are
+      worth retrying, how to space retries out, what to do when retries
+      are exhausted, and how to stop calling a dependency that's already
+      unhealthy.
+    </div>
+  </section>
+
+  <section id="retryable" class="subtopic">
+    <h2>Retryable vs. Not: The First Question</h2>
+    <p>
+      Before any retry logic runs at all, the first real question is
+      whether the specific failure is even worth retrying. A <strong>transient
+      failure</strong> — a dropped connection, a rate-limit response, a
+      momentary server overload — has a real chance of succeeding on a
+      second attempt, because the condition that caused it can change
+      between attempts. A <strong>deterministic failure</strong> — a
+      malformed request, an invalid model name, a request that violates
+      the provider's schema — will fail identically every single time,
+      because nothing about the request changes between attempts. Both
+      Anthropic's and OpenAI's own API error documentation draw this
+      exact line. Anthropic's error reference recommends retrying its
+      <code>500</code> (<code>api_error</code>) responses "with
+      exponential backoff," and states its official SDKs automatically
+      retry "transient failures (such as connection errors, rate limits,
+      and 5xx server errors)"<sup><a href="#src-1">[1]</a></sup> — but
+      gives no such retry advice for a <code>400</code>
+      (<code>invalid_request_error</code>) or <code>401</code>
+      (<code>authentication_error</code>), because retrying a malformed
+      request or a bad API key doesn't change whether it's malformed or
+      bad. OpenAI's error-codes documentation is explicit about the same
+      distinction from the other side: for billing and quota errors,
+      "retrying billing, spend, or quota errors won't restore API
+      access" — the fix is "update the relevant credits or limits before
+      sending another request," not retry<sup><a href="#src-2">[2]</a></sup>.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">is_retryable.py (run and tested this session)</span>
+      </div>
+      <pre><code>def is_retryable(error_kind):
+    """Classifies a failure as retryable (transient -- worth a second
+    attempt) or not (deterministic -- will fail identically every time)."""
+    RETRYABLE = {"timeout", "rate_limited", "connection_reset", "server_error_5xx"}
+    NOT_RETRYABLE = {"invalid_request_400", "model_not_found_404", "auth_error_401"}
+    if error_kind in RETRYABLE:
+        return True
+    if error_kind in NOT_RETRYABLE:
+        return False
+    raise ValueError(f"unclassified error kind: {error_kind}")</code></pre>
+    </div>
+    <p>
+      Pikeman's mistyped-coverage-code request is the exact shape this
+      distinction exists for: a <code>400</code>, deterministic, worth
+      surfacing to the broker immediately ("this coverage code isn't
+      recognized") instead of burning five attempts and real wall-clock
+      time discovering the same failure five times. Retrying a
+      non-retryable failure isn't neutral — it's pure waste: wasted cost
+      (a second, third, fourth, fifth billed call for OpenAI- and
+      Anthropic-style token-priced APIs), wasted time (Chapter 9's own
+      TTLT, stretched by doomed attempts), and a slower, not faster, path
+      to telling the user what actually went wrong.
+    </p>
+  </section>
+
+  <section id="backoff" class="subtopic">
+    <h2>Backoff Strategy: Why Immediate Retries Make It Worse</h2>
+    <p>
+      Knowing a failure is retryable doesn't mean retry <em>immediately</em>
+      is the right strategy — and BindLine's incident is the direct,
+      real-world version of why. Google's own Site Reliability Engineering
+      book documents the exact mechanism in a worked example: a backend
+      running at its capacity limit starts failing 1% of requests; naive
+      immediate retries on those failures add to the very load causing
+      the failures, so "the volume of retries grows: 100 QPS of retries
+      in the first second leads to 200 QPS, then to 300 QPS, and so on,"
+      with "fewer and fewer requests... able to succeed on their first
+      attempt" until the backend "can melt down and crash under the
+      sheer load of requests and retries"<sup><a href="#src-3">[3]</a></sup>.
+      This is precisely BindLine's shape: a partial degradation, made
+      worse and prolonged by immediate, uncoordinated retries piling
+      exactly onto the dependency that was already struggling.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The standard mitigation is exponential backoff with jitter,
+      and both major cloud vendors describe it the same basic way.</strong>
+      Google Cloud's own retry-strategy documentation states plainly that
+      "retrying requests immediately or with very short delays can lead
+      to cascading failures," and recommends implementing "exponential
+      backoff with jitter," a strategy that "progressively increases the
+      wait time between retries and adds a random element to prevent
+      retries from overwhelming the service"<sup><a href="#src-4">[4]</a></sup>.
+      <strong>Exponential</strong> means each retry waits roughly twice as
+      long as the last (1s, then 2s, then 4s, then 8s), giving a struggling
+      dependency real, growing room to recover instead of getting hit
+      again almost immediately. <strong>Jitter</strong> means adding a
+      random amount on top of that base delay, so that many independent
+      callers who all failed at roughly the same moment don't all retry
+      at the exact same moment either — without jitter, a whole fleet of
+      callers can end up synchronized into repeated simultaneous retry
+      waves, which is close to the immediate-retry problem all over
+      again, just delayed by a fixed interval instead of eliminated.</p>
+    </div>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">retry_with_backoff.py (run and tested this session)</span>
+      </div>
+      <pre><code>import random, time
+
+class RetryableCallError(Exception):
+    def __init__(self, error_kind, message):
+        super().__init__(message)
+        self.error_kind = error_kind
+
+def call_with_retry(fn, max_attempts=4, base_delay=0.05, jitter=0.5,
+                     sleep_fn=time.sleep, rand_fn=random.random):
+    """Retries fn() with exponential backoff plus jitter -- but only for
+    retryable failures. Non-retryable failures raise immediately."""
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            return fn(), attempt
+        except RetryableCallError as e:
+            if not is_retryable(e.error_kind) or attempt >= max_attempts:
+                raise
+            delay = base_delay * (2 ** (attempt - 1))   # exponential
+            delay = delay * (1 + rand_fn() * jitter)     # + jitter
+            sleep_fn(delay)</code></pre>
+    </div>
+    <p>
+      Tested this session against a fake dependency that fails twice
+      with a retryable <code>timeout</code> and succeeds on the third
+      attempt: <code>call_with_retry()</code> correctly took exactly 3
+      attempts to succeed. Against a fake dependency that always fails
+      with a non-retryable <code>invalid_request_400</code>:
+      <code>call_with_retry()</code> raised on the very first attempt,
+      with no retry at all — the exact behavior the section above argues
+      for. Measured with jitter disabled for a clean, deterministic
+      comparison (<code>base_delay=0.05</code>): the real gaps between
+      four consecutive attempts came out to <strong>0.050s, 0.100s, and
+      0.201s</strong> — growing, roughly doubling each time, exactly the
+      exponential pattern the mitigation is named for.
+    </p>
+    <div class="what-is">
+      <span class="label">A backoff strategy still needs a stopping point</span>
+      Exponential backoff with jitter reduces how much a retry storm
+      compounds a dependency's own overload — it does not make retrying
+      free, and it does not mean retry forever. <code>max_attempts</code>
+      above is a real, deliberate limit: past it, the honest move is to
+      stop retrying and hand the failure to a fallback (next section), not
+      to keep trying indefinitely against a dependency that keeps saying
+      no.
+    </div>
+  </section>
+
+  <section id="fallbacks" class="subtopic">
+    <h2>Fallbacks: A Secondary Path, Honestly Labeled</h2>
+    <p>
+      Retries answer "should I try this exact call again." Fallbacks
+      answer a different question: "what do I do once retries are
+      exhausted and the primary path still isn't working." There are
+      three real options, and each has a real, disclosed trade-off — none
+      of them is free, and pretending otherwise is its own failure mode:
+    </p>
+    <div class="thinking-box">
+      <p><strong>A secondary model.</strong> Route the request to a
+      different model — a different provider, or a smaller/cheaper model
+      from the same provider — when the primary is unavailable. Real
+      trade-off: the secondary model may genuinely be lower quality, and
+      a caller who never knows a fallback fired has no way to know the
+      answer they got came from the weaker path.</p>
+      <p><strong>A cached or degraded response.</strong> Return a
+      previously-generated answer, a simplified rule-based summary, or
+      any response that doesn't require a live model call. Real
+      trade-off: it may be stale — accurate as of whenever it was cached,
+      not necessarily accurate right now.</p>
+      <p><strong>A clear failure state.</strong> Tell the caller plainly
+      that the request could not be completed right now, instead of
+      guessing with either of the above. Real trade-off: it's the least
+      helpful-<em>seeming</em> option in the moment — but it's also the
+      most honest one, and for some use cases (Pikeman's binder
+      confirmations among them — a wrong or stale insurance summary read
+      to a client is worse than an honest "let me call you back"), a
+      clear failure is the <em>correct</em> choice, not just the
+      fallback of last resort.</p>
+    </div>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">call_with_fallback.py (run and tested this session)</span>
+      </div>
+      <pre><code>def call_with_fallback(primary_fn, fallback_fn, degraded_response,
+                        primary_name="primary", fallback_name="fallback"):
+    """Tries primary_fn(); on failure, tries fallback_fn(); on failure,
+    returns a clearly-labeled degraded response instead of raising --
+    each path's real trade-off is disclosed in the result, not hidden."""
+    try:
+        result = primary_fn()
+        return {"source": primary_name, "quality": "primary", "value": result}
+    except Exception as primary_error:
+        try:
+            result = fallback_fn()
+            return {"source": fallback_name, "quality": "degraded_secondary_model",
+                     "value": result, "primary_error": str(primary_error)}
+        except Exception as fallback_error:
+            return {
+                "source": "degraded_response",
+                "quality": "stale_or_clear_failure",
+                "value": degraded_response,
+                "primary_error": str(primary_error),
+                "fallback_error": str(fallback_error),
+            }</code></pre>
+    </div>
+    <p>
+      Tested this session with three real scenarios: primary succeeds
+      (returns <code>{"source": "primary", ...}</code>, unchanged);
+      primary fails but the fallback model succeeds (returns
+      <code>{"source": "fallback", "quality": "degraded_secondary_model",
+      ...}</code>, explicitly labeled as the weaker path, not silently
+      presented as equivalent); and both fail (returns the degraded
+      response with both underlying errors attached, rather than raising
+      an unhandled exception up to the caller). The labeling matters as
+      much as the fallback logic itself — a caller (or a downstream
+      logging/monitoring system) that can't tell a primary response from
+      a fallback response has no way to know its real answer quality is
+      degraded, which defeats the honesty the clear-failure option above
+      exists to preserve.
+    </p>
+  </section>
+
+  <section id="circuit-breakers" class="subtopic">
+    <h2>Circuit Breakers: Stop Calling a Dependency That's Already Down</h2>
+    <p>
+      Retries and fallbacks both operate <em>per call</em> — each one
+      decides what to do about its own failure, independently. That's
+      exactly the gap in BindLine's incident: forty independent broker
+      sessions each independently retried into the same ongoing
+      degradation, with no shared awareness that the dependency was
+      already unhealthy. A circuit breaker adds that shared awareness.
+      Martin Fowler's original description of the pattern names the
+      underlying risk directly: "if you have many callers on an
+      unresponsive supplier, then you can run out of critical resources
+      leading to cascading failures across multiple systems"<sup><a href="#src-5">[5]</a></sup>
+      — the same cascading-failure shape the Google SRE excerpt above
+      describes from the retry side. The fix: "wrap a protected function
+      call in a circuit breaker object, which monitors for failures. Once
+      the failures reach a certain threshold, the circuit breaker trips,
+      and all further calls to the circuit breaker return with an error,
+      without the protected call being made at all"<sup><a href="#src-5">[5]</a></sup>.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Three states, and the state machine is the whole mechanism.</strong>
+      The Azure Architecture Center's reference description names all
+      three precisely: <strong>Closed</strong> — "the request from the
+      application is routed to the operation," and the breaker counts
+      recent failures; past a threshold, it moves to Open.
+      <strong>Open</strong> — "the request from the application fails
+      immediately and an exception is returned to the application," with
+      no call to the real dependency at all, for a cooldown period.
+      <strong>Half-Open</strong> — once the cooldown timer expires, "a
+      limited number of requests... are allowed to pass through"; if they
+      succeed, the breaker returns to Closed and resets its failure
+      count; if any fails, it reverts straight back to Open and restarts
+      the cooldown timer<sup><a href="#src-6">[6]</a></sup>. The
+      Half-Open state's own purpose is worth naming directly, since it's
+      easy to miss: it "helps prevent a recovering service from suddenly
+      being flooded with requests," since "a service that's recovering...
+      might be able to support a limited volume of requests until the
+      recovery is complete"<sup><a href="#src-6">[6]</a></sup> — the
+      circuit breaker's own version of the exponential-backoff insight
+      above, applied to how a whole system re-approaches a dependency
+      that's coming back, not just how one caller re-approaches one
+      call.</p>
+    </div>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">circuit_breaker.py (run and tested this session)</span>
+      </div>
+      <pre><code>import time
+
+class CircuitOpenError(Exception):
+    pass
+
+class CircuitBreaker:
+    def __init__(self, failure_threshold=3, cooldown_seconds=5, clock=time.monotonic):
+        self.failure_threshold = failure_threshold
+        self.cooldown_seconds = cooldown_seconds
+        self.clock = clock
+        self.state = "CLOSED"
+        self.consecutive_failures = 0
+        self.opened_at = None
+
+    def call(self, fn):
+        if self.state == "OPEN":
+            if self.clock() - self.opened_at >= self.cooldown_seconds:
+                self.state = "HALF_OPEN"
+            else:
+                raise CircuitOpenError("circuit open -- cooling down, not calling")
+        try:
+            result = fn()
+        except Exception:
+            self.consecutive_failures += 1
+            if self.state == "HALF_OPEN" or self.consecutive_failures >= self.failure_threshold:
+                self.state, self.opened_at = "OPEN", self.clock()
+            raise
+        else:
+            self.consecutive_failures = 0
+            self.state = "CLOSED"
+            return result</code></pre>
+    </div>
+    <p>
+      Tested this session, four real scenarios: (1) a breaker with
+      <code>failure_threshold=3</code> against a dependency that always
+      fails moved <code>CLOSED &rarr; CLOSED &rarr; OPEN</code> across
+      three consecutive calls, tripping exactly on the third failure, as
+      configured. (2) While <code>OPEN</code>, a fourth call was rejected
+      by <code>CircuitOpenError</code> with the underlying function never
+      invoked at all (a real call counter confirmed zero calls reached
+      it) — the exact "no call to the real dependency at all" behavior
+      the Azure description names, and the direct fix for BindLine's
+      forty-sessions-all-still-calling problem. (3) After the real
+      cooldown period elapsed (measured with <code>time.sleep</code>, not
+      simulated), a trial call was allowed through in the
+      <code>HALF_OPEN</code> state; it succeeded, and the breaker
+      correctly returned to <code>CLOSED</code>. (4) A second breaker
+      with <code>failure_threshold=1</code>, cooldown elapsed, whose
+      Half-Open trial call also failed: the breaker correctly reverted to
+      <code>OPEN</code> rather than staying Half-Open or resetting to
+      Closed — matching the state machine's documented behavior exactly.
+    </p>
+  </section>
+
+  <section id="hook-resolved" class="subtopic">
+    <h2>BindLine, Root-Caused</h2>
+    <p>
+      Pikeman's incident had three separate, stackable gaps, and the
+      original "the provider had an outage" explanation only ever
+      accounted for the part Pikeman didn't control. First, there was no
+      retryable-vs-not classification: a deterministic <code>400</code>
+      from a mistyped coverage code was retried five times for no
+      possible benefit, burning cost and time on a failure that could
+      never have succeeded. Second, there was no backoff: every retryable
+      failure retried immediately, with zero delay and zero jitter,
+      which is the exact mechanism the Google SRE excerpt above shows
+      turning a shrinking problem into a growing one — each wave of
+      immediate retries added load onto a dependency that was already
+      struggling, extending highly visible impact well past the point the
+      provider's own status history showed the underlying issue had
+      substantially resolved. Third, and most consequential at Pikeman's
+      real scale: there was no circuit breaker, so all ~40 concurrent
+      broker sessions kept independently hammering the same degrading
+      dependency with no shared signal that it was already unhealthy —
+      exactly the "many callers on an unresponsive supplier" risk Fowler
+      names, playing out with real broker calls and real waiting clients
+      on the other end.
+    </p>
+    <p>
+      The actual fix combined all three disciplines rather than treating
+      any one as sufficient alone. Classifying failures first meant the
+      malformed-coverage-code case now fails fast, with a clear message
+      to the broker, instead of retrying uselessly. Exponential backoff
+      with jitter meant the retryable failures that remained now space
+      themselves out and desynchronize across sessions, giving the
+      provider real room to recover instead of compounding its own
+      overload. A circuit breaker, shared across all of BindLine's
+      concurrent sessions rather than local to any one call, now trips
+      after a threshold of recent failures and stops every session from
+      calling the degraded provider at all for a cooldown window — with
+      a fallback behind it: while the circuit is open, brokers now see an
+      honest, immediate "drafting is temporarily unavailable, here's a
+      manual template" message instead of a silent hang or an eventual,
+      confusing error after five doomed attempts. None of the three
+      pieces alone would have fully closed the gap; the retry-storm
+      amplification and the forty-independent-sessions problem are two
+      different mechanisms, and only the combination — classify, back
+      off, and share failure state across callers — addresses both.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Reliability-Engineering Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Classify every failure as retryable or not before writing
+      any retry logic.</strong> A transient failure (timeout, rate limit,
+      5xx) is worth a second attempt; a deterministic failure (malformed
+      request, invalid resource, bad credentials) will fail identically
+      every time and should surface immediately instead.</p>
+      <p><strong>2. Never retry immediately.</strong> Use exponential
+      backoff (each attempt waits roughly twice as long as the last) plus
+      jitter (a random amount added on top), so retries give a struggling
+      dependency real room to recover instead of compounding its load,
+      and so many independent callers don't retry in synchronized waves.</p>
+      <p><strong>3. Set a real retry limit, and have a fallback ready for
+      when it's hit.</strong> Backoff reduces retry-storm risk; it
+      doesn't make retrying free or justify retrying forever.</p>
+      <p><strong>4. Choose a fallback deliberately, and label it honestly.</strong>
+      A secondary model, a cached/degraded response, or a clear failure
+      state are all legitimate choices with real, different trade-offs —
+      never silently present a fallback's answer as equivalent to the
+      primary path's.</p>
+      <p><strong>5. Track failures across calls, not just within one call.</strong>
+      A circuit breaker gives a system shared awareness that a dependency
+      is already unhealthy, so many independent callers stop hammering it
+      at once instead of each independently retrying into the same
+      ongoing incident.</p>
+      <p><strong>6. Let the circuit breaker's cooldown and half-open trial
+      protect the dependency's own recovery</strong> — a service coming
+      back online can usually support only limited volume at first;
+      flooding it the instant it looks healthy again can retrigger the
+      exact failure the breaker just recovered from.</p>
+      <p><strong>7. Note any real cost or latency side effect of a
+      retry/fallback decision honestly, without turning the analysis into
+      a Chapter 8 or Chapter 9 argument</strong> — a retried call is a
+      second billed call, and a retry sequence adds real wall-clock time;
+      naming that plainly is different from re-deriving either chapter's
+      whole case here.</p>
+      <p><strong>8. Re-examine failure classifications and thresholds
+      periodically</strong>, the same "measure, don't guess, and don't
+      assume it stays true" discipline this course has applied to
+      quality regressions, cost, and latency alike.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> BindLine's visible downtime during a
+      partial provider degradation lasted far longer than the provider's
+      own status history showed the actual issue lasting, and Pikeman's
+      first explanation ("the provider had an outage") only accounted for
+      part of that gap.</p>
+      <p><strong>Assumption being made:</strong> that "retry on failure"
+      is inherently a safety net, regardless of how or how often it
+      fires. It isn't — an immediate, unlimited, uncoordinated retry
+      policy is itself a real contributor to an outage's severity and
+      duration, not a neutral fallback sitting quietly in the background.</p>
+      <p><strong>What actually distinguishes a reliability-engineered
+      system:</strong> not "retry every failure" or "never retry" as
+      blanket rules, but classifying which failures are worth a second
+      attempt, spacing those attempts out so they don't compound a
+      struggling dependency's own load, having a real, honestly-labeled
+      fallback ready once retries are exhausted, and sharing failure
+      awareness across every caller hitting the same dependency instead
+      of leaving each one to independently discover and independently
+      retry into the same ongoing incident.</p>
+      <p><strong>Why the retryable/not distinction has to come first:</strong>
+      every other technique in this chapter assumes it. Backoff only
+      makes sense for failures worth retrying at all; a circuit breaker's
+      failure count is only meaningful if it's counting real, comparable
+      failures and not silently including doomed-from-the-start requests
+      that were never going to succeed regardless of how the dependency
+      was performing.</p>
+      <p><strong>Working definition to carry forward:</strong> reliability
+      engineering is classifying failures as retryable or not before
+      reacting to them, retrying only the retryable ones with real
+      backoff and a real limit, falling back deliberately and honestly
+      once that limit is hit, and giving a system shared, cross-caller
+      awareness of a dependency's health so it stops calling into an
+      outage instead of every caller independently making it worse.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>Cost, latency, and reliability are three separate, independently
+        measurable, independently failable axes — a system can be cheap,
+        fast, and down, all at once.</li>
+        <li>The first question for any failure is retryable or not:
+        transient failures (timeouts, rate limits, 5xx errors) are worth a
+        second attempt; deterministic failures (malformed requests, invalid
+        resources, bad credentials) will fail identically every time and
+        should surface immediately instead of retrying.</li>
+        <li>Immediate retries can make an overloaded dependency worse, not
+        better — a documented, real mechanism (retry volume compounding a
+        backend's own overload) — which is why exponential backoff (each
+        attempt waits roughly twice as long) plus jitter (a random amount
+        on top, so many callers don't retry in synchronized waves) is the
+        standard mitigation.</li>
+        <li>A fallback is a deliberate choice among three real options — a
+        secondary model (may be lower quality), a cached/degraded response
+        (may be stale), or a clear failure state (the most honest option,
+        sometimes the correct one) — each labeled honestly, never presented
+        as equivalent to the primary path.</li>
+        <li>A circuit breaker gives a system shared, cross-caller awareness
+        that a dependency is already unhealthy: Closed (normal, counting
+        failures), Open (reject immediately, no call made, for a cooldown),
+        Half-Open (a limited trial after cooldown decides whether to reset
+        to Closed or revert to Open) — verified for real this session
+        against a fake always-failing dependency (tripped on the 3rd
+        consecutive failure, rejected a 4th call with zero underlying calls
+        made, recovered to Closed after a real elapsed cooldown and a
+        successful trial call).</li>
+        <li>Retries, fallbacks, and circuit breakers solve different parts
+        of the same problem and are meant to combine, not substitute for
+        each other — BindLine's incident needed all three, since
+        retry-storm amplification and forty-independent-sessions-all-
+        still-calling are two different mechanisms.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live Failure-Inducing Ollama Test</h2>
+    <p>
+      Checked fresh this session: <code>curl -m 10
+      http://localhost:11434/api/tags</code> responded normally,
+      confirming the installed model (<code>llama3.2:latest</code>). This
+      chapter's own subject called for a different kind of live test than
+      prior chapters used — instead of timing a successful call, this
+      session deliberately induced real failures against
+      <code>POST /api/chat</code> and disclosed the actual error shape a
+      retry-and-fallback strategy would need to handle:
+    </p>
+    <div class="thinking-box">
+      <p><strong>An invalid model name</strong> (<code>"model":
+      "definitely-not-a-real-model:latest"</code>) returned a real HTTP
+      <strong>404</strong> in <strong>0.014 seconds</strong>, with body
+      <code>{"error":"model 'definitely-not-a-real-model:latest' not
+      found"}</code> — fast, deterministic, and exactly the
+      not-retryable shape Section 3 describes: retrying this exact
+      request would return the identical 404 every time.</p>
+      <p><strong>A malformed request body</strong> (<code>"messages"</code>
+      sent as a plain string instead of the required list-of-objects)
+      returned a real HTTP <strong>400</strong> in under <strong>0.001
+      seconds</strong>, with body <code>{"error":"json: cannot unmarshal
+      string into Go struct field ChatRequest.messages of type
+      []api.Message"}</code> — also fast, also deterministic, also
+      not-retryable.</p>
+      <p><strong>A well-formed, valid request</strong> (a real model name,
+      a correctly-shaped message list) was attempted with a deliberately
+      very short 0.05-second timeout and failed with a client-side
+      <code>TimeoutError</code>, as expected at that timeout budget. A
+      separate, full attempt at a generous 90-second timeout also timed
+      out without a response. A third, later attempt (in a fresh process,
+      90 seconds after the previous one) succeeded after <strong>74.061
+      seconds</strong>, with the response's own <code>load_duration</code>
+      field showing <strong>70.958 seconds</strong> of that as model-load
+      time, not generation — this local model had apparently been
+      unloaded from memory between attempts. A follow-up call immediately
+      after, with the model now warm, completed in <strong>1.988
+      seconds</strong>.</p>
+    </div>
+    <p>
+      Disclosed honestly rather than smoothed over: this session's real
+      experience with a locally-hosted model's own reliability is itself
+      this chapter's argument, not just a supporting anecdote. The two
+      deterministic failures (invalid model, malformed body) failed fast
+      and predictably — exactly the shape that should never be retried.
+      The one genuinely transient-shaped failure (a valid request against
+      a model that needed to reload) was highly variable — under a
+      timeout budget too short, it looked identical to a hung
+      dependency; given enough time, it eventually succeeded. A fixed,
+      too-short timeout can't tell those two situations apart by itself;
+      a real retry-and-backoff strategy, and a circuit breaker watching
+      for a pattern of repeated timeouts rather than reacting to any
+      single one, are exactly the tools this chapter builds for that
+      distinction.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, on <strong>2026-08-22</strong>, not recalled from training data or reused from a prior chapter's citation set without re-verifying.</p>
+    <ol>
+      <li id="src-1">Anthropic, <em>Claude API errors</em> —
+      <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">platform.claude.com/docs/en/api/errors</a>.
+      States that a 500 <code>api_error</code> should be retried "with exponential backoff," and that the official SDKs "automatically retry transient failures (such as connection errors, rate limits, and 5xx server errors)... with exponential backoff" — the direct source for Section 3's retryable-classification argument, Anthropic's implementation.</li>
+      <li id="src-2">OpenAI, <em>Error codes</em> —
+      <a href="https://developers.openai.com/api/docs/guides/error-codes" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/error-codes</a>.
+      States that "retrying billing, spend, or quota errors won't restore API access" and that such errors need the underlying issue fixed rather than a retry — the direct source for Section 3's not-retryable argument, OpenAI's implementation, cited alongside Anthropic's for vendor-neutrality.</li>
+      <li id="src-3">Google, <em>Site Reliability Engineering</em> — "Addressing Cascading Failures" —
+      <a href="https://sre.google/sre-book/addressing-cascading-failures/" target="_blank" rel="noopener">sre.google/sre-book/addressing-cascading-failures</a>.
+      States that naive immediate retries on a backend near its capacity limit compound into "100 QPS of retries in the first second lead[ing] to 200 QPS, then to 300 QPS, and so on," with the backend able to "melt down and crash under the sheer load of requests and retries" — the direct, worked-example source for Section 4's central argument about why immediate retries make an overloaded dependency worse.</li>
+      <li id="src-4">Google Cloud, <em>Retry strategy</em> (Cloud Storage) —
+      <a href="https://docs.cloud.google.com/storage/docs/retry-strategy" target="_blank" rel="noopener">docs.cloud.google.com/storage/docs/retry-strategy</a>.
+      States that "retrying requests immediately or with very short delays can lead to cascading failures," and recommends "exponential backoff with jitter," which "progressively increases the wait time between retries and adds a random element to prevent retries from overwhelming the service" — the direct source for Section 4's exponential-backoff-with-jitter definition.</li>
+      <li id="src-5">Martin Fowler, <em>CircuitBreaker</em> —
+      <a href="https://martinfowler.com/bliki/CircuitBreaker.html" target="_blank" rel="noopener">martinfowler.com/bliki/CircuitBreaker.html</a>.
+      States that "if you have many callers on an unresponsive supplier, then you can run out of critical resources leading to cascading failures across multiple systems," and describes wrapping a protected call so that "once the failures reach a certain threshold, the circuit breaker trips, and all further calls... return with an error, without the protected call being made at all" — the direct, original-pattern source for Section 6's circuit-breaker purpose and mechanism.</li>
+      <li id="src-6">Microsoft, <em>Circuit Breaker pattern</em> (Azure Architecture Center) —
+      <a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker" target="_blank" rel="noopener">learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker</a>.
+      Describes the Closed/Open/Half-Open state machine in full, including that Half-Open "helps prevent a recovering service from suddenly being flooded with requests" since it "might be able to support a limited volume of requests until the recovery is complete" — the direct source for Section 6's three-state mechanics, cited alongside Fowler's original description for vendor-neutrality (one canonical, vendor-independent description plus one major cloud vendor's reference implementation, rather than presenting either alone as the general pattern).</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapters 5-9</span>
+      This chapter deliberately cites both Anthropic's and OpenAI's own current, live-fetched error documentation side by side for the retryable-vs-not distinction, both Google's SRE book and Google Cloud's own docs for the backoff/jitter mechanism (one canonical engineering text, one current vendor implementation), and both Martin Fowler's original, vendor-independent circuit-breaker description and Microsoft's Azure Architecture Center reference implementation for the state-machine mechanics — rather than presenting any single vendor's documentation as the general pattern. If you're building against a real provider, check that provider's own current documentation directly rather than trusting a remembered number from any course, including this one — this chapter's own citations are only accurate as of 2026-08-22.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 10 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

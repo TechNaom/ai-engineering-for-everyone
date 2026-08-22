@@ -570,21 +570,111 @@ grade, interview-ready, original content only).
       explicit instruction that it's a Chapter 10 (or later) decision.
       `scripts/local_check.sh` passes all 6 checks clean through Chapter
       9. See `quality-audits/chapter-09-audit.md`.
+- [x] **Chapter 10, "Reliability Engineering: Retries, Fallbacks, and
+      Circuit Breakers," built fresh this session — completes Module 4**
+      (Production Engineering: Cost, Latency, Reliability). Continues
+      Module 4 directly rather than a module boundary: opens by naming
+      reliability as a third, differently-shaped axis from Chapters 8's
+      cost and 9's latency (not a per-request measurement, but what a
+      system does when some of its requests fail — a system can be
+      cheap, fast, and down, all at once). Hook: Pikeman Freight
+      Underwriters' "BindLine" — a live-call insurance-binder drafting
+      tool whose retry logic (retry every failure five times,
+      immediately, no delay) turned a real but brief provider-side
+      partial degradation (~15% error rate, substantially recovered
+      within ~8 minutes per the provider's own status history) into a
+      much longer visible outage (over 40 minutes) for Pikeman's ~40
+      concurrent broker sessions, because immediate uncoordinated
+      retries compounded the provider's own overload and no shared
+      circuit breaker ever stopped any of the 40 sessions from
+      independently retrying into the same ongoing incident — plus a
+      real, separate waste (a deterministic malformed-request failure
+      retried five times for no possible benefit). Teaches the
+      retryable-vs-not classification (transient failures worth a second
+      attempt versus deterministic failures that fail identically every
+      time); exponential backoff with jitter and why naive immediate
+      retries make an overloaded dependency worse, not better; fallback
+      design (a secondary model, a cached/degraded response, or a clear
+      failure state, each with a real, disclosed trade-off, each
+      requiring honest labeling so a caller can tell a fallback response
+      from a primary one); and circuit-breaker mechanics (the
+      Closed/Open/Half-Open state machine giving many independent
+      callers shared awareness that a dependency is already unhealthy).
+      All three core code examples (retry-with-backoff,
+      fallback-selection, circuit-breaker state machine) were written as
+      real, dependency-free Python and exercised against multiple real
+      test scenarios each before being written into the lesson — full
+      results disclosed in-lesson and in the audit. **Ran a genuinely
+      different kind of live Ollama test than any prior chapter, per
+      this chapter's own subject**: deliberately induced two real
+      deterministic failures (invalid model name: HTTP 404 in 0.014s;
+      malformed request body: HTTP 400 in under 0.001s) plus one
+      genuinely variable transient-shaped case (a valid request that
+      timed out at 0.05s/0.5s/15s/90s across a first process, then
+      succeeded at 74.061s in a later process — `load_duration` showing
+      70.958s of that as a cold model reload — followed by a 1.988s warm
+      call), disclosed honestly as this session's real experience rather
+      than smoothed into one number. Twelve new fictional orgs (Pikeman
+      Freight Underwriters/BindLine; Loxley Community Bank/LedgerAssist;
+      eight practice-bank orgs; Corrigan Steelworks/LineWatch; Pellham
+      Shipping/RouteBrief for the Module 4 assessment), all checked
+      against the full exclusion list with zero collisions. Grounded in
+      6 sources verified live this session, deliberately vendor-neutral
+      (Anthropic's and OpenAI's own error docs for retryable
+      classification; Google Cloud's retry-strategy doc and Google's own
+      SRE book for backoff-with-jitter and the retry-storm mechanism;
+      Martin Fowler's original circuit-breaker description paired with
+      Microsoft's Azure Architecture Center reference implementation for
+      the state-machine mechanics). One attempted source (AWS's
+      "Timeouts, Retries, and Backoff with Jitter," a JS-rendered page
+      the fetch tool couldn't extract readable text from) was replaced
+      with the Google SRE book chapter, disclosed in
+      `quality-audits/chapter-10-audit.md` rather than masked. **Made the
+      real Module 4 combined-assessment decision this session**: built a
+      real but deliberately smaller-than-a-chapter artifact
+      (`assessments/module-assessments/module-4-cost-latency-
+      reliability-engineering-exercise/`) reusing Chapters 8, 9, and 10's
+      own real decision functions on one new fictional system (Pellham
+      Shipping/RouteBrief) plus one genuinely new cross-axis
+      prioritization task, rather than deferring outright (the shape is
+      not novel, unlike Module 3's) or building a full second chapter
+      project (which would duplicate rather than test synthesis) — full
+      reasoning in `quality-audits/chapter-10-audit.md`'s "Module 4
+      combined-assessment decision" section. Two real, previously
+      undetected staleness gaps were found and fixed this session:
+      `docs/curriculum/index.html`'s own `<p class="lede">` summary
+      paragraph (still describing Module 4 as "started with Chapter 8's
+      cost engineering," not updated for Chapter 9) and `README.md`'s
+      "Current status" section (still reading "Chapter 1... is live"
+      since before Module 1 was even completed) — both fixed alongside
+      Chapter 10's own registration, disclosed in
+      `quality-audits/chapter-10-audit.md`. `scripts/local_check.sh`
+      passes all 6 checks clean through Chapter 10. See
+      `quality-audits/chapter-10-audit.md`.
 
 ## Pending / Not Started
 
-- [ ] **Chapter 9 and beyond** — intentionally NOT built this session.
+- [ ] **Chapter 11 and beyond** — intentionally NOT built this session.
       This course builds one chapter at a time, validated before
-      scaling — Chapter 8 (starting Module 4) is now complete; Chapter 9
-      ("Latency Engineering: Streaming, Batching, and Parallelism")
-      continues Module 4 and is the natural next chapter. See "Next
-      Recommended Task" below.
+      scaling — Module 4 (Chapters 8-10) is now fully complete; Chapter
+      11 ("Deployment Patterns for LLM Applications") starts Module 5
+      (Shipping and Operating LLM Systems) and is the natural next
+      chapter — a module boundary, similar in shape to the Chapter 7-to-8
+      transition. See "Next Recommended Task" below.
 - [ ] **Module 3's combined "build-and-run" assessment** — evaluated
-      this session and explicitly deferred, not built. See
+      during Chapter 7's session and explicitly deferred, not built. See
       `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
       decision" section for the full reasoning and a concrete
       recommendation for the artifact shape the next session that picks
-      this up should build.
+      this up should build. Still not picked up as of Chapter 10's
+      session; not blocking.
+- [x] **Module 4's combined "applied cost/latency/reliability
+      engineering exercise" assessment** — built this session (not
+      deferred), deliberately scoped smaller than a full chapter. See
+      `quality-audits/chapter-10-audit.md`'s "Module 4 combined-
+      assessment decision" section and
+      `assessments/module-assessments/module-4-cost-latency-reliability-
+      engineering-exercise/`.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
       deliberately, per the task's explicit instruction not to push or
       add a remote this session. Local commit only.
@@ -636,8 +726,30 @@ grade, interview-ready, original content only).
   gap was found this session in Chapters 5-7's registration or
   `index.html`'s hero-stats/intro copy — both were re-verified already
   current before Chapter 8's own entry was added, unlike the two prior
-  sessions that each found and fixed a real gap. All local checks pass
-  as of this commit.
+  sessions that each found and fixed a real gap. Chapter 9's citation
+  pass found 7 of 7 sources clean, after one search-suggested URL
+  (`hackernoon.com/the-compounding-latency-crisis-of-multi-step-
+  ai-workflows`) returned an HTTP 403 bot-gate and was replaced with a
+  working alternative (Zylos Research), disclosed in
+  `quality-audits/chapter-09-audit.md`. No staleness gap was found in
+  Chapter 8's registration or `index.html`'s hero-stats/intro before
+  Chapter 9's own entry was added. Chapter 10's citation pass found 6 of
+  6 sources clean, after one attempted source (AWS's "Timeouts, Retries,
+  and Backoff with Jitter," a JS-rendered page returning only page-shell
+  metadata on fetch, no extractable body text) was replaced with Google's
+  own SRE book chapter on cascading failures, disclosed in
+  `quality-audits/chapter-10-audit.md`. **Two real staleness gaps were
+  found and fixed this session, both previously undetected across every
+  prior session's registration check**: `docs/curriculum/index.html`'s
+  own `<p class="lede">` summary paragraph (stale since before Chapter 9
+  shipped) and `README.md`'s "Current status" section (stale since
+  before Chapter 2 shipped, still describing only Chapter 1 as live) —
+  both fixed alongside Chapter 10's own registration, disclosed in
+  `quality-audits/chapter-10-audit.md`. This confirms the standing
+  discipline's own point: two consecutive clean `chapters-data.js`
+  checks (Chapters 8 and 9) did not mean every registration surface was
+  clean — `README.md`'s status section, specifically, had never been
+  checked by any prior session. All local checks pass as of this commit.
 
 ## Open Decisions
 
@@ -685,122 +797,138 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 10, "Reliability Engineering: Retries, Fallbacks, and
-Circuit Breakers"** — completes Module 4 (Production Engineering: Cost,
-Latency, Reliability), per `docs/curriculum/CURRICULUM_MAP.md`. Module
-4's stated purpose is "the non-functional engineering that separates a
-demo from a production system"; its outcomes are "control cost via
-tokens/caching/routing; control latency via streaming/batching/
-parallelism; control reliability via retries/fallbacks/circuit
-breakers," spread across Chapters 8, 9, and 10. Chapters 8 (cost) and 9
-(latency) are now both built; Chapter 10 owns the final third:
-retries (when and how to retry a failed model call — and when retrying
-makes things worse), fallbacks (a secondary model or degraded response
-path when the primary is unavailable), and circuit breakers (stopping
-calls to a dependency that's already failing, instead of piling retries
-onto an outage). Once Chapter 10 ships, Module 4's own combined
-assessment ("applied cost/latency/reliability engineering exercise,"
-per `CURRICULUM_MAP.md`) becomes evaluable for the first time, since it
-spans all three of Module 4's chapters — the same point at which Module
-3's combined assessment was finally evaluated (and explicitly deferred;
-see `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
-decision" section) once Chapters 5-7 all existed. Chapter 10's own
-session should make this decision (build it, defer it with reasoning, or
-partially scope it) rather than automatically deferring again — check
-what shape Module 3's deferred assessment recommendation took, since
-Module 4's decision doesn't have to mirror it.
+**Build Chapter 11, "Deployment Patterns for LLM Applications"** —
+starts Module 5 (Shipping and Operating LLM Systems), per
+`docs/curriculum/CURRICULUM_MAP.md`. This is a real **module boundary**,
+similar in shape to the Chapter 7-to-8 transition: Module 5's stated
+purpose is "get a feature into production and keep it observable once
+it's there," prerequisite Module 4 (now fully complete), outcomes
+"choose and implement a deployment/rollout pattern for an LLM feature;
+instrument a pipeline for real observability," spread across Chapters 11
+(deployment) and 12 (observability). Chapter 11's own planned scope per
+the roadmap/chapters-data.js description: "shadow, canary, rollback, and
+config-vs-code separation for model-backed features." Module 5's own
+assessment ("deployment-plan + observability-instrumentation review,"
+per `CURRICULUM_MAP.md`) becomes evaluable once both Chapters 11 and 12
+exist — not yet, this session; that decision belongs to whichever
+session completes Chapter 12, the same way Chapter 10's own session made
+Module 4's decision once Chapters 8-10 all existed.
 
-Real build notes from this session, so Chapter 10 doesn't re-derive or
-re-litigate what Chapters 1-9 already settled:
+Real build notes from this session, so Chapter 11 doesn't re-derive or
+re-litigate what Chapters 1-10 already settled:
 
-- **Chapter 10 completes Module 4, so it can (and should) build on both
-  Chapter 8 and Chapter 9 directly** — this is not a module boundary.
-  Chapters 8 and 9 each taught a per-request *measurement* discipline
-  (cost per request; TTFT/TTLT per request) as the antidote to guessing.
-  Chapter 10's natural parallel is different in shape, worth naming
-  rather than forcing: reliability isn't usually about measuring a
-  single request more precisely — a single request either succeeds or
-  it doesn't — it's about what a system *does* when a call fails, times
-  out, or a dependency degrades. It's fair for Chapter 10 to open by
-  naming this as a third, distinct axis (cost, latency, reliability, all
-  independently measurable and independently failable — a system can be
-  cheap, fast, *and* down), but don't force a contrast that doesn't fit
-  the actual hook chosen.
+- **Chapter 11 is a genuine module boundary, not a continuation of
+  Module 4** — the same relationship Chapter 8's session correctly
+  identified for the Chapter 7-to-8 transition. Cost, latency, and
+  reliability engineering (Chapters 8-10) are about a feature's steady-
+  state runtime behavior; deployment patterns are about how a *change*
+  to that feature reaches production safely — a genuinely different
+  subject, the same way Module 4 didn't depend on Module 3's evaluation-
+  harness content directly. It's fine, and likely correct, for Chapter
+  11 to open on its own terms rather than forcing a "builds directly on
+  Chapter 10" frame that doesn't fit — though noting Chapter 7's
+  regression-gate concept and Chapters 8-10's own baseline-comparison
+  side-notes as optional, non-required context for a deployment
+  rollback's own detection trigger would be a reasonable, Chapter
+  8-9-10-style forward-pointer, not a requirement.
 - **Watch for the analogous trap this chapter's own subject invites**:
-  retries interact with both cost (a retried call is a second billed
-  call) and latency (a retry adds real wall-clock time, and a retry
-  storm can make latency far worse than the original failure) — Chapters
-  8 and 9's own material is directly relevant background here, unlike
-  the module-boundary chapters. Don't let that turn Chapter 10 into "cost
-  and latency engineering, part 3" — its own depth should stay on
-  reliability specifically: what makes a failure retryable versus not
-  (a transient network blip versus a malformed request that will fail
-  identically every time), backoff strategy (why naive immediate retries
-  make an overloaded dependency worse, not better), fallback design (a
-  secondary model, a cached/degraded response, or a clear failure state —
-  each with real trade-offs), and circuit-breaker mechanics (detecting a
-  dependency is unhealthy and stopping calls to it for a cooldown period,
-  instead of every caller independently retrying into the same outage).
-  A brief, honest note about a technique's cost/latency side effects is
-  fine and consistent with Chapter 9's own precedent for cost; rebuilding
-  Chapters 8 or 9's whole argument under a new name is not.
-- **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-09-audit.md` for the full running list
+  deployment patterns (shadow, canary, rollback) exist specifically to
+  contain the blast radius of a bad change — which is directly adjacent
+  to, but distinct from, Chapter 10's reliability engineering (containing
+  the blast radius of a bad *dependency* failure) and Chapter 7's
+  regression testing (catching a bad change *before* it ships at all,
+  in CI, rather than after it's live). A brief, honest note connecting
+  deployment rollback to Chapter 10's own fallback/circuit-breaker
+  concepts (a canary rollout that automatically rolls back on a
+  reliability signal is a real, legitimate connection) is fine; rebuilding
+  Chapter 7's regression-testing argument or Chapter 10's reliability
+  argument under a new name is not. Chapter 11's own depth should stay
+  on deployment mechanics specifically: shadow deployment (running a new
+  version alongside the old one without serving its output, to observe
+  behavior safely), canary rollout (serving a new version to a small
+  traffic slice first, with a real promotion/rollback decision rule),
+  rollback design (what triggers one, how fast, and what state it needs
+  to restore), and config-vs-code separation (why a prompt/model/
+  threshold change should be a config change, not a code deploy, and
+  what that buys operationally).
+- **New fictional org(s) needed, distinct from every org used so far** —
+  see `quality-audits/chapter-10-audit.md` for the full running list
   across this repo and `ai-security-for-everyone`; extend rather than
-  restart it. Full list through Chapter 9 (77 orgs across this repo,
+  restart it. Full list through Chapter 10 (89 orgs across this repo,
   plus `ai-security-for-everyone`'s own list) is reproduced in
-  `quality-audits/chapter-09-audit.md`'s "Fictional-org exclusion check"
+  `quality-audits/chapter-10-audit.md`'s "Fictional-org exclusion check"
   section — read that section directly rather than this file, so the
   list doesn't have to be duplicated and kept in sync in two places.
-  **Chapter 9 orgs, now also taken**: Verdigris Health Systems/
-  TriagePath (lesson), Ondermoor Freight Exchange/LoadCast (exercises),
-  Nightjar Community Radio, Quillstone Architecture Studio, Basilwood
-  Drone Surveys, Larchmoor Craft Brewery, Vulpine Wildlife Sanctuary,
-  Innisfree Boatyard, Halloway Waterworks Cooperative, Tanglewild Dry
-  Cleaners (practice), Girandole Regional EMS Network/DispatchAssist
-  (project).
+  **Chapter 10 orgs, now also taken**: Pikeman Freight Underwriters/
+  BindLine (lesson), Loxley Community Bank/LedgerAssist (exercises),
+  Wetherby Textile Mills, Farleigh Orchards, Duncliffe Media Group,
+  Crowmarsh Analytics, Stonecrop Veterinary Labs, Halcombe Ferry Lines,
+  Wickmoor Underwriters, Barrowfield Machine Works (practice), Corrigan
+  Steelworks/LineWatch (project), Pellham Shipping/RouteBrief (Module 4
+  combined assessment).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
   source. Every chapter so far has caught at least one host-move,
-  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 9's own
-  session hit one search-suggested URL (`hackernoon.com`) returning an
-  HTTP 403 bot-gate, replaced with a working alternative — don't assume
-  a tenth session's fetches will all come back clean without testing.
-  Reliability engineering has strong, well-documented vendor material
-  (exponential backoff with jitter, circuit-breaker state machines) —
-  apply the same vendor-neutrality discipline Chapters 5-9 used, citing
-  more than one provider's or framework's approach where practical
-  rather than presenting one vendor's implementation as the general
-  pattern.
-- **Re-check Ollama fresh, and consider a different kind of live test
-  than Chapters 1-9 used** — `curl http://localhost:11434/api/tags` and
-  `/api/chat` both (bounded timeout, disclose honestly). Chapter 9's
-  session got Ollama's `/api/chat` to respond for the first time in this
-  course's history (after eight straight sessions finding it hang past
-  an 18-second timeout), with a genuine, generous-timeout retry — don't
-  assume a tenth session will replicate that any more than earlier
-  sessions should have assumed the hang would continue forever. If it's
-  reachable, Chapter 10's subject suggests a different kind of live test
-  might be more directly relevant than a plain timed call: deliberately
-  inducing a failure (an invalid model name, a malformed request, a
-  very short timeout) and observing the *real* error behavior/response
-  shape a retry-and-fallback strategy would actually need to handle —
-  worth attempting for real rather than assumed, the same "test before
-  writing" discipline every chapter has used for its own code examples.
-- **Before registering Chapter 10 in `assets/chapters-data.js`,
+  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 10's own
+  session hit one JS-rendered page (AWS's backoff-with-jitter article)
+  that returned no extractable body text, replaced with Google's own SRE
+  book chapter — don't assume an eleventh session's fetches will all come
+  back clean without testing. Deployment patterns have strong,
+  well-documented vendor and platform material (canary/blue-green/
+  shadow deployment, feature flags) — apply the same vendor-neutrality
+  discipline Chapters 5-10 used, citing more than one provider's or
+  framework's approach where practical rather than presenting one
+  vendor's implementation as the general pattern.
+- **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
+  `/api/chat` both (bounded timeout, disclose honestly). Chapter 10's own
+  session found real, genuine variability within a single session (two
+  fast deterministic failures; one valid-request case that timed out
+  four times across a range of budgets up to 90s before succeeding at
+  74.061s in a separate process, then a 1.988s warm call) — don't assume
+  an eleventh session will see either consistent hangs, consistent fast
+  success, or the same variability; test fresh and disclose honestly.
+  Chapter 11's own subject (deployment patterns) doesn't obviously need a
+  live-model test the way Chapters 9-10's did — a shadow-deployment or
+  canary-rollout code example is more naturally about routing/decision
+  logic than a single model call's timing or error shape — but if a live
+  test does fit naturally (for example, simulating a canary's
+  promote/rollback decision against real measured latency or error-rate
+  numbers from a live call), it's still worth attempting for real rather
+  than fabricating fixture numbers that look plausible.
+- **Before registering Chapter 11 in `assets/chapters-data.js`,
   `docs/curriculum/index.html`, and `index.html`, double check Chapter
-  9's entry is still correctly marked "Live" with a working `path`/
-  `href`, and double check `index.html`'s hero-stats block and "All
-  Chapters" intro paragraph are current** — this exact check has already
-  found and fixed a real gap in three separate prior sessions (Chapter
-  5's missing `path`, found during Chapter 6's session; `index.html`'s
-  stale hero stats, found during Chapter 7's session) and found no
-  staleness in two others (Chapters 8 and 9's own sessions each
-  re-verified the prior chapter's registration and found it already
-  correct) — don't treat two clean results in a row as proof a tenth
-  session's gap can't exist; re-verify Chapter 9's own registration
-  specifically, and check for any stale "N of 13 chapters" / "N of 6
-  modules" references elsewhere in the repo (README.md, other docs)
-  before assuming only `index.html` needed the fix.
-- Do not build Chapters 11-13 in the same pass — one chapter at a time,
+  10's entry is still correctly marked "Live" with a working `path`/
+  `href`, and double check `index.html`'s hero-stats block, `index.html`'s
+  "All Chapters" intro paragraph, `docs/curriculum/index.html`'s own
+  `<p class="lede">` summary paragraph (a genuinely separate location
+  from the chapter cards above it — found stale here specifically during
+  Chapter 10's own session, a location no prior session's audit had
+  flagged as checked), AND `README.md`'s "Current status" section (found
+  stale here for the first time in this repo's history, unchanged since
+  before Module 1 was even completed) are all current.** This exact
+  check has now found and fixed a real gap in four separate prior
+  sessions (Chapter 5's missing `path`, found during Chapter 6's
+  session; `index.html`'s stale hero stats, found during Chapter 7's
+  session; `docs/curriculum/index.html`'s stale lede paragraph and
+  `README.md`'s entirely-unchecked stale status section, both found
+  during Chapter 10's session) and found no staleness in only two
+  sessions total (Chapters 8 and 9's own sessions each re-verified the
+  prior chapter's `chapters-data.js` registration specifically and found
+  it already correct) — don't treat any number of clean
+  `chapters-data.js` checks in a row as proof every registration surface
+  is clean; check all four locations (`chapters-data.js`, `index.html`,
+  `docs/curriculum/index.html`'s lede text specifically not just its
+  chapter cards, and `README.md`'s status section specifically) every
+  session, independently.
+- **Module 4's combined assessment
+  (`assessments/module-assessments/module-4-cost-latency-reliability-
+  engineering-exercise/`) was built this session, not deferred** — see
+  `quality-audits/chapter-10-audit.md`'s "Module 4 combined-assessment
+  decision" section for the full reasoning (the artifact shape wasn't
+  novel, unlike Module 3's, since it reuses Chapters 8/9/10's own
+  decision functions on one new fictional system plus one genuinely new
+  cross-axis prioritization task). This does not need any follow-up from
+  Chapter 11's session; noted here only so Chapter 11 doesn't
+  accidentally re-open or duplicate it.
+- Do not build Chapters 12-13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline.

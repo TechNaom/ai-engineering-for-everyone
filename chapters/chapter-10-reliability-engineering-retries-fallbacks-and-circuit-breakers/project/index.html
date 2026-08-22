@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reliability Engineering: Retries, Fallbacks, and Circuit Breakers Project — AI Engineering for Everyone</title>
+<meta name="description" content="Apply Chapter 10's full reliability-engineering method to design Corrigan Steelworks' reliability controls for LineWatch.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-10">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 10 Project</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+  <h1>Project: Design LineWatch's Reliability Controls</h1>
+  <p>
+    Corrigan Steelworks is a fictional steel manufacturer. Its tool
+    "LineWatch" reads production-line sensor logs and calls a model to
+    summarize anomalies and draft maintenance alerts. It has three
+    components with genuinely different reliability needs: a real-time
+    anomaly alert called by ~25 concurrent line-monitoring stations while
+    a supervisor waits to decide whether to halt the line; a daily
+    shift-summary report run by one nightly job with no live user
+    waiting; and a sensor-ingestion path that intermittently receives a
+    malformed payload from a known firmware bug, which fails identically
+    on every attempt until the firmware itself is fixed.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    This is the Chapter 10-specific version of the same shape Chapters
+    5-9's projects used — not "build a production resilience framework,"
+    but "apply this chapter's retryable-classification, backoff,
+    fallback, and circuit-breaker disciplines, correctly, to a system the
+    lesson never showed you the answer for," including the harder
+    judgment call of recognizing when a circuit breaker's core mechanism
+    genuinely doesn't apply, because a specific component has exactly one
+    caller.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the reliability-design plan,
+    the reliability computation and finding, the fallback decision, the
+    circuit-breaker-investment judgment, and the incident classification,
+    then run <code>python3 starter.py</code> to see a structural
+    self-check (Parts 1 and 4's reasoning fields are open-ended, so it
+    verifies completeness and the objectively checkable facts about
+    LineWatch's fixture data and incident history, not one exact wording
+    throughout). Compare against <code>solution.py</code>, then self-grade
+    against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>Three LineWatch components to design a reliability-treatment plan for, real backoff and circuit-breaker fixture numbers, a fallback-decision scenario, a circuit-breaker-investment judgment call, and 4 real incidents from LineWatch's own reliability history.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A justified per-component treatment plan (circuit breaker plus fallback, retry with backoff, or fail fast with no retry); a correct reliability computation and finding naming why one component needs both backoff and a circuit breaker together; a fallback decision that correctly applies this chapter's own real-time-accuracy override rule; an honest judgment about whether a circuit breaker is worth adding to a single-caller job; and a correct classification of all 4 incidents, including the same retry-storm-from-missing-backoff failure shape the lesson's own hook demonstrated.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference response scoring a full 20/20 — not the only correct response, since Parts 1 and 4's reasoning fields are intentionally open-ended.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

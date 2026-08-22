@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reliability Engineering: Retries, Fallbacks, and Circuit Breakers Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Reliability Engineering: Retries, Fallbacks, and Circuit Breakers.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-10">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 10 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Reliability Engineering: Retries, Fallbacks, and Circuit Breakers</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Pikeman's BindLine retried every failure five times, immediately, with no delay. What went wrong with that policy?</h2>
+    <p><strong>Strong answer:</strong> Two separate problems. It retried deterministic failures (a malformed request) that were never going to succeed, wasting cost and time. And for genuinely retryable failures, retrying immediately with no delay added load onto an already-struggling dependency, making the real degradation worse and longer.</p>
+    <p><strong>Red flag:</strong> Treats "add a retry loop" as a complete fix, without asking whether every failure deserves the same treatment or whether immediate retries have a real cost.</p>
+    <p><strong>Follow-up:</strong> "What two separate techniques would each fix one of these two problems?"</p>
+    <p><strong>What this proves:</strong> Understands that a retry policy is a real design decision with real failure modes.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What's the difference between a retryable failure and a non-retryable one?</h2>
+    <p><strong>Strong answer:</strong> A retryable (transient) failure — a timeout, a rate limit — has a real chance of succeeding on a second attempt, since the condition causing it can change. A non-retryable (deterministic) failure — a malformed request, bad credentials — will fail identically every time, since nothing about the request changes between attempts.</p>
+    <p><strong>Red flag:</strong> Treats all failures the same, or assumes "just retry" is always safe.</p>
+    <p><strong>Follow-up:</strong> "How would you classify an HTTP 429 versus an HTTP 400? What about a 500?"</p>
+    <p><strong>What this proves:</strong> Has the basic vocabulary this chapter's reliability logic depends on.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) Why is exponential backoff with jitter the standard mitigation for retries, instead of a fixed delay?</h2>
+    <p><strong>Strong answer:</strong> Exponential backoff gives a struggling dependency real, growing room to recover instead of hitting it again almost immediately. Jitter matters separately: without it, many independent callers who failed around the same moment retry in synchronized waves — close to the same compounding-load problem, just delayed by a fixed interval.</p>
+    <p><strong>Red flag:</strong> Describes backoff without mentioning jitter, or treats a fixed delay as equivalent.</p>
+    <p><strong>Follow-up:</strong> "What would happen if a thousand independent client instances all used the exact same backoff schedule with no jitter?"</p>
+    <p><strong>What this proves:</strong> Understands both halves of the standard mitigation and why each solves a distinct problem.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A team's fallback quietly returns a secondary model's answer without disclosing it fired. What's wrong with that?</h2>
+    <p><strong>Strong answer:</strong> The problem is the missing disclosure, not necessarily the secondary model's quality. A caller who can't tell a primary response from a fallback response has no way to know the answer might be degraded, and no way to decide whether that matters for this specific use.</p>
+    <p><strong>Red flag:</strong> Focuses only on whether the secondary model is "good enough" and misses the real honesty issue.</p>
+    <p><strong>Follow-up:</strong> "For a use case where the fallback's answer genuinely doesn't matter to disclose, would you still label it? Why or why not?"</p>
+    <p><strong>What this proves:</strong> Understands that a fallback isn't finished once it works — it has to be honestly represented too.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design the reliability controls for a live customer-support chat feature backed by a single model provider, expecting occasional rate limiting and rare full outages.</h2>
+    <p><strong>Strong answer:</strong> Classify failures first (rate limits/5xx/timeouts retryable, malformed requests/auth errors not). Use exponential backoff with jitter and a real bounded attempt limit. Once exhausted, fall back to a labeled secondary provider or an honest failure message. Add a circuit breaker shared across all concurrent chat sessions specifically because many users chat at once — without it, every session independently retries into the same outage.</p>
+    <p><strong>Red flag:</strong> Proposes only a retry policy, or only a circuit breaker, without combining both plus a real fallback.</p>
+    <p><strong>Follow-up:</strong> "How would you decide the circuit breaker's failure threshold and cooldown duration for this specific feature?"</p>
+    <p><strong>What this proves:</strong> Can design a complete, layered reliability strategy rather than one technique alone.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) A local model returned two fast, deterministic errors and one highly variable result (sometimes a 90-second timeout, sometimes a 2-second success) for a valid request. What does this tell you about timeout design?</h2>
+    <p><strong>Strong answer:</strong> The deterministic errors fail fast and predictably, so a fixed timeout classifies them correctly regardless of value. The valid-request case is harder: at a short timeout it looks identical to a permanently hung dependency, when it might just be a slow-but-working cold start. No single timeout value can distinguish "will never respond" from "will respond, just not yet" — which is why retrying and a circuit breaker watching for a pattern of repeated timeouts, not one, are both necessary.</p>
+    <p><strong>Red flag:</strong> Proposes "just raise the timeout" as a complete fix.</p>
+    <p><strong>Follow-up:</strong> "How would you decide whether three consecutive timeouts should trip a circuit breaker, versus being three unlucky slow cold starts?"</p>
+    <p><strong>What this proves:</strong> Reasons about the real limits of a single measurement and reaches for a stateful, pattern-based tool instead.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're setting reliability standards across an organization running dozens of LLM-powered features against several providers. What do you require?</h2>
+    <p><strong>Strong answer:</strong> Require retryable-vs-not classification before any retry logic ships. Require exponential backoff with jitter and a bounded attempt limit everywhere — no unlimited retry loops. Require a defined, honestly-labeled fallback for every feature that can't tolerate a hard failure. Require a shared circuit breaker per dependency wherever multiple concurrent callers exist, tuned to that dependency's real recovery pattern. Require periodic re-audit of classifications and thresholds, since provider behavior can change.</p>
+    <p><strong>Red flag:</strong> Proposes a single blanket policy instead of per-dependency classification and deliberate, disclosed choices.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's fallback path is actually being honestly disclosed?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts ad hoc retry code into a governed, measured reliability practice.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team proposes wrapping every function call, including local in-memory operations, with the same circuit breaker used for model-provider calls. How do you respond?</h2>
+    <p><strong>Strong answer:</strong> Push back on applying the pattern universally. A circuit breaker solves a specific problem: many independent callers hammering a remote dependency that can fail, hang, or degrade. An in-memory, local-only operation doesn't have that failure shape, and wrapping it adds real overhead for a risk that doesn't exist. Require a real justification (multiple concurrent callers, a genuinely failure-prone remote dependency) before adding a circuit breaker anywhere.</p>
+    <p><strong>Red flag:</strong> Either approves wrapping everything without checking whether the failure mode applies, or rejects circuit breakers everywhere.</p>
+    <p><strong>Follow-up:</strong> "What's the real cost of adding a circuit breaker where its core mechanism doesn't apply, beyond just extra code?"</p>
+    <p><strong>What this proves:</strong> Applies pattern-fit judgment at the organizational level, not just within one project.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

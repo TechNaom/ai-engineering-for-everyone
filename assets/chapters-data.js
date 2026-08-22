@@ -108,7 +108,8 @@ window.AIEFE_MODULES = [
         id: "chapter-10",
         num: 10,
         title: "Reliability Engineering: Retries, Fallbacks, and Circuit Breakers",
-        description: "Keeping a feature up when the model provider isn't."
+        description: "Keeping a feature up when the model provider isn't.",
+        path: "chapters/chapter-10-reliability-engineering-retries-fallbacks-and-circuit-breakers/lesson.html"
       }
     ]
   },
