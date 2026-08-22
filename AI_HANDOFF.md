@@ -26,15 +26,15 @@ prevents — never presented as abstract "best practice." Every hands-on
 artifact must be real, runnable code, tested before it's written into a
 lesson.
 
-## Current state (as of 2026-08-15)
+## Current state (as of 2026-08-22)
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-4 are complete — Module 1 (the Engineering Mental Model) and
-Module 2 (Prompt Engineering as a Software Discipline) are both fully
-shipped, including Module 2's combined written exam.** This repo builds
-one chapter at a time, validated before scaling, per the TechNaom master
-workflow. Chapter 5 and beyond are intentionally NOT built yet.
+Chapters 1-5 are complete — Module 1, Module 2, and Chapter 5 (starting
+Module 3) are all fully shipped**, including Module 2's combined written
+exam. This repo builds one chapter at a time, validated before scaling,
+per the TechNaom master workflow. Chapter 6 and beyond are intentionally
+NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -89,6 +89,21 @@ workflow. Chapter 5 and beyond are intentionally NOT built yet.
   (`assessments/written-exams/module-2-prompt-versioning-and-contract-design-exam.md`/`.html`),
   the two-chapter assessment Chapter 3's own audit explicitly deferred
   rather than dropped. See `quality-audits/chapter-04-audit.md`.
+- **Chapter 5 ("Building an Evaluation Harness") is built and live** —
+  starts Module 3, built fresh this session including a background-agent
+  pass that filled in `practice/` and `project/` (found missing from an
+  earlier partial build of this chapter — `lesson.html`, `quiz.html`,
+  `exercises/`, and `interview-questions.*` were already complete and
+  were validated, not rewritten). Hook: Sable Ridge Insurance's
+  "ClaimScribe" — a prompt change regresses silently across the real
+  claim distribution after only a four-sample eyeball check, because
+  nobody had a golden set covering the actual case mix. Teaches a
+  curated golden set built from real production traffic, deterministic
+  vs. non-deterministic (LLM-as-judge) scoring, smoke-test-vs-real-eval,
+  a swappable model-under-test interface, golden-set versioning, and
+  persisted run history. Explicitly builds on Chapter 3's before/after
+  check and Chapter 4's schema-valid-vs-correct finding rather than
+  re-deriving either.
 
 ## Naming conventions
 
@@ -151,26 +166,26 @@ workflow. Chapter 5 and beyond are intentionally NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-4 are
-complete — Module 1 and Module 2 are both fully shipped**, including
-Module 2's combined written exam. Chapter 5, "Building an Evaluation
-Harness" (starting Module 3), is the next chapter to build. See
-`PROJECT_STATE.md`'s "Next Recommended Task" section for detailed,
-session-specific build notes (what Chapters 3-4 already built that
-Chapter 5 should reuse rather than re-derive, what's genuinely new
-material for Chapter 5, the current fictional-org exclusion list, the
-Module 3 assessment shape to scope or honestly defer, and the
-Ollama/citation re-verification discipline to repeat — including why
-Ollama's `/api/chat` status matters more for Chapter 5 than it did for
-Chapters 1-4).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-5 are
+complete — Module 1, Module 2, and Chapter 5 (starting Module 3) are all
+fully shipped.** Chapter 6, "LLM-as-Judge and Human-in-the-Loop
+Evaluation," is the next chapter to build. See `PROJECT_STATE.md`'s
+"Next Recommended Task" section for detailed, session-specific build
+notes (what Chapter 5 already built that Chapter 6 should reuse rather
+than re-derive, what's genuinely new material for Chapter 6, the current
+fictional-org exclusion list, the Module 3 assessment shape to scope or
+honestly defer, and the Ollama/citation re-verification discipline to
+repeat).
 
 ## Next task after that
 
-Once Chapter 5 ships (starting Module 3): **Chapter 6, "LLM-as-Judge and
-Human-in-the-Loop Evaluation"** — deepens Module 3 with when an
-automated judge is trustworthy and when a human needs to be in the
-loop, building on Chapter 5's harness rather than re-deriving it. One
-chapter at a time, validated before scaling.
+Once Chapter 6 ships: **Chapter 7, "Regression Testing LLM Pipelines"**
+— completes Module 3 with CI-for-prompts (merge-blocking evaluation
+gates), building on Chapter 5's harness and Chapter 6's judge/human
+review rather than re-deriving either. Likely also where Module 3's
+combined assessment ("build-and-run an evaluation harness against a
+provided pipeline") becomes buildable in full. One chapter at a time,
+validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

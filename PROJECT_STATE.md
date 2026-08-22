@@ -1,11 +1,10 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
-Last updated: 2026-08-15 (Discovery, curriculum map, repo scaffold, and
-Chapters 1-4 complete — **Module 1 (the Engineering Mental Model) and
-Module 2 (Prompt Engineering as a Software Discipline) are both fully
-shipped**, including Module 2's combined written exam. Stopped here per
-the ecosystem's one-chapter-at-a-time discipline; see "Next Recommended
-Task" below for Chapter 5's build notes, which start Module 3.)
+Last updated: 2026-08-22 (Chapter 5, "Building an Evaluation Harness,"
+complete — **starts Module 3 (Evaluation-Driven Development)**. Module 1
+and Module 2 were already fully shipped as of 2026-08-15. Stopped here
+per the ecosystem's one-chapter-at-a-time discipline; see "Next
+Recommended Task" below for Chapter 6's build notes.)
 
 ## Course Objective
 
@@ -290,14 +289,49 @@ grade, interview-ready, original content only).
       excluding `templates/`'s deliberately unresolved placeholder
       paths): **316 internal href/src targets, 0 broken.**
 
+- [x] **Chapter 5 built and live — "Building an Evaluation Harness,"
+      starting Module 3.** Hook: Sable Ridge Insurance's "ClaimScribe" —
+      a prompt change shipped after a four-sample eyeball check regresses
+      silently across the full claim distribution, caught only after
+      real damage, because nobody had a golden set covering the actual
+      case mix. Explicitly builds on, not repeats, Chapter 3's human-
+      scale before/after check (which Chapter 3's own lesson already
+      pointed forward to this chapter by name) and Chapter 4's
+      schema-valid-vs-correct finding (this chapter measures whether the
+      *content* inside an already-valid shape is actually good, at
+      scale, over time). Teaches a curated golden set built from real
+      production traffic covering the actual case distribution (not
+      invented examples), deterministic vs. non-deterministic
+      (LLM-as-judge) scoring, the smoke-test-vs-real-eval distinction, a
+      swappable model-under-test interface vs. fixed harness
+      infrastructure, golden-set versioning discipline, and persisted
+      run history over time. 8 exercises (5 production-gear) on
+      Copperfield Municipal Transit/RiderLine, `solution.py` scores
+      28/28; 8 practice scenarios across 8 fresh orgs, `solution.py`
+      scores 8/8; a real, gradeable project — building a golden-set
+      harness for a third org, Cobalt Ridge Outdoor Gear/ReturnScout —
+      `solution.py` passes 9/9 structural checks, argued 20/20 against
+      `RUBRIC.md`. Grounded in 5 sources verified live this session
+      (OpenAI's Evals guide — same host-move as every prior chapter
+      found, followed and disclosed; Anthropic's "Define success
+      criteria and build evaluations" doc; Langfuse's golden-dataset
+      guide; and two independent LLM-eval-engineering write-ups),
+      including one explicit disclosure worth carrying forward: OpenAI's
+      Evals platform itself is slated for deprecation (read-only
+      2026-10-31, shutdown 2026-11-30) per that page's own content —
+      cited for its golden-set/scoring concepts, not as a tool
+      recommendation, but worth naming honestly if a future chapter ever
+      recommends it as a tool rather than a source.
+- [x] **Step 5: Validation (through Chapter 5)** — `scripts/local_check.sh`
+      passes all 6 checks clean.
+
 ## Pending / Not Started
 
-- [ ] **Chapter 5 and beyond** — intentionally NOT built this session.
+- [ ] **Chapter 6 and beyond** — intentionally NOT built this session.
       This course builds one chapter at a time, validated before
-      scaling — Chapter 4 (completing Module 2) is now complete; Chapter
-      5 ("Building an Evaluation Harness," starting Module 3) is the
-      natural next chapter. See "Next Recommended Task" below for real
-      build notes handed off from this session.
+      scaling — Chapter 5 (starting Module 3) is now complete; Chapter 6
+      ("LLM-as-Judge and Human-in-the-Loop Evaluation") is the natural
+      next chapter. See "Next Recommended Task" below.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
       deliberately, per the task's explicit instruction not to push or
       add a remote this session. Local commit only.
@@ -348,102 +382,77 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 5, "Building an Evaluation Harness"** — starts Module 3
-(`docs/curriculum/CURRICULUM_MAP.md`, Chapters 5-7). Module 3's purpose:
-"catch regressions before users do — the discipline most LLM tutorials
-skip entirely." Outcomes: "build a golden-set evaluation harness; use
-LLM-as-judge and human-in-the-loop review appropriately; wire evaluation
-into a regression-testing (CI-for-prompts) process." Chapter 5 owns the
-first outcome (the harness itself); Chapter 6 owns LLM-as-judge/human-
-in-the-loop; Chapter 7 owns regression testing/CI-for-prompts. Stated
-lab for Module 3: "build a real evaluation harness against a golden
-set; catch a planted regression with it." Module assessment:
-"build-and-run an evaluation harness against a provided pipeline" — a
-real, hands-on module assessment, not a written exam like Module 2's,
-and it likely only makes full sense once Chapter 7's regression-testing
-material exists, the same two/three-chapter-assessment shape Module 1
-and Module 2 both had — Chapter 5 should either scope a
-chapter-appropriate slice of it or explicitly defer the full combined
-version with a stated reason, the same honest-deferral discipline
-Chapter 3's audit modeled for Module 2's exam.
+**Build Chapter 6, "LLM-as-Judge and Human-in-the-Loop Evaluation"** —
+continues Module 3 (`docs/curriculum/CURRICULUM_MAP.md`, Chapters 5-7).
+Chapter 5 owns the harness itself (done); Chapter 6 owns LLM-as-judge/
+human-in-the-loop; Chapter 7 owns regression testing/CI-for-prompts.
+Module assessment ("build-and-run an evaluation harness against a
+provided pipeline") likely only makes full sense once Chapter 7 exists —
+Chapter 6 should either scope a chapter-appropriate slice or explicitly
+defer with a stated reason, same honest-deferral discipline as before.
 
-Real build notes from this session, so Chapter 5 doesn't re-derive or
-re-litigate what Chapters 1-4 already settled:
+Real build notes from this session, so Chapter 6 doesn't re-derive or
+re-litigate what Chapters 1-5 already settled:
 
-- **Don't re-teach the six-layer stack (Ch1), the design-review method
-  (Ch2), Chapter 3's prompt-change workflow, or Chapter 4's
-  contract-design workflow** — Chapter 5 should assume a learner who
-  just finished Chapter 4 already treats a prompt as versioned software
-  and a structured-output/tool-calling contract as an enforced API, both
-  as working habits. Cite back to Chapter 3 and Chapter 4 by name where
-  relevant.
-- **Chapter 3 already explicitly named the handoff to Chapter 5** — its
-  lesson states directly: "If Chapter 5 sounds like it's teaching the
-  same thing [as Chapter 3's before/after check], it isn't — it's
-  teaching what happens after this chapter's discipline is already in
-  place and a team wants that check automated, scaled, and enforced."
-  Chapter 5's genuinely new material is exactly that: a golden set *at
-  scale* (dozens/hundreds of cases, not Chapter 3's handful), real
-  metrics instead of a human eyeballing four rows, and the beginning of
-  CI-for-prompts (Chapter 7 finishes that part). Don't rebuild Chapter
-  3's small, human-scale before/after check under a new name — build
-  the automated, scaled version Chapter 3 pointed at.
-- **Chapter 4 is also directly relevant groundwork, not just Chapter
-  3**: Chapter 4's core finding was that schema-valid output can still
-  be wrong (semantically incorrect) — that's precisely the gap an
-  evaluation harness exists to catch at scale. Chapter 5 should state
-  this connection explicitly: Chapter 4 gets a single response's *shape*
-  reliable; Chapter 5 measures whether the *content* inside that shape
-  is actually good, across many examples, over time. This is the same
-  shape-vs-quality boundary Chapter 4's own lesson already drew when
-  distinguishing itself from Module 3 — Chapter 5 should refer back to
-  that framing by name rather than re-deriving it.
+- **Don't re-teach Chapter 5's harness mechanics** (golden sets,
+  deterministic scoring, smoke-vs-real-eval, swappable model interface,
+  run history) — assume a learner who just finished Chapter 5 already
+  has a working harness. Chapter 6's genuinely new material: when
+  deterministic scoring genuinely can't work (open-ended, subjective, or
+  free-text outputs — Chapter 5's own `check_summary_reads_naturally`
+  example is exactly this case, already flagged as non-deterministic but
+  not yet resolved), how to build and calibrate an LLM-judge (rubric
+  design, judge-model choice, judge drift/self-preference bias, scoring
+  a judge against human labels), and when a judge still isn't enough and
+  a human-in-the-loop review step is the right call (cost/latency
+  trade-off, sampling strategy, escalation triggers). Cite back to
+  Chapter 5 by name for the harness plumbing rather than rebuilding it.
 - **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-04-audit.md`'s exclusion-check section for
-  the full running list across this repo and `ai-security-for-everyone`;
-  extend that check rather than restarting it. As of this session, in
-  this repo (beyond the full `ai-security-for-everyone` list already
-  carried forward in every prior audit): Northfield Logistics/Wayfinder,
-  ClearDesk, BillBuddy/Alderwood Utilities, PulseNews, BrightPath
-  Tutoring, Solstice Realty, Anchorline Insurance, Cedarview Bank,
-  Harborline Freight, Meridian Health Records, Fernbrook Municipal
-  Services (Chapter 1); Thornwell Brokerage/PortfolioPilot, Driftwood
-  Grocers/SubSwap, Amberlea Dental Group/SmileLine, Ashford Parcel,
-  Bellwood Health Clinic, Cranmoor Legal Aid, Windmere Retail, Oakstead
-  Credit Union, Pinehaven Telecom, Rosewick Manufacturing, Talbridge
-  University (Chapter 2); Larkspur Outfitters/ReplyForge, Hollowridge
-  Media/DraftDesk, Ferncroft Veterinary Clinics, Bramhall Home Services,
-  Coldwater Kayak Co., Instep Footwear, Nettlewood Nonprofit Alliance,
-  Sparrow Ridge Gaming, Vantage Point Automotive, Marrow & Finch Bakery
-  Co., Hazelbourne Insurance Group/ClarityDraft (Chapter 3); Gladstone
-  Benefits/BenefitsBot, Thornbury Travel/TripCraft, Cattleman's Ridge
-  Veterinary Supply, Ashgrove Property Management, Pinnacle Fitness
-  Studios, Redshaw Auto Parts, Colby Creek Software, Fenwick Legal
-  Services, Openfield Agriculture Co-op, Twin Rivers Grain Cooperative,
-  Wrenfield Data Systems/ExpenseGuard (Chapter 4) are all taken.
+  see `quality-audits/chapter-04-audit.md` and (once written)
+  `quality-audits/chapter-05-audit.md` for the running list across this
+  repo and `ai-security-for-everyone`; extend rather than restart it.
+  Chapters 1-4 orgs: Northfield Logistics/Wayfinder, ClearDesk,
+  BillBuddy/Alderwood Utilities, PulseNews, BrightPath Tutoring,
+  Solstice Realty, Anchorline Insurance, Cedarview Bank, Harborline
+  Freight, Meridian Health Records, Fernbrook Municipal Services (Ch1);
+  Thornwell Brokerage/PortfolioPilot, Driftwood Grocers/SubSwap, Amberlea
+  Dental Group/SmileLine, Ashford Parcel, Bellwood Health Clinic,
+  Cranmoor Legal Aid, Windmere Retail, Oakstead Credit Union, Pinehaven
+  Telecom, Rosewick Manufacturing, Talbridge University (Ch2); Larkspur
+  Outfitters/ReplyForge, Hollowridge Media/DraftDesk, Ferncroft
+  Veterinary Clinics, Bramhall Home Services, Coldwater Kayak Co., Instep
+  Footwear, Nettlewood Nonprofit Alliance, Sparrow Ridge Gaming, Vantage
+  Point Automotive, Marrow & Finch Bakery Co., Hazelbourne Insurance
+  Group/ClarityDraft (Ch3); Gladstone Benefits/BenefitsBot, Thornbury
+  Travel/TripCraft, Cattleman's Ridge Veterinary Supply, Ashgrove
+  Property Management, Pinnacle Fitness Studios, Redshaw Auto Parts,
+  Colby Creek Software, Fenwick Legal Services, Openfield Agriculture
+  Co-op, Twin Rivers Grain Cooperative, Wrenfield Data Systems/
+  ExpenseGuard (Ch4). **Chapter 5 orgs, also now taken**: Sable Ridge
+  Insurance/ClaimScribe (lesson), Copperfield Municipal Transit/
+  RiderLine (exercises), Fairhaven Municipal Water Utility, Briarcliff
+  Dental Group, Kestrel Peak Ski Resort, Oldfield Grain Exchange,
+  Thistledown Home Health, Marchbanks Legal Aid Clinic, Corvid Bay
+  Logistics, Elmsworth Community College (practice), Cobalt Ridge
+  Outdoor Gear/ReturnScout (project).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
-  source. Chapter 2 caught two OpenAI URLs that had moved hosts since
-  Chapter 1; Chapter 3 caught a Medium/PromptLayer source returning a
-  bot-protection 403; Chapter 4 caught the same two OpenAI URLs moved
-  again (followed and disclosed, no other issues found; all 6 sources
-  clean) — don't assume a fifth session's fetches will all come back
-  clean without testing.
+  source. Every chapter so far has caught at least one host-move,
+  bot-gate, or expired-cert issue — don't assume a sixth session's
+  fetches will all come back clean without testing. One live finding
+  from Chapter 5 worth carrying forward: OpenAI's own Evals *platform*
+  (as opposed to the docs page content) is slated for deprecation
+  (read-only 2026-10-31, shutdown 2026-11-30) — if Chapter 6 cites or
+  recommends OpenAI Evals as a tool (not just a concept source), disclose
+  this directly rather than silently recommending a sunsetting product.
 - **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
-  `/api/chat` both (use a bounded timeout on `/api/chat`, e.g. `curl -m
-  18`, and check the exit code — timeout is exit code 28), disclose
-  honestly whatever the result is. Four sessions in a row have found
-  `/api/tags` OK and `/api/chat` hanging; don't assume a fifth will
-  match without testing. **This matters more for Chapter 5 than for any
-  prior chapter** — Chapters 1-4 had no load-bearing dependency on a
-  live model call (each disclosed this explicitly), but Chapter 5
-  builds a real evaluation harness, which needs actual model output to
-  evaluate. If `/api/chat` is still down, Chapter 5 needs an honest,
-  explicit plan for how it demonstrates a working harness anyway (e.g.,
-  a harness that's fully real and runnable but is validated against a
-  fixture/golden set of pre-recorded outputs rather than a live call,
-  disclosed plainly as exactly that) — don't fabricate or imply a live
-  run that didn't happen.
-- Do not build Chapters 6-13 in the same pass — one chapter at a time,
-  validated before scaling, is this course's own standing discipline,
-  inherited from every sibling TechNaom course.
+  `/api/chat` both (bounded timeout, e.g. `curl -m 18`; timeout is exit
+  code 28), disclose honestly. Five sessions in a row have found
+  `/api/tags` OK and `/api/chat` hanging — don't assume a sixth will
+  match without testing. This still matters for Chapter 6 the same way
+  it mattered for Chapter 5 (LLM-as-judge needs actual model calls to
+  demonstrate for real) — if `/api/chat` is still down, use the same
+  honest fixture/pre-recorded-output pattern Chapter 5 should have
+  established, disclosed plainly, not a fabricated live run.
+- Do not build Chapters 7-13 in the same pass — one chapter at a time,
+  validated before scaling, is this course's own standing discipline.
