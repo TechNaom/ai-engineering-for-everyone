@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regression Testing LLM Pipelines Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for Regression Testing LLM Pipelines.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-07" data-chapter-id="chapter-07">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 7 Quiz</span>
+  <h1>Regression Testing LLM Pipelines</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> A regression is precisely defined as a score drop against the last known-good ______, not simply any score below a fixed floor.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="baseline" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> Harrowgate's summary field passed its 60/100 absolute floor at a score of 71, but that same 71 was actually a 17-point ______ from its true 88/100 baseline.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="regression,drop" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> A gate should never apply one ______ threshold across every field — a deterministic field deserves zero tolerance, while a judge-scored field needs a tolerance band sized to its own measured noise.</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="global" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> An absolute threshold blocks on a fixed floor regardless of prior performance; a ______ threshold blocks when a metric regresses too far compared to the baseline.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="relative" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> A deterministic field's regression can block a merge automatically because there is no ambiguity; a judge field's regression should only auto-block when the judge reports ______ confidence in its own score.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="high" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> A low-confidence judge regression should route to Chapter 6's ______ policy, rather than the gate silently blocking or silently passing it.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="human-review,human review" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> The baseline should only update when a candidate is actually ______ — by a passing gate or an explicit human override — never silently overwritten by whatever ran most recently.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="accepted" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> The CI-for-prompts pattern treats a prompt or contract change like a code change: the ______ waits on the regression suite's result, the same way a failing test blocks a code merge.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="merge" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

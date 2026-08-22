@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regression Testing LLM Pipelines — AI Engineering for Everyone</title>
+<meta name="description" content="Wiring Chapter 5's harness and Chapter 6's judge and human-review policy into a merge-blocking regression gate: what a regression actually is, per-field thresholds, and how to treat a judge score's uncertainty differently from a deterministic check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-07">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 7</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~36 min</span>
+  </div>
+
+  <h1>Regression Testing LLM Pipelines</h1>
+  <p class="lede">
+    Chapter 5 built a real harness. Chapter 6 taught a calibrated judge
+    and a human-review policy for the fields that harness structurally
+    can't score. Both worked exactly as designed — and a real quality
+    regression still shipped, because nothing compared the new run to
+    the <em>right</em> number. This chapter builds the piece Module 3
+    has been pointing toward since Chapter 5's own opening pages: a
+    merge-blocking gate that turns "we have an evaluation harness" into
+    "a bad change cannot ship."
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. Passing the floor, missing the drop</a>
+    <a href="#recap">2. What Chapters 5 and 6 already gave you</a>
+    <a href="#regression-def">3. What "regression" actually means</a>
+    <a href="#thresholds">4. One global threshold is a design mistake</a>
+    <a href="#gate-design">5. Designing a merge-blocking gate</a>
+    <a href="#judge-uncertainty">6. A judge's score is a proxy, not a fact</a>
+    <a href="#escalation">7. Routing the gate's own uncertain cases</a>
+    <a href="#baseline-hygiene">8. Keeping the baseline honest</a>
+    <a href="#method">9. A repeatable regression-gate method</a>
+    <a href="#module-close">10. Closing Module 3's arc</a>
+    <a href="#thought-process">11. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">12. Points to remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Harrowgate Systems is a fictional developer-tools company. Its
+      internal tool "ReleaseNote" reads a merged pull request's diff and
+      drafts three things for the public changelog: a <code>category</code>
+      field (feature, fix, or breaking), an <code>affected_component</code>
+      field (an enum naming which part of the product changed), and a
+      free-text paragraph summarizing the change for a human reader. The
+      team built this properly, in order: a Chapter 5-style golden-set
+      harness scoring <code>category</code> and <code>affected_component</code>
+      by exact match, and a Chapter 6-style calibrated judge scoring the
+      free-text summary against an anchored rubric, backed by a
+      human-review policy for low-confidence cases. Both mechanisms are
+      real, tested, and were doing exactly what their own chapters
+      taught.
+    </p>
+    <p>
+      An engineer shortens the summarization prompt to cut token cost.
+      The harness runs. <code>category</code> and
+      <code>affected_component</code> still match every golden label. The
+      judge scores the new summaries at an average of 71 out of 100. A
+      year earlier, when the team first stood up the judge, they picked
+      60/100 as their quality floor — "don't ship anything the judge
+      rates below a D." <strong>71 clears 60.</strong> The gate reports
+      PASS. The change merges with no human ever looking at it.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">gate_log.jsonl (the run that shipped it)</span>
+      </div>
+      <pre><code>{"version": "releasenote_prompt_v9", "summary_judge_score": 71, "floor": 60, "result": "PASS"}</code></pre>
+    </div>
+    <p>
+      What the floor check couldn't see: the summary field's score the
+      week <em>before</em> this change — the team's actual last
+      known-good baseline, built up over months of prompt iteration —
+      averaged 88/100. Seventy-one is not "a passing grade." It's a
+      17-point drop from where the field actually stood. Changelog
+      entries written under the new prompt read noticeably thinner —
+      vague, generic, missing the specific detail a developer needs to
+      know whether a change affects them. Nobody notices for three
+      weeks, until a customer misses a breaking API change because the
+      changelog entry for it read like every other entry: technically
+      not empty, structurally not wrong, and much worse than what
+      shipped the week before.
+    </p>
+    <p>
+      This is not a Chapter 5 problem (the deterministic fields were
+      fine) or a Chapter 6 problem (the judge was calibrated and scored
+      accurately — 71 was the correct score for that batch of
+      summaries). The gap is a third thing: a fixed pass/fail floor set
+      once, a year ago, and never re-anchored against what the field was
+      actually delivering right before the change. <strong>A regression
+      is a drop from the last known-good baseline. A floor check can't
+      see one, even while doing its job perfectly.</strong> That's this
+      chapter's genuinely new material.
+    </p>
+  </div>
+
+  <section id="recap" class="subtopic">
+    <h2>What Chapters 5 and 6 Already Gave You</h2>
+    <p>
+      Quick recap, not a re-derivation. Chapter 5 built the harness
+      itself: a versioned golden set, deterministic scoring wherever a
+      case structure allows it, a swappable model interface, persisted
+      run history. Chapter 6 built LLM-as-judge scoring for the fields
+      deterministic checks structurally can't reach — an anchored
+      rubric, a judge calibrated against real human labels with a stated
+      trust bar, and a human-in-the-loop sampling and escalation policy
+      for the highest-stakes or lowest-confidence cases.
+    </p>
+    <div class="what-is">
+      <span class="label">Module 3's three-chapter boundary, restated for this chapter</span>
+      Chapter 5 owns the harness. Chapter 6 owns the judge and the
+      human-review policy. This chapter owns <strong>wiring both of
+      those into an automated gate</strong> that runs on every proposed
+      prompt or contract change, compares the result to the right
+      baseline, and blocks a real regression before it ships — the
+      "catch regressions before users do" promise this module opened
+      with, back in Chapter 5's own framing. Nothing here rebuilds a
+      golden set, a judge, or a rubric; this chapter assumes all three
+      already exist and spends its own depth on the comparison and
+      decision logic sitting on top of them.
+    </p>
+    <p>
+      Harrowgate's harness (Chapter 5) and judge (Chapter 6) both did
+      their jobs. What was missing wasn't inside either of them — it was
+      a layer above both, deciding what to <em>do</em> with the score
+      they produced.
+    </p>
+  </section>
+
+  <section id="regression-def" class="subtopic">
+    <h2>What "Regression" Actually Means</h2>
+    <p>
+      Used precisely, a regression is not "a score below some line." It
+      is a measured drop against the specific, versioned run that was
+      last known to be good. Openlayer's framing of evaluation gates
+      names this exact distinction between two different kinds of
+      threshold: "absolute thresholds block deployment when a metric
+      falls below a fixed floor regardless of prior performance," while
+      "relative thresholds block deployment when a metric regresses by
+      more than an allowed percentage compared to the
+      baseline"<sup><a href="#src-1">[1]</a></sup>. Harrowgate's gate had
+      only the first kind. It needed both.
+    </p>
+    <div class="what-is">
+      <span class="label">Why both kinds of threshold still matter</span>
+      An absolute floor is right for a hard, non-negotiable minimum — a
+      safety, compliance, or exact-match field where any score below a
+      fixed line is unacceptable no matter what came before it. A
+      relative regression check is right for catching "this got
+      meaningfully worse," which an absolute floor structurally cannot
+      detect once a change lands comfortably above the floor but well
+      below where the field actually stood. Openlayer's own guidance:
+      "absolute thresholds work well for safety and compliance metrics
+      where any score below a regulatory or product floor is
+      unacceptable. Relative thresholds catch regressions in general
+      quality metrics where the exact score matters less than whether
+      the new model is meaningfully worse than what it
+      replaced"<sup><a href="#src-1">[1]</a></sup>.
+    </div>
+    <p>
+      A regression check needs an immutable reference point to compare
+      against: the scores from the last run that was actually accepted
+      and shipped, stored alongside its golden-set version, not
+      recomputed or silently overwritten. Inference.net's framing of a
+      regression gate is direct about the comparison it actually
+      performs: "a regression gate answers one question: how would this
+      candidate perform on the
+      benchmark"<sup><a href="#src-4">[4]</a></sup> — relative to the
+      benchmark's last accepted result, not relative to an arbitrary
+      fixed number chosen once.
+    </p>
+  </section>
+
+  <section id="thresholds" class="subtopic">
+    <h2>One Global Threshold Is a Design Mistake</h2>
+    <p>
+      Harrowgate's mistake compounds a second way: even the 60/100 floor
+      it did have was a single number applied to every field, when the
+      fields it's scoring aren't remotely alike. An exact-match field
+      like <code>category</code> has zero acceptable ambiguity — any
+      change from the golden label is a real defect. A judge-scored
+      free-text field has real, expected case-to-case noise even when
+      nothing is actually wrong. Applying one number to both either lets
+      real regressions in the strict field slip through, or makes the
+      noisy field trigger false alarms constantly.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The mistake, named directly.</strong> A recent
+      regression-testing guide states the failure mode in one line:
+      "using one global threshold. A 0.90 aggregate can hide a 20-point
+      refund-policy drop or a single language cohort
+      failure"<sup><a href="#src-2">[2]</a></sup>. The fix isn't picking
+      a smarter single number — it's abandoning the single number
+      entirely: "slice by cohort... track per-evaluator deltas rather
+      than aggregate scores... make per-cohort delta the release
+      decision, not the aggregate"<sup><a href="#src-2">[2]</a></sup>.
+      Applied to Harrowgate: <code>category</code> and
+      <code>affected_component</code> get a zero-tolerance threshold (any
+      drop from baseline blocks); the judge-scored summary field gets its
+      own, wider tolerance band sized to that field's actual measured
+      noise, not zero and not one global number shared with the strict
+      fields.</p>
+    </div>
+    <p>
+      A candidate change can genuinely improve the aggregate score and
+      still deserve to be blocked, if it regresses one release-critical
+      field underneath that aggregate. The same source states this
+      plainly: "a candidate can improve the aggregate and still fail if
+      any release-critical evaluator or cohort crosses its
+      threshold"<sup><a href="#src-2">[2]</a></sup>. This is exactly the
+      shape of Harrowgate's incident, one level removed: the aggregate
+      "still passes 60/100" masked a 17-point drop in the one field that
+      mattered.
+    </p>
+  </section>
+
+  <section id="gate-design" class="subtopic">
+    <h2>Designing a Merge-Blocking Gate</h2>
+    <p>
+      The CI-for-prompts pattern treats a prompt, a contract, or a model
+      swap exactly like a code change: it doesn't ship until a
+      regression suite passes. A recent framing of this discipline puts
+      it bluntly: "prompt edits, model swaps, and agent changes are code
+      changes. They deserve the same discipline: no merge without a
+      passing regression suite"<sup><a href="#src-4">[4]</a></sup>. In
+      practice, that means "the merge waits on the
+      score"<sup><a href="#src-4">[4]</a></sup> — the gate is not
+      advisory dashboard output a human might glance at later, it is a
+      required check the same way a failing unit test blocks a code
+      merge.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">regression_gate.py (tested this session)</span>
+      </div>
+      <pre><code>def compute_regression(current_scores, baseline_scores, thresholds):
+    """current_scores/baseline_scores: field name -> score (0-1).
+    thresholds: field name -> max acceptable drop before it counts as
+    a regression. Compares against the last *accepted* baseline run,
+    not an arbitrary fixed floor."""
+    report = {}
+    for field, baseline in baseline_scores.items():
+        current = current_scores.get(field)
+        delta = current - baseline
+        allowed = thresholds.get(field, 0.0)
+        report[field] = {
+            "baseline": baseline, "current": current,
+            "delta": round(delta, 4), "regressed": delta &lt; -allowed,
+        }
+    return report</code></pre>
+    </div>
+    <p>
+      This runs on every proposed change, feeding it Chapter 5's own
+      <code>run_eval</code> output for the candidate and the stored
+      output from the last accepted run as the baseline — no new
+      scoring logic, just a comparison layered on top of what Chapters 5
+      and 6 already produce.
+    </p>
+  </section>
+
+  <section id="judge-uncertainty" class="subtopic">
+    <h2>A Judge's Score Is a Proxy, Not a Fact</h2>
+    <p>
+      Feeding <code>compute_regression</code> a deterministic score and a
+      judge score with the same trust would repeat Harrowgate's underlying
+      mistake at a deeper level: treating every number the harness
+      produces as equally certain. It isn't. Chapter 6 already
+      established that a judge score is a calibrated proxy with a stated
+      trust bar, never a guarantee. A gate has to carry that distinction
+      forward into its own decision, not flatten it back down to "a
+      number is a number."
+    </p>
+    <div class="what-is">
+      <span class="label">The practical difference in gate logic</span>
+      A deterministic field's regression is unambiguous — the exact
+      match either holds or it doesn't, so any drop is real and can
+      block a merge outright with no further check needed. A judge
+      field's regression is a signal worth taking seriously, not
+      automatic proof — the same score, from the same case, run twice
+      through a judge, can vary slightly for reasons that have nothing
+      to do with the change under test. Braintrust's framing of what an
+      automated judge is actually for in this exact role: "an automated
+      scorer runs in the background, flags when quality drops, and can
+      even block a bad update from going live before it reaches
+      users"<sup><a href="#src-3">[3]</a></sup> — but flagging and
+      blocking outright are two different actions, and which one is
+      correct depends on how confident the judge itself is in the score
+      it just produced.
+    </div>
+    <p>
+      This is why the judge's own confidence — the same signal Chapter 6
+      taught it to report alongside every score — belongs in the gate's
+      decision, not just in the human-review router downstream of it. A
+      high-confidence judge regression is treated like a deterministic
+      one: block. A low-confidence judge regression is real signal that
+      something might be wrong, but not certain enough to auto-block a
+      change that could be perfectly fine — it needs a different next
+      step entirely.
+    </p>
+  </section>
+
+  <section id="escalation" class="subtopic">
+    <h2>Routing the Gate's Own Uncertain Cases</h2>
+    <p>
+      A gate that only has two outputs — PASS or BLOCK — makes exactly
+      the same category error a bare judge score would if used alone: it
+      forces a binary decision onto a case that's genuinely uncertain.
+      Braintrust's own framing of what happens when a judge is unsure
+      names the correct third path directly: "when judges agree,
+      confidence is high. When they disagree, the output gets routed to
+      a human reviewer"<sup><a href="#src-3">[3]</a></sup>. The gate
+      needs that same third option: a low-confidence judge-field
+      regression should not silently block a possibly-fine change, and
+      it should not silently pass a possibly-real one. It routes to
+      Chapter 6's human-review policy — the same escalation path already
+      built for low-confidence cases, reused here for a new trigger
+      (a borderline regression) instead of built as a separate system.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">gate_decision.py (tested this session)</span>
+      </div>
+      <pre><code>def gate_decision(regression_report, field_types, judge_confidence):
+    """field_types: field name -> "deterministic" or "judge".
+    judge_confidence: field name -> "high" or "low", from Chapter 6's
+    judge. Deterministic regressions always block. Judge regressions
+    block only at high confidence; at low confidence they route to
+    Chapter 6's human-review policy instead of an automated verdict."""
+    blockers, escalations = [], []
+    for field, result in regression_report.items():
+        if not result["regressed"]:
+            continue
+        if field_types[field] == "deterministic":
+            blockers.append(field)
+        elif judge_confidence.get(field, "low") == "high":
+            blockers.append(field)
+        else:
+            escalations.append(field)
+    if blockers:
+        return "BLOCK", blockers
+    if escalations:
+        return "NEEDS_HUMAN_REVIEW", escalations
+    return "PASS", []</code></pre>
+    </div>
+    <p>
+      Run against Harrowgate's own numbers: <code>category</code> and
+      <code>affected_component</code> show zero delta (no regression).
+      The summary field drops from 0.88 to 0.71 baseline-to-candidate — a
+      real regression against its own threshold, and (having been
+      calibrated per Chapter 6's discipline) a high-confidence one. This
+      gate correctly returns <code>BLOCK</code>, exactly the outcome
+      Harrowgate's old floor-only check missed. Had the same drop shown
+      up with low judge confidence instead — a noisier batch, an
+      ambiguous case mix — the correct outcome is
+      <code>NEEDS_HUMAN_REVIEW</code>, not an automatic block on a
+      score the gate itself isn't sure about.
+    </p>
+  </section>
+
+  <section id="baseline-hygiene" class="subtopic">
+    <h2>Keeping the Baseline Honest</h2>
+    <p>
+      None of this works if "the baseline" is whatever the last run
+      happened to produce, including a run that itself shipped a
+      regression nobody caught. The baseline has to be updated
+      deliberately, only after a change is actually accepted — by a
+      passing gate, or by a human overriding a
+      <code>NEEDS_HUMAN_REVIEW</code> result with a real decision — never
+      automatically just because a new run happened. Inference.net's
+      description of the mechanism: gating logic that "compares
+      candidate performance to baseline within acceptable
+      tolerances"<sup><a href="#src-4">[4]</a></sup> only stays
+      meaningful if the baseline it's comparing against is itself a
+      known-good reference, not silently replaced by whatever ran most
+      recently.
+    </p>
+    <div class="what-is">
+      <span class="label">The rule, stated plainly</span>
+      A baseline updates on acceptance, not on every run. A candidate
+      that passes the gate (or is manually approved after human review)
+      becomes the new baseline for the next comparison. A candidate that
+      gets blocked never becomes the baseline, no matter how many times
+      it's re-run — otherwise a team could "fix" a regression simply by
+      running the broken version enough times that it becomes its own
+      new normal.
+    </div>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Regression-Gate Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Store every accepted run's scores as the immutable
+      baseline, versioned alongside the golden set.</strong> Never
+      overwrite it silently; it only updates when a candidate is
+      actually accepted.</p>
+      <p><strong>2. Set a per-field threshold, not one global number.</strong>
+      Zero tolerance for deterministic fields; a tolerance band sized to
+      each judge-scored field's own measured noise.</p>
+      <p><strong>3. Run the full harness (Chapters 5-6) on every proposed
+      change and compute a delta against the baseline for every field</strong> —
+      not just an aggregate score.</p>
+      <p><strong>4. Treat a deterministic regression as an automatic
+      block.</strong> No ambiguity to resolve; exact match either held
+      or it didn't.</p>
+      <p><strong>5. Treat a judge-field regression differently based on
+      the judge's own confidence.</strong> High confidence: block.
+      Low confidence: don't auto-decide either way.</p>
+      <p><strong>6. Route low-confidence regressions to Chapter 6's
+      human-review policy</strong> rather than building a second,
+      separate escalation path.</p>
+      <p><strong>7. Update the baseline only on acceptance</strong> —
+      a passing gate result or an explicit human override, never an
+      automatic overwrite from the most recent run.</p>
+      <p><strong>8. Make the gate a required check, not an advisory
+      dashboard</strong> — the merge genuinely waits on the result, the
+      same way a failing test blocks a code merge.</p>
+    </div>
+  </section>
+
+  <section id="module-close" class="subtopic">
+    <h2>Closing Module 3's Arc</h2>
+    <p>
+      Module 3 opened with a stated purpose: catch regressions before
+      users do. Chapter 5 built the mechanism that could measure
+      anything with a fixed, correct answer. Chapter 6 extended that to
+      the fields with no single correct answer, backed by real human
+      judgment where an automated proxy still wasn't enough. This
+      chapter is the piece that makes both of those <em>enforced</em>
+      rather than optional — a gate a bad change cannot get past without
+      either a real pass or a human's explicit sign-off, running on
+      every proposed change automatically, not only when someone
+      remembers to check.
+    </p>
+    <div class="what-is">
+      <span class="label">The whole arc, in one line each</span>
+      Chapter 5: build a harness that can measure a system correctly.
+      Chapter 6: extend that measurement to what deterministic scoring
+      structurally can't reach, and know when even that needs a human.
+      Chapter 7: make the measurement <em>matter</em> — wire it into a
+      gate a change cannot bypass, comparing against the right baseline,
+      with per-field thresholds, and routing genuine uncertainty to a
+      human instead of guessing either direction.
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> a working harness (Ch. 5) and a
+      calibrated judge with a human-review policy (Ch. 6) both produced
+      a correct score, and a real quality regression still shipped
+      because nothing compared that score to the right reference point.</p>
+      <p><strong>Assumption being made:</strong> that "the score passed"
+      means "nothing got worse." It doesn't — a fixed absolute floor set
+      once, months or years earlier, cannot detect a real drop that
+      still lands above that floor. Passing a floor and regressing from
+      a baseline are two different, both-true facts.</p>
+      <p><strong>What actually distinguishes a real regression gate:</strong>
+      not whether it produces a pass/fail verdict, but whether that
+      verdict compares against an immutable, deliberately-updated
+      baseline; whether thresholds are set per field rather than
+      globally; and whether it treats a judge score's uncertainty
+      differently from a deterministic check's certainty instead of
+      flattening both to the same kind of number.</p>
+      <p><strong>Why a third gate outcome is required:</strong> a
+      two-outcome gate (PASS/BLOCK) forces a binary call onto genuinely
+      uncertain cases — a low-confidence judge regression that might be
+      real or might be noise. Auto-blocking it risks stalling good
+      changes on false alarms; auto-passing it risks exactly Harrowgate's
+      incident. Routing it to Chapter 6's human-review policy is the
+      only option that doesn't guess.</p>
+      <p><strong>Working definition to carry forward:</strong> a
+      regression gate is a required, automated check that compares every
+      proposed prompt or contract change against the last accepted
+      baseline, per field, with deterministic regressions blocking
+      outright and judge-scored regressions blocking only at high
+      confidence and escalating to human review otherwise — turning
+      Chapters 5 and 6's measurement into an enforced condition a change
+      must clear before it ships, not an optional report someone might
+      read.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>A regression is a measured drop from the last known-good
+        baseline — not any score below a fixed floor, and not the
+        opposite of "the harness passed." A change can clear an absolute
+        floor and still be a real regression against where the field
+        actually stood the day before.</li>
+        <li>Use both kinds of threshold for the right reason: an
+        absolute floor for hard, non-negotiable minimums (safety,
+        compliance, exact-match fields); a relative regression delta,
+        sized per field, to catch "this got meaningfully worse" even
+        while staying above the floor.</li>
+        <li>Never apply one global threshold across every field. A
+        deterministic field deserves zero tolerance; a judge-scored
+        field deserves a tolerance band sized to its own measured noise
+        — a single shared number either misses real regressions or
+        drowns the gate in false alarms.</li>
+        <li>A deterministic regression can block a merge automatically —
+        there's no ambiguity to resolve. A judge-scored regression needs
+        the judge's own confidence factored into the decision: high
+        confidence blocks, low confidence escalates to a human rather
+        than an automated guess in either direction.</li>
+        <li>The baseline only updates when a candidate is actually
+        accepted — by a passing gate or an explicit human override —
+        never silently overwritten by whatever ran most recently.</li>
+        <li>This closes Module 3's arc: Chapter 5 built the harness,
+        Chapter 6 added judge-and-human review for what deterministic
+        scoring can't reach, and this chapter makes both enforced and
+        automatic — a required gate, not an optional report.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      Checked fresh this session, the same method as every prior
+      chapter: <code>curl</code> against Ollama's local endpoint.
+      <code>GET /api/tags</code> responded normally and confirmed the
+      same installed model (<code>llama3.2:latest</code>).
+      <code>POST /api/chat</code> was given an 18-second timeout
+      (<code>curl -m 18</code>) and did not return before it expired
+      (exit code 28) — the same persistent hang every prior chapter in
+      this sandbox has independently found, with no exception yet,
+      now including this session's check for Chapter 7.
+    </p>
+    <p>
+      This matters less directly for this chapter than it did for
+      Chapter 6: a regression gate's own logic — comparing scores,
+      applying thresholds, deciding block versus escalate — operates on
+      already-computed scores from Chapters 5-6's harness and judge, not
+      on a fresh live model call of its own. Every code example above
+      (<code>compute_regression()</code> and <code>gate_decision()</code>)
+      was run for real this session against fixture score dictionaries
+      standing in for a real harness and judge run, not a live model or
+      live judge call — the comparison and gating logic are real,
+      executed, and verified; the specific baseline and candidate scores
+      they operate on (Harrowgate's 88-to-71 summary-field drop) are an
+      illustrative fixture, disclosed as exactly that, same as every
+      prior chapter's fixture-data pattern. Both functions accept plain
+      score dictionaries as input, so a learner with a reachable model
+      and judge endpoint can feed them real Chapter 5/6 harness output
+      with no change to the gate logic itself.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, not recalled from training data or reused from a prior chapter's citation set without re-verifying:</p>
+    <ol>
+      <li id="src-1">Openlayer, <em>"CI/CD Evaluation Gates: Block Merges When Models Fail"</em> —
+      <a href="https://www.openlayer.com/blog/cicd-eval-gates-block-merges-model-failure" target="_blank" rel="noopener">openlayer.com/blog/cicd-eval-gates-block-merges-model-failure</a>.
+      States the direct absolute-versus-relative threshold distinction ("absolute thresholds block deployment when a metric falls below a fixed floor regardless of prior performance" versus "relative thresholds block deployment when a metric regresses by more than an allowed percentage compared to the baseline") and when each is the right tool — the direct source for Sections 3 and 4's threshold-design framing.</li>
+      <li id="src-2">FutureAGI, <em>"LLM Regression Testing" (glossary)</em> —
+      <a href="https://futureagi.com/glossary/llm-regression-testing/" target="_blank" rel="noopener">futureagi.com/glossary/llm-regression-testing</a>.
+      States the single-global-threshold failure mode directly ("using one global threshold. A 0.90 aggregate can hide a 20-point refund-policy drop or a single language cohort failure") and the per-cohort fix ("slice by cohort... track per-evaluator deltas rather than aggregate scores"), plus "a candidate can improve the aggregate and still fail if any release-critical evaluator or cohort crosses its threshold" — the direct source for Section 4's per-field-threshold argument.</li>
+      <li id="src-3">Braintrust, <em>"LLM-as-a-judge vs human-in-the-loop evals: When to use each"</em> —
+      <a href="https://www.braintrust.dev/articles/llm-as-a-judge-vs-human-in-the-loop-evals" target="_blank" rel="noopener">braintrust.dev/articles/llm-as-a-judge-vs-human-in-the-loop-evals</a>.
+      States "an automated scorer runs in the background, flags when quality drops, and can even block a bad update from going live before it reaches users" and "when judges agree, confidence is high. When they disagree, the output gets routed to a human reviewer" — the direct source for Sections 6 and 7's judge-uncertainty and escalation-routing framing.</li>
+      <li id="src-4">Inference.net, <em>"AI Regression Testing for LLM Apps: How to Gate Prompts, Models, and Agents"</em> —
+      <a href="https://inference.net/content/ai-regression-testing-llm-apps/" target="_blank" rel="noopener">inference.net/content/ai-regression-testing-llm-apps</a>.
+      States "a regression gate answers one question: how would this candidate perform on the benchmark," "prompt edits, model swaps, and agent changes are code changes. They deserve the same discipline: no merge without a passing regression suite," and "the merge waits on the score" — the direct source for Sections 3, 5, and 8's CI-for-prompts and baseline-comparison framing.</li>
+      <li id="src-5">OpenAI (developers.openai.com), <em>Evals platform documentation and deprecation notice</em> —
+      <a href="https://developers.openai.com/api/docs/guides/evals" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/evals</a>.
+      States "Evals will become read-only for existing users on October 31, 2026" and "the platform is scheduled to shut down on November 30, 2026" — cited here as a direct, disclosed caveat rather than silently recommending a sunsetting vendor platform; see the note below.</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapter 5</span>
+      This chapter deliberately sources the general CI-for-prompts
+      <em>pattern</em> — baseline comparison, per-field thresholds,
+      confidence-aware gating — rather than any one vendor's specific
+      product, for a concrete reason confirmed live again this session:
+      OpenAI's own Evals platform (distinct from its general API docs)
+      is disclosed on its own current documentation as scheduled to go
+      read-only on 2026-10-31 and shut down entirely on 2026-11-30. If
+      you evaluate a specific CI/eval-gate product for your own team,
+      check its current status directly rather than assuming any
+      platform named in a course or blog post is still the maintained
+      option by the time you read it — this course's own citation, re-
+      verified fresh this session, is only good as of today.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 7 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

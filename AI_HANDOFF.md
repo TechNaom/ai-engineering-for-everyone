@@ -30,11 +30,11 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-6 are complete — Module 1, Module 2, and Chapters 5-6
-(Module 3, in progress) are all fully shipped**, including Module 2's
-combined written exam. This repo builds one chapter at a time, validated
-before scaling, per the TechNaom master workflow. Chapter 7 and beyond
-are intentionally NOT built yet.
+Chapters 1-7 are complete — Module 1, Module 2, and Module 3 (Chapters
+5-7) are all fully shipped**, including Module 2's combined written
+exam. This repo builds one chapter at a time, validated before scaling,
+per the TechNaom master workflow. Chapter 8 and beyond are intentionally
+NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -125,6 +125,34 @@ are intentionally NOT built yet.
   missing Chapter 5's `path` entirely, leaving it unreachable from site
   navigation since it shipped — fixed alongside Chapter 6's own
   registration. See `quality-audits/chapter-06-audit.md`.
+- **Chapter 7 ("Regression Testing LLM Pipelines") is built and live** —
+  completes Module 3, built fresh this session. Hook: Harrowgate
+  Systems' "ReleaseNote" — a correctly-built Chapter 5-style harness and
+  a correctly-calibrated Chapter 6-style judge both scored a prompt
+  change accurately, and a real 17-point regression shipped anyway,
+  because the gate compared the judge's score to a fixed absolute floor
+  (60/100, set a year earlier) instead of the field's actual prior
+  baseline (88/100) — 71/100 cleared the floor and merged automatically.
+  A third, distinct failure shape from Chapter 5's coverage gap and
+  Chapter 6's structural scoring gap: a comparison-target gap. Teaches
+  the precise definition of a regression (a drop against the last
+  known-good baseline, not any score below a fixed floor), per-field
+  threshold design (zero tolerance for deterministic fields, a
+  tolerance band for judge-scored fields) instead of one global number,
+  a merge-blocking CI-for-prompts gate that blocks a deterministic
+  regression automatically but only blocks a judge-scored regression at
+  high judge confidence — routing low-confidence judge regressions to
+  Chapter 6's human-review policy instead of guessing — and
+  baseline-update hygiene (update only on acceptance, never
+  automatically). Explicitly closes Module 3's stated purpose ("catch
+  regressions before users do"). Also fixed a real, pre-existing gap
+  found this session: `index.html`'s hero-stats block and "All
+  Chapters" intro paragraph were stale since before Chapter 5 shipped
+  (still reading "4 of 13 chapters live") — fixed alongside Chapter 7's
+  own registration. Module 3's combined "build-and-run" assessment was
+  evaluated and explicitly deferred this session, not built — see
+  `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
+  section. See `quality-audits/chapter-07-audit.md`.
 
 ## Naming conventions
 
@@ -169,10 +197,14 @@ are intentionally NOT built yet.
   3 was a third, separate session (itself resumed mid-build once, per
   this discipline of not rushing to finish everything in one go).
 - **Check every fictional org against the running exclusion list before
-  naming a new one** — see `quality-audits/chapter-03-audit.md`'s
-  exclusion-check section for the full list across this repo and
-  `ai-security-for-everyone`, and extend it (don't restart it) for every
-  new chapter.
+  naming a new one** — see the most recently built chapter's own
+  `quality-audits/chapter-NN-audit.md` (currently
+  `quality-audits/chapter-07-audit.md`) for the full, current list
+  across this repo and `ai-security-for-everyone`, and extend it (don't
+  restart it) for every new chapter. Each new chapter's audit
+  reproduces the full list plus its own new orgs, so the next session
+  only ever needs to read the latest one, not chain through every prior
+  audit file.
 - **When resuming a chapter that was left partially built by an earlier
   session, review the pre-existing content for real before treating it
   as done** — read it in full, check its fictional orgs against the
@@ -187,27 +219,35 @@ are intentionally NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-6 are
-complete — Module 1, Module 2, and Chapters 5-6 (Module 3, in progress)
-are all fully shipped.** Chapter 7, "Regression Testing LLM Pipelines,"
-is the next chapter to build. See `PROJECT_STATE.md`'s "Next
-Recommended Task" section for detailed, session-specific build notes
-(what Chapters 5-6 already built that Chapter 7 should reuse rather
-than re-derive, what's genuinely new material for Chapter 7, the current
-fictional-org exclusion list, the Module 3 assessment shape to scope or
-honestly defer, and the Ollama/citation re-verification discipline to
-repeat).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-7 are
+complete — Module 1, Module 2, and Module 3 (Chapters 5-7) are all
+fully shipped.** Chapter 8, "Cost Engineering: Tokens, Caching, and
+Model Routing," starting Module 4 (Production Engineering: Cost,
+Latency, Reliability), is the next chapter to build. See
+`PROJECT_STATE.md`'s "Next Recommended Task" section for detailed,
+session-specific build notes (Module 4's scope split across Chapters
+8-10, the current fictional-org exclusion list, and the Ollama/citation
+re-verification discipline to repeat — including fetching live,
+current token-pricing figures rather than reusing a remembered number).
+
+Module 3's combined assessment ("build-and-run an evaluation harness
+against a provided pipeline") was evaluated during Chapter 7's session
+and **explicitly deferred, not built** — see
+`quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
+section for the full reasoning and a concrete recommended artifact
+shape for whichever future session picks it up. It does not block
+Chapter 8 or Module 4's own work, since Module 4 doesn't depend on it.
 
 ## Next task after that
 
-Once Chapter 7 ships, Module 3 is complete and its combined assessment
-("build-and-run an evaluation harness against a provided pipeline")
-likely becomes buildable in full — check `CURRICULUM_MAP.md` and decide
-whether to build it in the same session as Chapter 7 or as its own
-follow-up session. After that: **Chapter 8, "Cost Engineering: Tokens,
-Caching, and Model Routing,"** starts Module 4 (Production Engineering:
-Cost, Latency, Reliability). One chapter at a time,
-validated before scaling.
+Once Chapter 8 ships, Chapter 9 ("Latency Engineering: Streaming,
+Batching, and Parallelism") and Chapter 10 ("Reliability Engineering:
+Retries, Fallbacks, and Circuit Breakers") complete Module 4, followed
+by Module 4's own combined assessment ("applied cost/latency/
+reliability engineering exercise," per `CURRICULUM_MAP.md`) — likely a
+Chapter 10 or post-Chapter-10 decision, the same way Module 3's
+assessment was evaluated only once all three of its chapters existed.
+One chapter at a time, validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

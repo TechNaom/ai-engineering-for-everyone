@@ -80,7 +80,8 @@ window.AIEFE_MODULES = [
         id: "chapter-07",
         num: 7,
         title: "Regression Testing LLM Pipelines",
-        description: "CI for prompts: catching a silent behavior regression before it ships."
+        description: "CI for prompts: catching a silent behavior regression before it ships.",
+        path: "chapters/chapter-07-regression-testing-llm-pipelines/lesson.html"
       }
     ]
   },

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regression Testing LLM Pipelines Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for Regression Testing LLM Pipelines.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-07">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 7 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Regression Testing LLM Pipelines</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from
+    the lesson's Harrowgate Systems/ReleaseNote hook:
+    <strong>Vaultridge Bank</strong>, a fictional retail bank. Its
+    internal tool "DisputeDraft" reads a card-dispute decision and drafts
+    a customer-facing explanation. Applying the chapter's regression-gate
+    discipline to a fresh system, from scratch, is the point; recalling
+    the lesson's answers by heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — regression
+    computation arithmetic, gate decision arithmetic, a baseline-update
+    decision, field-threshold-type assignment, and method ordering, not
+    just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Threshold-type classification</h3>
+    <p>Classify four checks as zero-tolerance (deterministic) or tolerance-band (judge-scored).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Gate-outcome classification</h3>
+    <p>Decide BLOCK, NEEDS_HUMAN_REVIEW, or PASS for four regression scenarios.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Threshold-design audit</h3>
+    <p>Classify four gate designs as good (per-field thresholds) or bad (one global threshold).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Regression computation arithmetic</h3>
+    <p>Use the chapter's <code>compute_regression()</code> to determine whether a field regressed against baseline.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Gate decision arithmetic</h3>
+    <p>Use the chapter's <code>gate_decision()</code> to determine the correct BLOCK/NEEDS_HUMAN_REVIEW/PASS outcome.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Baseline update decision</h3>
+    <p>Decide whether the baseline should update to a candidate's scores after four different gate outcomes.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Field-threshold-type assignment</h3>
+    <p>Classify five DisputeDraft fields as zero-tolerance or tolerance-band.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of this chapter's regression-gate method back into the correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regression Testing LLM Pipelines Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Regression Testing LLM Pipelines.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-07">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 7 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Regression Testing LLM Pipelines</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Harrowgate's ReleaseNote gate reported PASS because the summary field's judge score (71/100) cleared its 60/100 floor. Was that the right call?</h2>
+    <p><strong>Strong answer:</strong> No — the floor check did exactly what it was built to do, and still missed a real problem. The field's true baseline, from the week before, was 88/100. A drop to 71 is a 17-point regression from that baseline, even though it comfortably clears an old, fixed floor. "Passes the floor" and "didn't get worse" are two different, both-true-or-false facts, and a floor-only check can only ever answer the first.</p>
+    <p><strong>Red flag:</strong> Treats "it passed the threshold" as proof nothing regressed, without asking what the threshold was measured against.</p>
+    <p><strong>Follow-up:</strong> "What's the smallest change to this gate that would have caught the regression?"</p>
+    <p><strong>What this proves:</strong> Understands the precise definition of a regression (a drop from the last known-good baseline) as distinct from an absolute quality floor.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) Why shouldn't a regression gate use the same single threshold for every field a pipeline produces?</h2>
+    <p><strong>Strong answer:</strong> The fields aren't alike. A deterministic field has zero acceptable ambiguity — any drop from baseline is a real defect. A judge-scored free-text field has real, expected case-to-case noise even when nothing is wrong. One shared number either lets real regressions in the strict field slip through, or drowns the noisy field in false alarms. Each field needs its own threshold, sized to what that field actually is.</p>
+    <p><strong>Red flag:</strong> Proposes "just pick a stricter global number" instead of recognizing the fields need fundamentally different threshold types.</p>
+    <p><strong>Follow-up:</strong> "How would you decide what the tolerance band should be for a judge-scored field specifically?"</p>
+    <p><strong>What this proves:</strong> Grasps that threshold design is a per-field decision, not a single tunable constant.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) What's the difference between an absolute threshold and a relative regression threshold, and when is each the right tool?</h2>
+    <p><strong>Strong answer:</strong> An absolute threshold blocks below a fixed floor regardless of prior performance — right for hard minimums like safety, compliance, or exact-match fields. A relative regression threshold blocks when a metric drops too far compared to its own baseline — right for catching "this got meaningfully worse" even while staying above any fixed floor. A mature gate uses both, for different fields, for different reasons.</p>
+    <p><strong>Red flag:</strong> Treats the two as interchangeable, or applies only one universally.</p>
+    <p><strong>Follow-up:</strong> "Harrowgate had only the absolute kind. What's the minimum addition needed to also catch relative regressions?"</p>
+    <p><strong>What this proves:</strong> Can name and correctly apply two distinct threshold types.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A candidate change improves the harness's aggregate score. Should it automatically pass the gate?</h2>
+    <p><strong>Strong answer:</strong> Not necessarily — an aggregate score can improve while one release-critical field or cohort underneath it regresses badly. The gate decision should be made per-field (or per-cohort), with any one release-critical regression capable of blocking the merge regardless of what the aggregate shows.</p>
+    <p><strong>Red flag:</strong> Treats "the average went up" as sufficient justification to merge without checking individual fields.</p>
+    <p><strong>Follow-up:</strong> "How would you decide which fields or cohorts are 'release-critical' enough to block on individually?"</p>
+    <p><strong>What this proves:</strong> Understands an aggregate metric can mask a real regression in a specific slice of the system.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design the decision logic for a gate that has to handle both deterministic and judge-scored fields.</h2>
+    <p><strong>Strong answer:</strong> A deterministic field's regression is unambiguous — any drop can block automatically. A judge field's regression is real signal but not proof on its own; factor in the judge's own reported confidence. High confidence: treat like a deterministic regression, block. Low confidence: too uncertain to auto-decide either direction, route to a human-review policy. The gate needs three outcomes — block, pass, and escalate — not just two.</p>
+    <p><strong>Red flag:</strong> Designs a binary pass/fail gate with no uncertainty-aware middle path.</p>
+    <p><strong>Follow-up:</strong> "What happens to your gate's throughput if judge confidence is low on a large fraction of changes? What would you change?"</p>
+    <p><strong>What this proves:</strong> Can design confidence-aware decision logic rather than flattening every score type into the same binary treatment.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) How should a regression gate's stored baseline be maintained over time?</h2>
+    <p><strong>Strong answer:</strong> The baseline updates only when a candidate is actually accepted — by passing the gate, or by an explicit human approval after escalation. It never updates automatically just because a new run happened, and a blocked or rejected candidate never becomes the new baseline, no matter how many times it's re-run.</p>
+    <p><strong>Red flag:</strong> Suggests the baseline should simply be "the most recent run" or refresh on a fixed schedule.</p>
+    <p><strong>Follow-up:</strong> "A candidate gets blocked, is fixed, and then passes on the second attempt. Walk through what happens to the baseline at each step."</p>
+    <p><strong>What this proves:</strong> Understands a baseline is only meaningful if it's a deliberately curated reference, not whatever ran last.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're rolling out this regression-gate pattern org-wide, where teams already have Chapter 5-style harnesses and Chapter 6-style judges. What do you require?</h2>
+    <p><strong>Strong answer:</strong> An immutable, versioned baseline per golden set, updated only on acceptance. Per-field thresholds — zero tolerance for deterministic fields, a tolerance band sized to each judge field's own variance. The gate as a required check that blocks the merge itself, not an advisory dashboard. Judge regressions carrying confidence into the gate decision, with low-confidence cases routed to the existing Chapter 6 human-review policy. Release-critical fields evaluated individually, not just an aggregate score.</p>
+    <p><strong>Red flag:</strong> Treats "run the eval suite in CI" as sufficient on its own, without baseline versioning or per-field thresholds.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's gate is actually blocking merges, versus just reporting scores nobody reads?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts a regression gate into required, governed infrastructure.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team argues their regression gate has never blocked a merge in six months, so it provides no value and should be removed. How do you respond?</h2>
+    <p><strong>Strong answer:</strong> Silence isn't necessarily uselessness — it could mean genuinely regression-free changes, if the gate is correctly wired. Verify first: deliberately introduce a known regression in a test branch and confirm the gate fires. If it does, its production silence is a track record, not evidence of waste — removing it removes the only mechanism standing between the next Harrowgate-style incident and production. If it doesn't fire, that's a real finding, but the fix is repairing thresholds or baseline hygiene, not deleting the check.</p>
+    <p><strong>Red flag:</strong> Agrees to remove the gate based on historical silence alone, without testing it against a known regression first.</p>
+    <p><strong>Follow-up:</strong> "What would you check first if the gate had blocked zero merges in six months — the gate's logic, or the team's actual change history?"</p>
+    <p><strong>What this proves:</strong> Distinguishes "this control has never fired" from "this control doesn't work," and knows how to test the difference.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Strategy Tips</h2>
+    <ul>
+      <li>Ground every answer in the specific mechanism this chapter teaches (baseline versus floor, per-field thresholds, confidence-aware gate decisions, baseline-update hygiene), not just the phrase "we use CI for our prompts."</li>
+      <li>For senior/architect questions, always name a concrete mechanism (an immutable baseline, a specific threshold type, a confidence-routed escalation) rather than an abstract claim that "regression testing is important."</li>
+      <li>If you're new to engineering interviews: it's fine to think out loud by naming which of this chapter's eight method steps a question is really asking about first, then reasoning from there.</li>
+    </ul>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

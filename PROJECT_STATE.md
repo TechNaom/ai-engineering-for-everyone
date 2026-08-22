@@ -1,11 +1,12 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
-Last updated: 2026-08-22 (Chapter 6, "LLM-as-Judge and Human-in-the-Loop
-Evaluation," complete — **continues Module 3 (Evaluation-Driven
+Last updated: 2026-08-22 (Chapter 7, "Regression Testing LLM
+Pipelines," complete — **completes Module 3 (Evaluation-Driven
 Development)**. Module 1 and Module 2 were already fully shipped as of
-2026-08-15; Chapter 5 shipped earlier the same day. Stopped here per the
-ecosystem's one-chapter-at-a-time discipline; see "Next Recommended
-Task" below for Chapter 7's build notes.)
+2026-08-15; Chapters 5 and 6 shipped earlier the same day as this
+update. Stopped here per the ecosystem's one-chapter-at-a-time
+discipline; see "Next Recommended Task" below for Chapter 8's build
+notes.)
 
 ## Course Objective
 
@@ -385,14 +386,88 @@ grade, interview-ready, original content only).
       disclosure.
 - [x] **Step 5: Validation (through Chapter 6)** — `scripts/local_check.sh`
       passes all 6 checks clean.
+- [x] **Chapter 7 built and live — "Regression Testing LLM Pipelines,"
+      completing Module 3.** Hook: Harrowgate Systems' "ReleaseNote" —
+      a Chapter 5-style harness and a Chapter 6-style calibrated judge
+      both did their jobs correctly, and a real 17-point regression
+      still shipped, because the gate compared the judge's score
+      against a fixed absolute floor (60/100, set a year earlier) rather
+      than the field's actual prior baseline (88/100) — 71/100 cleared
+      the floor and merged automatically. A third, distinct failure
+      shape from Chapter 5's coverage gap and Chapter 6's structural
+      scoring gap: this one is a comparison-target gap, not a
+      measurement gap. Teaches the precise definition of a regression (a
+      drop against the last known-good baseline, not any score below a
+      fixed floor), why both absolute and relative thresholds matter for
+      different reasons, per-field/per-category threshold design instead
+      of one global number, a merge-blocking CI-for-prompts gate design
+      that treats a deterministic regression as an automatic block and a
+      judge-scored regression's block-vs-escalate decision based on the
+      judge's own reported confidence, routing low-confidence judge
+      regressions to Chapter 6's human-review policy rather than
+      guessing, and baseline-update hygiene (update only on acceptance,
+      never automatically). Closes Module 3's stated purpose ("catch
+      regressions before users do") explicitly. 8 exercises (5
+      production-gear: regression computation arithmetic, gate decision
+      arithmetic, a baseline-update decision, field-threshold-type
+      assignment, method ordering) on Vaultridge Bank/DisputeDraft,
+      `solution.py` scores 24/24; 8 practice scenarios across 8 fresh
+      orgs, `solution.py` scores 8/8; a real, gradeable project —
+      designing a regression gate for a third org, Marlstone Logistics
+      Network/DispatchBrief — `solution.py` passes 8/8 structural
+      checks, argued 20/20 against `RUBRIC.md`. Grounded in 5 sources
+      verified live this session (Openlayer on absolute-vs-relative
+      thresholds; FutureAGI on the single-global-threshold failure mode
+      and per-cohort deltas; Braintrust on judge-blocking and
+      disagreement-routes-to-human framing; Inference.net on the
+      CI-for-prompts pattern and baseline comparison; OpenAI's own
+      developers.openai.com Evals docs, re-verified fresh for the
+      platform's read-only/shutdown dates). One source (a Medium article
+      on promptfoo-based CI testing) returned an HTTP 403 bot-gate and
+      was correctly excluded rather than cited through a failed fetch —
+      the same failure mode Chapter 3's audit first documented. Honest
+      Ollama re-check disclosed directly in the lesson text — same
+      result as every prior chapter (`/api/tags` OK, `/api/chat` timed
+      out at 18s, `curl` exit code 28); disclosed as mattering less
+      directly for this chapter since the gate's own logic operates on
+      already-computed harness/judge scores, not a fresh live model
+      call. Module 3's combined "build-and-run" assessment was
+      evaluated and explicitly deferred this session (not built) — see
+      `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
+      decision" section for the full reasoning (a genuinely new artifact
+      shape this repo hasn't built tooling for yet, plus this session's
+      own scope already being a complete one-chapter build).
+- [x] **Registration verified, then extended**: Chapters 5 and 6's
+      entries in `assets/chapters-data.js` and `docs/curriculum/index.html`
+      were re-checked before Chapter 7's own entry was added, per this
+      chapter's build brief — both confirmed intact with working
+      `path`/`href` values, and the Chapter 5 `path` gap Chapter 6's
+      session found and fixed was not reintroduced. Chapter 7 registered
+      the same way immediately after. A separate, previously
+      undiscovered staleness gap was also found and fixed this session:
+      `index.html`'s hero-stats block and "All Chapters" intro paragraph
+      still read "4 of 13 chapters live" / described only "Chapters
+      1-4... live," stale since before Chapter 5 shipped. Updated to "7
+      of 13" / "3 of 6 modules complete" and a corrected intro describing
+      Chapters 1-7 as live and Module 3 as complete. See
+      `quality-audits/chapter-07-audit.md` for the full disclosure.
+- [x] **Step 5: Validation (through Chapter 7)** — `scripts/local_check.sh`
+      passes all 6 checks clean.
 
 ## Pending / Not Started
 
-- [ ] **Chapter 7 and beyond** — intentionally NOT built this session.
+- [ ] **Chapter 8 and beyond** — intentionally NOT built this session.
       This course builds one chapter at a time, validated before
-      scaling — Chapter 6 (continuing Module 3) is now complete; Chapter 7
-      ("Regression Testing LLM Pipelines") is the natural
-      next chapter. See "Next Recommended Task" below.
+      scaling — Chapter 7 (completing Module 3) is now complete; Chapter
+      8 ("Cost Engineering: Tokens, Caching, and Model Routing") starts
+      Module 4 and is the natural next chapter. See "Next Recommended
+      Task" below.
+- [ ] **Module 3's combined "build-and-run" assessment** — evaluated
+      this session and explicitly deferred, not built. See
+      `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
+      decision" section for the full reasoning and a concrete
+      recommendation for the artifact shape the next session that picks
+      this up should build.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
       deliberately, per the task's explicit instruction not to push or
       add a remote this session. Local commit only.
@@ -421,11 +496,21 @@ grade, interview-ready, original content only).
   the same paper's abstract page instead (disclosed in
   `quality-audits/chapter-06-audit.md`, a different failure mode than a
   dead or gated link). A separate, unrelated gap was also found and
-  fixed this session: `assets/chapters-data.js` had never been given a
-  `path` entry for Chapter 5, leaving it built but unreachable from site
-  navigation since it shipped — fixed alongside Chapter 6's own
-  registration, disclosed in the same audit file. All local checks pass
-  as of this commit.
+  fixed in that same session: `assets/chapters-data.js` had never been
+  given a `path` entry for Chapter 5, leaving it built but unreachable
+  from site navigation since it shipped — fixed alongside Chapter 6's
+  own registration, disclosed in that session's audit file. Chapter 7's
+  citation pass found 5 of 5 cited sources clean (one known OpenAI
+  host-move, same direction as Chapters 2/4/5, disclosed; one Medium
+  source considered and correctly excluded after returning an HTTP 403
+  bot-gate, the same failure mode Chapter 3 first documented, rather
+  than being cited through a failed fetch). A separate, unrelated
+  staleness gap was found and fixed this session: `index.html`'s own
+  hero-stats block and "All Chapters" intro paragraph were stale since
+  before Chapter 5 shipped (still reading "4 of 13 chapters live" and
+  describing only Chapters 1-4 as live) — fixed alongside Chapter 7's
+  own registration, disclosed in `quality-audits/chapter-07-audit.md`.
+  All local checks pass as of this commit.
 
 ## Open Decisions
 
@@ -443,10 +528,14 @@ grade, interview-ready, original content only).
   Chapter 4 builds out the output-contract depth Chapter 2 deliberately
   deferred and Chapter 3 explicitly pointed forward to, and explicitly
   scopes itself against Module 3's future evaluation-harness content
-  rather than overlapping it. Module 3 is now in progress: Chapter 5
-  (the harness) and Chapter 6 (LLM-as-judge/human-in-the-loop) are both
-  built with no positioning issues surfaced during either build; Chapter
-  7 (regression testing/CI-for-prompts) remains, plus Chapters 8-13.
+  rather than overlapping it. **Module 3 (Chapters 5-7) is now fully
+  built** — Chapter 5 (the harness), Chapter 6 (LLM-as-judge/
+  human-in-the-loop), and Chapter 7 (regression testing/CI-for-prompts)
+  all built with no positioning issues surfaced across any of the three
+  builds; each chapter's own lesson explicitly named what the next
+  chapter would own before that chapter existed, and each subsequent
+  chapter confirmed rather than contradicted that forward pointer.
+  Chapters 8-13 remain.
 
 ## Design Standards
 
@@ -456,86 +545,95 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 7, "Regression Testing LLM Pipelines"** — completes
-Module 3 (`docs/curriculum/CURRICULUM_MAP.md`, Chapters 5-7). Chapter 5
-owns the harness itself (done); Chapter 6 owns LLM-as-judge/
-human-in-the-loop (done); Chapter 7 owns regression testing and
-CI-for-prompts — wiring Chapters 5-6's harness (now including a
-calibrated judge and a human-review policy) into a gate that blocks a
-bad change before it ships. Module 3's combined assessment
-("build-and-run an evaluation harness against a provided pipeline")
-likely becomes fully buildable once Chapter 7 exists — check whether it
-makes sense to build it this session or whether Chapter 7's own
-lesson/exercises/practice/project are enough for one session, same
-one-chapter-at-a-time discipline as every prior chapter.
+**Build Chapter 8, "Cost Engineering: Tokens, Caching, and Model
+Routing"** — starts Module 4 (Production Engineering: Cost, Latency,
+Reliability), per `docs/curriculum/CURRICULUM_MAP.md`. Module 4's
+stated purpose is "the non-functional engineering that separates a demo
+from a production system"; its outcomes are "control cost via
+tokens/caching/routing; control latency via streaming/batching/
+parallelism; control reliability via retries/fallbacks/circuit
+breakers," spread across Chapters 8, 9, and 10. Chapter 8 owns the
+first third: tokens (what actually drives spend, and how to measure it
+per-request rather than guessing from a monthly bill), caching
+(exact-match and semantic caching for repeated or near-repeated
+requests), and model routing (sending easy requests to a cheap/fast
+model and only escalating to an expensive one when the task actually
+needs it). Module 4's own combined assessment is "applied cost/latency/
+reliability engineering exercise," spanning Chapters 8-10 — almost
+certainly a Chapter 10 (or post-Chapter-10) decision, not a Chapter 8
+one; don't attempt to scope or build it this session.
 
-Real build notes from this session, so Chapter 7 doesn't re-derive or
-re-litigate what Chapters 1-6 already settled:
+Real build notes from this session, so Chapter 8 doesn't re-derive or
+re-litigate what Chapters 1-7 already settled:
 
-- **Don't re-teach Chapter 5's harness mechanics or Chapter 6's judge/
-  human-loop discipline** — assume a learner who just finished Chapter 6
-  already has a working harness (golden sets, deterministic scoring,
-  smoke-vs-real-eval, swappable model interface, run history) with a
-  calibrated judge scoring the fields deterministic checks can't reach,
-  and a human-review sampling/escalation policy for the rest. Chapter
-  7's genuinely new material: wiring that combined harness into a
-  regression-testing / CI-for-prompts process — a merge-blocking
-  evaluation gate, what "regression" means precisely (a score drop
-  against the last known-good baseline, not just any score below 100%),
-  how to set a pass/fail threshold per field/category, how the gate
-  should treat the judge's score differently from a deterministic
-  check's score (a judge score is a proxy with a trust bar, per Chapter
-  6 — the gate design should account for that, not treat it as
-  equally certain), and how a flagged-but-uncertain case should route
-  to Chapter 6's human-review policy rather than silently blocking or
-  silently passing. Cite back to Chapter 5 and Chapter 6 by name for the
-  harness/judge/human-loop plumbing rather than rebuilding any of it.
+- **This is a module boundary, not just a chapter boundary** — Module 3
+  (Evaluation-Driven Development) is fully closed as of this session.
+  Chapter 8 doesn't need to build on Chapters 5-7's evaluation-harness/
+  judge/regression-gate content directly (different module, genuinely
+  different subject matter: cost, not correctness), but it's fair game
+  to *mention* the regression gate from Chapter 7 as prior art for "a
+  cost regression is a real regression too" if that framing helps —
+  Chapter 7's lesson doesn't restrict "regression" to quality fields
+  specifically, so a natural forward-link exists if it's useful, though
+  it isn't required. Don't force a connection that isn't genuinely
+  there.
 - **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-06-audit.md` for the full running list
+  see `quality-audits/chapter-07-audit.md` for the full running list
   across this repo and `ai-security-for-everyone`; extend rather than
-  restart it. Full list through Chapter 6 (44 orgs across this repo,
+  restart it. Full list through Chapter 7 (55 orgs across this repo,
   plus `ai-security-for-everyone`'s own list) is reproduced in
-  `quality-audits/chapter-06-audit.md`'s "Fictional-org exclusion check"
+  `quality-audits/chapter-07-audit.md`'s "Fictional-org exclusion check"
   section — read that section directly rather than this file, so the
   list doesn't have to be duplicated and kept in sync in two places.
-  **Chapter 6 orgs, now also taken**: Cascadeworks Software/TicketRecap
-  (lesson), Alderbrook Restaurant Group/ReviewSense (exercises),
-  Millbrook Public Library, Sunderland Youth Soccer League, Foxglove
-  Botanical Gardens, Emberton Radio Network, Woodmere Senior Living,
-  Quarrytown Auto Auction, Gantry Freight Brokers, Blythedale Museum of
-  Natural History (practice), Thornhollow Delivery Co-op/SupportScribe
-  (project).
+  **Chapter 7 orgs, now also taken**: Harrowgate Systems/ReleaseNote
+  (lesson), Vaultridge Bank/DisputeDraft (exercises), Pemberton School
+  District, Saltmere Marina Co-op, Ironwood Furniture Makers, Glasswing
+  Publishing House, Thackeray Wealth Advisors, Dunmore Dairy
+  Cooperative, Oberlin Ferry Authority, Brindlewood Pet Hospital Group
+  (practice), Marlstone Logistics Network/DispatchBrief (project).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
   source. Every chapter so far has caught at least one host-move,
-  bot-gate, expired-cert, or unparseable-fetch issue — don't assume a
-  seventh session's fetches will all come back clean without testing.
-  One live finding from Chapter 5 worth carrying forward: OpenAI's own
-  Evals *platform* (as opposed to the docs page content) is slated for
-  deprecation (read-only 2026-10-31, shutdown 2026-11-30) — if Chapter 7
-  cites or recommends OpenAI Evals, or any specific CI/eval-gate
-  product, as a tool (not just a concept source), disclose deprecation
-  or platform-specific caveats directly rather than silently
-  recommending a sunsetting or vendor-locked product; prefer sourcing
-  the general CI-gate *pattern* over any one vendor's implementation
-  where possible.
+  bot-gate, expired-cert, or unparseable-fetch issue — don't assume an
+  eighth session's fetches will all come back clean without testing.
+  Chapter 8 will likely need real, current token-pricing figures from at
+  least one major model provider — fetch pricing pages live this
+  session rather than reusing any number from training data or a prior
+  session's memory, and disclose the fetch date directly in the lesson
+  text since provider pricing changes over time and a stale number
+  quietly becomes wrong. If Chapter 8 cites or recommends a specific
+  caching or routing product, apply the same vendor-neutrality
+  discipline Chapters 5-7 used for the OpenAI Evals deprecation caveat —
+  check the product's current status live rather than assuming it's
+  still the maintained option.
 - **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
   `/api/chat` both (bounded timeout, e.g. `curl -m 18`; timeout is exit
-  code 28), disclose honestly. Six sessions in a row have found
-  `/api/tags` OK and `/api/chat` hanging — don't assume a seventh will
-  match without testing. This matters less directly for Chapter 7 than
-  it did for Chapter 6 (a CI gate's own logic doesn't require a live
-  model call to demonstrate — it operates on already-computed scores
-  from Chapters 5-6's harness), but if Chapter 7 wants to demonstrate an
-  actual pipeline run feeding the gate, use the same honest
-  fixture/pre-recorded-output pattern Chapters 5-6 established,
-  disclosed plainly, not a fabricated live run.
-- **Before registering Chapter 7 in `assets/chapters-data.js` and
-  `docs/curriculum/index.html`, double check Chapters 5-6's entries are
-  still correctly marked "Live" with a working `path`/`href`** — a real
-  gap (Chapter 5 missing its `path` entirely) was found and fixed during
-  Chapter 6's build session; re-verify it wasn't somehow reintroduced,
-  the same "don't assume, verify" discipline this file asks for
-  citations and Ollama.
-- Do not build Chapters 8-13 in the same pass — one chapter at a time,
+  code 28), disclose honestly. Seven sessions in a row have found
+  `/api/tags` OK and `/api/chat` hanging — don't assume an eighth will
+  match without testing. This matters more directly for Chapter 8 than
+  it did for Chapter 7: token counting, cache-hit simulation, and
+  routing-decision logic all benefit from being demonstrated against
+  real token counts from a real request/response pair if the endpoint
+  is reachable. If `/api/chat` is still down, use the same honest
+  fixture/pre-recorded-output pattern every prior chapter has
+  established, disclosed plainly — and note that a token *count* can
+  often still be computed honestly and deterministically from a fixed
+  prompt string via a tokenizer library even without a live model
+  response, which is a cheaper, more honest fallback than a fully
+  fabricated cost simulation; disclose whichever approach is used.
+- **Before registering Chapter 8 in `assets/chapters-data.js`,
+  `docs/curriculum/index.html`, and `index.html`, double check Chapters
+  5-7's entries are still correctly marked "Live" with a working
+  `path`/`href`, and double check `index.html`'s hero-stats block and
+  "All Chapters" intro paragraph are current** — two real gaps (Chapter
+  5's missing `path`; `index.html`'s stale "4 of 13" hero stats and
+  intro copy) were each found and fixed one session late, during
+  Chapter 6's and Chapter 7's builds respectively, not the session that
+  actually introduced the staleness. Re-verify neither was reintroduced,
+  and check for any other stale references to "N of 13 chapters" or "N
+  of 6 modules" that might exist elsewhere in the repo (README.md, other
+  docs) before assuming only `index.html` needed the fix — the same
+  "don't assume, verify" discipline this file asks for citations,
+  Ollama, and prior sessions' registration fixes.
+- Do not build Chapters 9-13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline.

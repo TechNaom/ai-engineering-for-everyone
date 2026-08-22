@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regression Testing LLM Pipelines Project — AI Engineering for Everyone</title>
+<meta name="description" content="Apply Chapter 7's full regression-gate design method for Marlstone Logistics Network's DispatchBrief.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-07">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 7 Project</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+  <h1>Project: Design a Regression Gate for DispatchBrief</h1>
+  <p>
+    Marlstone Logistics Network is a fictional trucking and freight
+    dispatch company. Its internal tool "DispatchBrief" reads a
+    completed delivery leg and drafts a handoff note for the next shift
+    — a load_status and eta_variance (both deterministic), plus a
+    free-text handoff note with no single correct wording (judge-scored,
+    already calibrated per Chapter 6). The team has a working Chapter 5
+    harness and Chapter 6 judge; what they don't have yet is a
+    regression gate wired into their merge process. Four real incidents
+    from DispatchBrief's history are already logged — your starting
+    material.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    Chapters 5 and 6's projects each applied that chapter's own method
+    to a system you hadn't seen before, scoped small enough to
+    self-check in one sitting. This project is the Chapter 7-specific
+    version of that same shape — not "build a production CI pipeline,"
+    but "apply this chapter's threshold-design, regression-computation,
+    gate-decision, and baseline-hygiene disciplines, correctly, to a
+    system the lesson never showed you the answer for."
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the per-field threshold
+    design, the regression computation and finding, the gate decision,
+    the baseline-update decision, and the incident classification, then
+    run <code>python3 starter.py</code> to see a structural self-check
+    (Part 1's reasoning fields are open-ended, so it verifies
+    completeness and the objectively checkable facts about
+    DispatchBrief's fixture data and incident history, not one exact
+    wording throughout). Compare against <code>solution.py</code>, then
+    self-grade against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>Three DispatchBrief fields to design thresholds for, a baseline-versus-candidate score comparison, a judge-confidence signal, a human reviewer's verdict, and 4 real incidents from DispatchBrief's own gate history.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A justified per-field threshold design (zero-tolerance versus tolerance-band); a correct regression computation and finding; a gate decision that correctly treats a low-confidence judge regression as an escalation, not an automatic block; a correct baseline-update decision; and a correct classification of all 4 incidents, including the same floor-only-miss failure shape the lesson's own hook demonstrated.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference response scoring a full 20/20 — not the only correct response, since Part 1's reasoning fields are intentionally open-ended.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>
