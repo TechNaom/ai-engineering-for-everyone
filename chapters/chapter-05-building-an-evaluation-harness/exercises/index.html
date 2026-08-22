@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an Evaluation Harness Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for Building an Evaluation Harness.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-05">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 5 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Building an Evaluation Harness</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from
+    the lesson's Sable Ridge Insurance/ClaimScribe hook:
+    <strong>Copperfield Municipal Transit</strong>, a fictional city
+    transit agency. Its "RiderLine" tool classifies rider complaint
+    tickets by category and urgency for dispatch routing. Applying the
+    chapter's discipline to a fresh system, from scratch, is the point;
+    recalling the lesson's answers by heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — golden-set
+    coverage arithmetic, versioning decisions, runner-interface
+    judgment, method ordering, and a harness completeness check, not
+    just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Golden-set coverage audit</h3>
+    <p>Classify four proposed additions to RiderLine's golden set as a real coverage gain or a redundant case.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Scoring-method classification</h3>
+    <p>Classify four checks as deterministic (exact match, enum, regex) or non-deterministic (a model-based judge is genuinely needed).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Smoke test vs. real eval classification</h3>
+    <p>Classify four scenarios into this chapter's two categories: a fast canary check versus the full golden-set eval.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Golden-set coverage arithmetic</h3>
+    <p>Compute the minimum number of golden-set cases needed for full combinatorial coverage of RiderLine's category/urgency matrix.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Golden-set versioning decision</h3>
+    <p>Decide which of four proposed actions on the golden set actually require a new, named version.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Runner-interface judgment</h3>
+    <p>Decide which of five harness components must change with the model under test versus stay fixed as shared infrastructure.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of Chapter 5's eval-harness build method back into the chapter's correct order.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Harness completeness check</h3>
+    <p>Confirm every required component — versioned golden set, deterministic scoring where possible, smoke/eval distinction, swappable model interface, persisted run history — was built before a RiderLine harness ships.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

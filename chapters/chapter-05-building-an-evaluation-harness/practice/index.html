@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an Evaluation Harness Practice Bank — AI Engineering for Everyone</title>
+<meta name="description" content="Eight fast scenario-based practice items for Building an Evaluation Harness.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-05">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../exercises/index.html">&larr; Back to exercises</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 5 Practice Bank</span>
+    <span class="reading-time">~20 min, fast pattern recognition</span>
+  </div>
+  <h1>Practice Bank: Building an Evaluation Harness</h1>
+  <p>
+    Eight short, independent scenarios, each its own fictional system —
+    none of them Sable Ridge Insurance/ClaimScribe (the lesson) or
+    Copperfield Municipal Transit/RiderLine (the exercises) again. Each
+    scenario is a few sentences and one judgment call about this
+    chapter's discipline. The point of this bank isn't depth on one
+    system (that's what the exercises did) — it's speed and accuracy
+    across many different systems, the way a real eval-harness review
+    actually feels: a fast parade of "is this golden set, this scoring
+    call, this cadence, this interface actually sound" questions across
+    a whole backlog of systems.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Practice standard</span>
+    Eight scenarios. One is a pure judgment call with no single obvious
+    "gotcha" keyword (Scenario 6 asks whether a clean smoke-test pass is
+    sufficient evidence to skip the full golden-set eval before a 100%
+    rollout) — this tests judgment, not just pattern matching against a
+    label.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect 8/8.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 1</span>
+    <h3>Fairhaven Municipal Water Utility</h3>
+    <p>Fairhaven's "LeakWatch" tool triages resident leak reports by severity. Its golden set already has six cases covering "moderate severity, residential single-family" reports. A team proposes a seventh case in the identical combination, worded differently. Is this a real coverage gain or a redundant case?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 2</span>
+    <h3>Briarcliff Dental Group</h3>
+    <p>Briarcliff's "ChartNote" tool drafts visit notes from a hygienist's spoken observations. One check requires the free-text clinical narrative to read as a natural, professional paraphrase — there's no single correct wording. Should this check be scored deterministically or with a non-deterministic judge?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 3</span>
+    <h3>Kestrel Peak Ski Resort</h3>
+    <p>Kestrel Peak's "SnowLine" tool classifies guest requests phoned into the lift-line help desk. A team runs 5 canary requests, one per major category, automatically on every commit, finishing in under 10 seconds. Is this a smoke test or a real eval?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 4</span>
+    <h3>Oldfield Grain Exchange</h3>
+    <p>Oldfield's "GradeBot" tool assigns commodity grades to grain samples. An analyst discovers an existing golden-set case's expected grade was itself a data-entry error and corrects it. Does correcting an existing case's expected output require a new, named golden-set version?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 5</span>
+    <h3>Thistledown Home Health</h3>
+    <p>Thistledown's "VisitLog" harness persists every eval run's score to an append-only history file, in a fixed record format. Should that file format change depending on which model_fn is currently plugged into the harness, or does it stay fixed, shared infrastructure?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 6 &middot; Judgment</span>
+    <h3>Marchbanks Legal Aid Clinic</h3>
+    <p>Marchbanks' "IntakeSort" team ran their 4-case smoke test this morning, it passed cleanly, and they conclude they're confident enough to roll a prompt change out to 100% of client intake traffic today, skipping the full golden-set eval. Is that reasoning sound?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 7 &middot; Production-gear</span>
+    <h3>Corvid Bay Logistics</h3>
+    <p>Corvid Bay's "DockAssign" tool assigns inbound trucks to one of 5 loading-dock zones, for one of 4 shift-time-of-day buckets. What's the minimum number of golden-set cases needed for full combinatorial coverage?</p>
+  </div>
+
+  <div class="scenario-card">
+    <span class="scenario-tag">Scenario 8 &middot; Production-gear</span>
+    <h3>Elmsworth Community College</h3>
+    <p>Elmsworth's "AdvisorNote" team wants to follow this chapter's six-step build method in the correct order. Given four of the steps out of order, put them back into the chapter's correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../exercises/index.html">&larr; Exercises</a>
+    <a href="../interview-questions.html">Interview Questions &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

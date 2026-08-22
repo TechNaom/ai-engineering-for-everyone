@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an Evaluation Harness Project — AI Engineering for Everyone</title>
+<meta name="description" content="Apply Chapter 5's full golden-set evaluation method to build a harness for Cobalt Ridge Outdoor Gear's ReturnScout.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-05">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 5 Project</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+  <h1>Project: Build the ReturnScout Golden-Set Evaluation Harness</h1>
+  <p>
+    Cobalt Ridge Outdoor Gear is a fictional online outdoor-equipment
+    retailer. Its internal tool "ReturnScout" reads a customer's return
+    request and outputs a return_reason, a refund_eligibility decision,
+    and a customer-facing explanation. It processed 4,200 return
+    requests last quarter, and three real production failures have
+    already surfaced from customer complaints. Nobody has ever built a
+    real golden-set evaluation harness for it. Engineering pulled a
+    sample of ten candidate cases from real, anonymized traffic to seed
+    a proposed golden set — your starting material.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    Chapter 4's project had you apply that chapter's contract-design
+    method to one concrete schema change on a system you hadn't seen
+    before. This project is the Chapter 5-specific version of that same
+    shape — not "build a production CI pipeline" (that's Chapters 6 and
+    7, and eventually the Module 3 L2 project, which ships after Ch.7),
+    but "apply this chapter's golden-set, scoring, smoke/eval,
+    interface, and persistence disciplines, correctly, to a system the
+    lesson never showed you the answer for." Getting this right is the
+    prerequisite for Chapter 6's judge calibration and Chapter 7's
+    regression gate — both assume a working harness already exists to
+    build on top of.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the golden-set curation
+    decisions, the scoring-method classification, the smoke-test
+    design, the versioning decision, the swappable-interface design,
+    and the run-history sketch, then run <code>python3 starter.py</code>
+    to see a structural self-check (most of this task is open-ended, so
+    it verifies completeness and the objectively checkable facts about
+    ReturnScout's real traffic sample, not one exact wording
+    throughout). Compare against <code>solution.py</code>, then
+    self-grade against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>Ten candidate golden-set cases pulled from real ReturnScout traffic (three of them reproducing known production failures, two of them redundant duplicates), four scoring checks, five harness components, and the scenario for a proposed new return category.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A golden set that correctly separates real coverage from redundancy and includes every known failure mode; a scoring-method classification separating deterministic checks from the one genuinely non-deterministic free-text check; a smoke-test subset built for what a smoke test is actually good for; a real versioning decision and commit message; a swappable-interface design identifying the one component that should change with the model under test; and a valid, persisted run-history record — the same method as this chapter's own lesson, applied by you, to a fresh system and a fresh change.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference response scoring a full 20/20 — not the only correct response, since most of this project is intentionally open-ended for its reasoning fields.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

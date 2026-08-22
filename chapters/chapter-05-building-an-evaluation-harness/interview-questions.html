@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an Evaluation Harness Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Building an Evaluation Harness.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-05">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 5 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Building an Evaluation Harness</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Sable Ridge's engineer followed Chapter 3's process correctly — versioned, diffed, before/after checked on four samples — and still shipped a regression. Was Chapter 3's process wrong?</h2>
+    <p><strong>Strong answer:</strong> No — the process was followed correctly. The gap was coverage: four convenience-sampled claims happened not to include a multi-vehicle case, the one structural variant the shorter prompt actually broke. A before/after check on a handful of examples can never represent a system's full case distribution, no matter how carefully each example is checked — that's exactly why an evaluation harness is a different, additional discipline, not a replacement for Chapter 3's process.</p>
+    <p><strong>Red flag:</strong> Blames the engineer for "not checking carefully enough" rather than identifying a structural coverage gap.</p>
+    <p><strong>Follow-up:</strong> "What's the minimum change to Sable Ridge's before/after check, without a full harness, that makes this regression more likely to be caught?"</p>
+    <p><strong>What this proves:</strong> Understands that a human-scale spot check and an evaluation harness solve different problems.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What is a "golden set," concretely, per this chapter?</h2>
+    <p><strong>Strong answer:</strong> A curated, labeled set of test cases — ideally pulled from real production traffic and reviewed by someone who knows the domain — covering a system's actual case distribution, including every failure mode ever found in production. Each case has a real, reviewed expected output. It's versioned exactly like a prompt or a schema, so score comparisons across prompt versions are apples-to-apples.</p>
+    <p><strong>Red flag:</strong> Describes it as "just some test examples" without naming curation from real traffic, domain review, distribution coverage, or versioning.</p>
+    <p><strong>Follow-up:</strong> "If you only have synthetic data to start with, what do you do differently to keep the dataset trustworthy?"</p>
+    <p><strong>What this proves:</strong> Knows the specific properties that make a test set "golden."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) A teammate says: "we score every eval case with an LLM judge, since it's more flexible than exact match." What's the gap in defaulting to that?</h2>
+    <p><strong>Strong answer:</strong> This chapter's default is the opposite: score deterministically wherever the structure allows (exact match, set comparison, schema validation), and reach for a model-based judge only where a deterministic check genuinely isn't possible — a fixed-value field like Sable Ridge's liability determination should be exact-matched, not judged. Defaulting to a judge everywhere also means taking on judge calibration as a real, separate discipline (Chapter 6), instead of getting a simple, unambiguous answer for free where one is available.</p>
+    <p><strong>Red flag:</strong> Treats "LLM judge" as strictly more powerful with no downside or calibration burden.</p>
+    <p><strong>Follow-up:</strong> "Name one field in ClaimScribe's output that should never be scored by an LLM judge, and why."</p>
+    <p><strong>What this proves:</strong> Understands the deterministic-first scoring rule as a real default, not a limitation.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A PR passes a 3-case smoke test. Is it safe to merge?</h2>
+    <p><strong>Strong answer:</strong> Not necessarily — a smoke test answers "did this obviously break something," a narrower question than the full eval's "is this actually good across the real case distribution." Sable Ridge's multi-vehicle regression would very plausibly have passed a 3-case smoke test too, if none of the 3 canaries happened to be a multi-vehicle claim. Passing the smoke test is a "not obviously broken" signal, not an "actually good" signal.</p>
+    <p><strong>Red flag:</strong> Treats "passed the smoke test" and "safe to ship" as equivalent.</p>
+    <p><strong>Follow-up:</strong> "How would you decide which cases belong in the smoke test versus only in the full golden set?"</p>
+    <p><strong>What this proves:</strong> Understands the smoke-test/real-eval distinction as a real boundary with real consequences.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) You're designing a golden set for a new system with six months of production traffic to draw from. Walk through how you'd build it.</h2>
+    <p><strong>Strong answer:</strong> Start from real traffic, not invented examples. Have a domain expert review and correct each candidate case's expected output — unreviewed items dilute what makes a set "golden." Deliberately cover the real distribution by crossing outcome categories with structural variants, not sampling randomly. Add a case for every reported failure mode the day it's found — an easy-cases-only set "scores 95 percent forever and tells you nothing." Version the set from day one.</p>
+    <p><strong>Red flag:</strong> Proposes building the set entirely from invented examples, or skips reviewing/correcting expected outputs.</p>
+    <p><strong>Follow-up:</strong> "Six months from now, a new failure mode appears that your golden set doesn't cover. What's your process?"</p>
+    <p><strong>What this proves:</strong> Can execute this chapter's golden-set-curation method end to end.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) Design the eval harness's runner so it can be tested today against a fixture and later against a live model with minimal rework. What's the key design decision?</h2>
+    <p><strong>Strong answer:</strong> Build the runner around a swappable model interface — one function signature the scoring logic calls without caring whether the implementation is a fixture, a captured transcript, or a real API call. The golden set, scoring, and reporting logic never change when the model implementation changes; only a new implementation of that interface is added, exactly how this chapter's own project harness is built.</p>
+    <p><strong>Red flag:</strong> Couples scoring logic directly to one specific way of calling a model.</p>
+    <p><strong>Follow-up:</strong> "What's one thing that could differ between a fixture's output and a real model's output that your scoring logic needs to handle either way?"</p>
+    <p><strong>What this proves:</strong> Can make the harness-design decision that keeps it useful before and after a live model is available.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're standardizing evaluation-harness practice across dozens of LLM-backed features, each currently spot-checked ad hoc. What do you require?</h2>
+    <p><strong>Strong answer:</strong> A versioned golden set per feature, curated from real traffic, domain-reviewed, with a changelog recording why each case was added. Deterministic scoring by default, with any judge usage calibrated per Chapter 6's discipline before it's trusted for a ship decision. A required distinction between a fast smoke test and the full eval, with the full eval required before real traffic. Every run's result persisted with a version and timestamp, so a regression is discoverable by querying history, not a supervisor's hunch weeks later.</p>
+    <p><strong>Red flag:</strong> Proposes a general "write more tests" encouragement without requiring the specific artifacts that make evaluation repeatable and auditable.</p>
+    <p><strong>Follow-up:</strong> "How would a persisted eval-history requirement have specifically shortened Sable Ridge's three-week detection gap?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts a single-engineer discipline into required, organization-wide infrastructure.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team argues a golden set is too expensive for a rarely-changed feature — "we'll add a real eval once it's more mature." What's the risk, and how do you respond?</h2>
+    <p><strong>Strong answer:</strong> The risk is Sable Ridge's incident shape exactly: a "mature," rarely-changed feature is precisely where spot-checking quietly earns unverified trust, so when a change finally happens there's no measurement infrastructure and no historical baseline. The response isn't "build the full platform on day one" — a dozen to twenty well-chosen cases is far more valuable than zero; it's that "rarely changes" is a reason to start the golden set now, while current behavior can still be captured as the baseline, not a reason to defer until a change is already planned and the comparison point no longer exists.</p>
+    <p><strong>Red flag:</strong> Accepts "it's mature, so it's low-risk" as sufficient justification to defer measurement infrastructure entirely.</p>
+    <p><strong>Follow-up:</strong> "What's the smallest golden set you'd consider worth building today, for a feature that changes twice a year?"</p>
+    <p><strong>What this proves:</strong> Can push back on a plausible cost-deferral argument with the actual mechanism, not a generic "testing is good practice" response.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Build the Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

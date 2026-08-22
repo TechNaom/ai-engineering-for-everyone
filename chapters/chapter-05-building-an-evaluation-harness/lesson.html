@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building an Evaluation Harness — AI Engineering for Everyone</title>
+<meta name="description" content="Building a real evaluation harness: a curated golden set, deterministic and non-deterministic scoring, the difference between a smoke test and a real eval, and tracking results over time — the foundation Module 3's remaining chapters build on.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-05">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 5</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~36 min</span>
+  </div>
+
+  <h1>Building an Evaluation Harness</h1>
+  <p class="lede">
+    Chapter 3 taught you to eyeball a handful of before/after examples
+    before shipping a prompt change. Chapter 4 taught you that a
+    response can be perfectly schema-valid and still be wrong. This
+    chapter starts Module 3 by building the thing that actually catches
+    that second kind of failure at scale: a real evaluation harness — a
+    curated golden set, a real scoring method, a runner that executes
+    repeatably, and a record of results over time. Not a demo that
+    "looked good" on four examples. A measurement system.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. Four examples looked fine. 400 didn't.</a>
+    <a href="#recap">2. What Chapters 1-4 already gave you</a>
+    <a href="#core-shift">3. The core shift: a harness, not a spot check</a>
+    <a href="#golden-set">4. What makes a good golden set</a>
+    <a href="#scoring">5. Deterministic vs. non-deterministic scoring</a>
+    <a href="#smoke-vs-eval">6. A smoke test is not a real eval</a>
+    <a href="#running">7. Running the harness repeatably</a>
+    <a href="#tracking">8. Tracking results over time</a>
+    <a href="#method">9. A repeatable eval-harness build method</a>
+    <a href="#thought-process">10. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">11. Points to remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Sable Ridge Insurance is a fictional regional auto insurer. Its
+      internal tool "ClaimScribe" reads an adjuster's raw claim notes and
+      drafts a structured summary — a short narrative plus a
+      liability-determination line ("insured at fault," "other party at
+      fault," "shared fault," or "undetermined, pending investigation")
+      — that gets attached to the claim file and skimmed by a supervisor
+      before payout decisions are made downstream.
+    </p>
+    <p>
+      An engineer proposes a prompt change to make ClaimScribe's
+      narratives shorter — supervisors had complained the summaries were
+      wordy. Following Chapter 3's discipline properly, the change is
+      versioned, diffed, and run through a before/after check on four
+      sample claims pulled from recent traffic. All four summaries come
+      back shorter, cleaner, and the liability line is still present and
+      correct on all four. The change ships to 100% of new claims the
+      same afternoon.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">the four samples that shipped it (all fine)</span>
+      </div>
+      <pre><code>Claim #48212 (single-vehicle, parking lot):
+  "Insured backed into a stationary object. Insured at fault." -- correct.
+
+Claim #48219 (rear-end, two vehicles):
+  "Insured struck from behind at a red light. Other party at fault." -- correct.
+
+Claim #48230 (single-vehicle, weather):
+  "Insured lost control on ice, no other party involved. Insured at fault." -- correct.
+
+Claim #48244 (parking lot, disputed):
+  "Minor contact in a parking lot, accounts conflict. Undetermined,
+  pending investigation." -- correct.</code></pre>
+    </div>
+    <p>
+      What the four samples didn't happen to include: a multi-vehicle
+      claim. Three weeks later, a supervisor notices something odd —
+      every multi-vehicle claim ClaimScribe has summarized since the
+      change now reads "shared fault" by default, even for claims where
+      the raw notes clearly assign fault to one party. The shorter
+      prompt, in trying to compress the narrative, had dropped the
+      specific instruction to state each vehicle's fault share
+      individually for 3+ vehicle claims — an edge case the four
+      before/after samples, all single- or two-vehicle claims, never
+      exercised. Nobody caught it for three weeks because nobody was
+      measuring anything past the day the change shipped; the four-sample
+      check was the last time a human looked closely.
+    </p>
+    <p>
+      Notice the shape of this failure, because it's genuinely different
+      from Chapters 1-4's incidents: no attacker, no model bug, no
+      malformed JSON, and the change passed the exact discipline Chapter
+      3 taught — versioned, diffed, before/after checked. What broke is
+      that "four examples I happened to pick" is not the same thing as
+      "the range of cases this system actually sees," and nothing was
+      running repeatedly, at scale, to catch what four examples
+      structurally can't. That gap is this chapter's whole subject.
+    </p>
+  </div>
+
+  <section id="recap" class="subtopic">
+    <h2>What Chapters 1-4 Already Gave You</h2>
+    <p>
+      Quick recap, not a re-derivation. Chapter 3 built the discipline of
+      treating a prompt as a versioned, composed, reviewed software
+      artifact, including a human-scale before/after check — and it
+      named this chapter directly: "if Chapter 5 sounds like it's
+      teaching the same thing, it isn't — it's teaching what happens
+      after this chapter's discipline is already in place and a team
+      wants that check automated, scaled, and enforced." Chapter 4 built
+      output contracts and landed on a finding this chapter leans on
+      constantly: a response can be schema-valid and still wrong, because
+      shape and correctness are different guarantees.
+    </p>
+    <p>
+      This chapter assumes you already treat a prompt as versioned
+      software (Chapter 3) and a structured response as an enforced
+      contract (Chapter 4), and it spends its own depth on a genuinely
+      new question: not "did I check this change looked okay on a few
+      examples," but "do I have a real, repeatable measurement of whether
+      this system's output is actually good, across the range of cases
+      it actually sees, every time something changes." Sable Ridge's
+      incident isn't a versioning failure (the change was versioned) or a
+      shape failure (every summary was well-formed prose with a valid
+      liability value) — it's a coverage-and-scale failure: the check
+      that existed couldn't see the failure mode because it was never
+      built to.
+    </p>
+    <div class="what-is">
+      <span class="label">Module 3's three-chapter boundary, stated up front</span>
+      Module 3 (Chapters 5-7) is "evaluation-driven development." This
+      chapter owns the harness itself: what a golden set is, how to
+      score it, the difference between a smoke test and a real eval, and
+      how to track results over time. Chapter 6 owns <strong>LLM-as-judge
+      and human-in-the-loop evaluation</strong> — what to do when
+      deterministic scoring genuinely can't grade an answer, which this
+      chapter deliberately does not build. Chapter 7 owns
+      <strong>regression testing and CI-for-prompts</strong> — wiring
+      this chapter's harness into a gate that blocks a bad change before
+      it ships, which this chapter also does not build. This chapter's
+      harness runs on demand, by a human, and reports a score; it does
+      not judge free-form prose with a model, and it does not block a
+      deploy. Both are real, necessary next steps — just not this
+      chapter's job.
+    </div>
+  </section>
+
+  <section id="core-shift" class="subtopic">
+    <h2>The Core Shift: A Harness, Not a Spot Check</h2>
+    <p>
+      The mental shift this chapter asks for: stop treating "I checked a
+      few examples and they looked fine" as evidence a change is safe,
+      and start treating it the way a real production write-up on this
+      exact failure pattern describes teams before they had one — they
+      "shipped them, and then learned about the regressions from customer
+      complaints"<sup><a href="#src-4">[4]</a></sup>, precisely Sable
+      Ridge's three-week gap. A freshly built handbook on evaluation
+      engineering names the specific limit of hand-checking directly:
+      "manual spot-checking doesn't scale past a few dozen
+      examples"<sup><a href="#src-5">[5]</a></sup> — and Sable Ridge's
+      before/after check didn't even reach a dozen, it reached four.
+    </p>
+    <div class="what-is">
+      <span class="label">What "evaluation harness" concretely means</span>
+      A curated, labeled set of representative test cases (the golden
+      set) run automatically through the system under test, scored
+      against known-correct expectations by a real, repeatable method,
+      producing a number (or a small set of numbers) you can compare
+      across versions — not a person's impression that a handful of
+      outputs "looked right." Anthropic's own guidance on this frames the
+      first design question directly: "design evals that mirror your
+      real-world task distribution. Don't forget to factor in edge
+      cases!"<sup><a href="#src-2">[2]</a></sup> — the exact thing Sable
+      Ridge's four samples failed to do.
+    </div>
+    <p>
+      Applied to Sable Ridge: a golden set covering single-vehicle,
+      two-vehicle, three-plus-vehicle, and disputed claims — run
+      automatically every time the summarization prompt changes, scored
+      against each claim's known-correct liability determination — would
+      have caught the multi-vehicle regression on the same day it
+      shipped, as a visible score drop in exactly one category, instead
+      of three weeks later from a supervisor's hunch. Sections 4-8 build
+      exactly that: what belongs in the golden set, how to score it, the
+      smoke-test/real-eval distinction, how to run it so the result means
+      something, and how to keep a record over time.
+    </p>
+  </section>
+
+  <section id="golden-set" class="subtopic">
+    <h2>What Makes a Good Golden Set</h2>
+    <p>
+      A golden set is not "some examples." A recent engineering write-up
+      on building and maintaining these datasets is specific about what
+      earns the name: "a dataset can target the end-to-end flow or a
+      single step..., but it should not mix them," and on the coverage
+      question that sank Sable Ridge's four-sample check, it's blunt —
+      "every failure mode you have observed in production deserves at
+      least a few items" and "a dataset of easy cases scores 95 percent
+      forever and tells you
+      nothing."<sup><a href="#src-3">[3]</a></sup> Sable Ridge's
+      before/after check was, in exactly this sense, a dataset of easy
+      cases — four ordinary claims that happened to avoid the one
+      structural edge case (3+ vehicles) the change actually broke.
+    </p>
+    <p>
+      Where should the cases come from? The same source is direct: "real
+      traffic beats invented examples, so start there" — pull real,
+      anonymized inputs from production, then have someone who actually
+      knows the domain review and correct the expected output, because
+      "unreviewed synthetic items dilute the trust that makes the dataset
+      golden."<sup><a href="#src-3">[3]</a></sup> Anthropic's guidance
+      adds the volume side of the same coin: "more questions with
+      slightly lower signal automated grading is better than fewer
+      questions with high-quality human hand-graded
+      evals"<sup><a href="#src-2">[2]</a></sup> — the four-sample check's
+      real problem wasn't grading quality, it was that four is too few
+      cases to represent Sable Ridge's actual claim distribution, no
+      matter how carefully each one was checked.
+    </p>
+    <div class="thinking-box">
+      <p><strong>A golden set, concretely, for Sable Ridge:</strong> one
+      claim per liability outcome (insured-at-fault, other-party-at-fault,
+      shared-fault, undetermined) crossed with claim shape
+      (single-vehicle, two-vehicle, three-plus-vehicle, disputed) — plus
+      every edge case a real incident has ever surfaced, added the day
+      it's found, never quietly dropped. Twelve to twenty cases like this
+      cover far more of what ClaimScribe actually sees than four
+      convenience-sampled ones, and each case carries a real, reviewed
+      expected output, not a guess.</p>
+    </div>
+    <p>
+      One more property worth naming: a golden set is versioned, exactly
+      like a prompt (Chapter 3) or a schema (Chapter 4). The same source
+      is specific about why: "run one experiment per prompt version
+      against the same dataset version"<sup><a href="#src-3">[3]</a></sup>
+      — comparing a new prompt's score against an old prompt's score only
+      means something if both ran against the identical set of cases. If
+      the golden set silently changes between two runs, a score
+      difference could be the prompt, the dataset, or both, and you've
+      lost the ability to tell which.
+    </p>
+  </section>
+
+  <section id="scoring" class="subtopic">
+    <h2>Deterministic vs. Non-Deterministic Scoring</h2>
+    <p>
+      Once you have a golden set, something has to turn "the model said
+      X, the golden case expects Y" into a number. OpenAI's own evals
+      guidance shows the simplest, strongest version of this: a grader
+      that requires the model's output to exactly equal a human-labeled
+      field, "the string it outputs should exactly match the
+      human-labeled correct_label field"<sup><a href="#src-1">[1]</a></sup>
+      — deterministic, reproducible, and unambiguous. Applied to Sable
+      Ridge: the liability-determination field (one of four fixed values)
+      is exactly this kind of case — score it with exact string
+      equality, and a wrong answer is unarguably wrong.
+    </p>
+    <p>
+      Not everything in an eval set is a fixed-value field, though — a
+      claim's free-text narrative doesn't have one correct phrasing.
+      Anthropic's guidance names the honest range of methods for this:
+      "structure questions to allow for automated grading (for example,
+      multiple-choice, string match, code-graded, LLM-graded)"<sup><a href="#src-2">[2]</a></sup>,
+      and a recent production write-up on harness design gives the
+      concrete decision rule most teams actually use: deterministic
+      methods — "exact match, schema validation, citation chunk
+      verification" — are "always preferred when the case structure
+      allows," reserving a non-deterministic, judge-based method "for
+      free-form factual answers where multiple correct phrasings
+      exist."<sup><a href="#src-4">[4]</a></sup>
+    </p>
+    <div class="what-is">
+      <span class="label">This chapter's scoring scope, stated plainly</span>
+      Everything this chapter builds is <strong>deterministic and
+      non-model-based</strong>: exact match, set/field comparison against
+      a labeled golden case, schema validation (reusing Chapter 4's
+      contract directly), or a fixed rule like a numeric range or a
+      required substring. This chapter deliberately does <em>not</em>
+      build an LLM-as-judge scorer, even for the free-text narrative
+      field — that requires calibrating a judge model against human
+      agreement, a real discipline with real failure modes (a recent
+      handbook warns that "an uncalibrated LLM judge will exhibit
+      systematic biases: favoring longer answers, preferring formal
+      register over correct content..."<sup><a href="#src-5">[5]</a></sup>),
+      and that calibration work is Chapter 6's job, not this chapter's.
+      What this chapter's harness scores today: does the structured
+      liability field match, does the response satisfy Chapter 4's
+      schema, are the extracted risk flags and required fields present
+      and correct against the golden label. That's a real, useful,
+      honest slice of "is this output good" — not the whole slice.
+    </div>
+  </section>
+
+  <section id="smoke-vs-eval" class="subtopic">
+    <h2>A Smoke Test Is Not a Real Eval</h2>
+    <p>
+      These two get conflated constantly, and the difference matters for
+      what each one can and can't catch. A smoke test is a small, fast
+      set of canary cases — a handful — run to answer one narrow
+      question: "did this change break something obviously, catastrophically?"
+      A real eval is the full golden set, covering the system's actual
+      case distribution, run to answer a different question: "how good
+      is this system's output right now, overall and by category,
+      compared to before?" A production write-up on harness design
+      distinguishes the two by cadence and depth in the same breath it
+      recommends both: a fast "PR-triggered eval on reference + golden
+      sets" that "runs in 3-10 minutes," alongside a slower, deeper
+      "nightly eval on the full adversarial
+      set."<sup><a href="#src-4">[4]</a></sup>
+    </p>
+    <p>
+      Sable Ridge's four-sample before/after check was, honestly, a
+      smoke test wearing a real eval's clothes — small enough to run in
+      seconds, but treated as sufficient evidence to ship to 100% of
+      traffic. Both have a real place: a smoke test (a handful of
+      canary cases, including at least one from every previously-found
+      failure mode) is what you run first, on every change, for a fast
+      "did I break something obvious" signal. A real eval (the full
+      golden set) is what actually tells you whether the change is a net
+      improvement, and it's the one that would have caught Sable Ridge's
+      multi-vehicle regression, because the multi-vehicle case would have
+      been one of the cases scored, not one of the cases skipped.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The rule of thumb:</strong> a smoke test answers "is
+      this obviously broken," fast, on a handful of cases, every time. A
+      real eval answers "is this actually good," on the full golden set,
+      before anything ships to real traffic. Treating the first as a
+      substitute for the second is exactly Sable Ridge's mistake — not a
+      process failure like Chapter 3's ReplyForge (the process was
+      followed correctly), but a coverage failure: the check that ran
+      was real, it just wasn't the right size for the claim it was being
+      used to support.</p>
+    </div>
+  </section>
+
+  <section id="running" class="subtopic">
+    <h2>Running the Harness Repeatably</h2>
+    <p>
+      A harness that only works when you remember every setup step by
+      hand isn't repeatable, and "repeatable" is the entire value
+      proposition over a spot check. Concretely, a runner needs: a fixed,
+      versioned golden set (Section 4); a scoring function with no hidden
+      state (Section 5); a clearly defined interface to "the thing being
+      tested" so the harness can run against a fixture, a captured
+      transcript, or a live model without changing the scoring logic; and
+      a single command that produces the same score given the same
+      inputs, every time.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">harness.py (the shape every runner in this chapter follows)</span>
+      </div>
+      <pre><code>def run_eval(model_fn, golden_set, smoke_only=False):
+    """model_fn: a callable, any of: a fixture, a captured transcript
+    lookup, or a real API call -- the harness doesn't care which."""
+    cases = [c for c in golden_set if c["smoke"]] if smoke_only else golden_set
+    results = []
+    for case in cases:
+        predicted = model_fn(case)
+        checks, passed = score_case(predicted, case["expected"])
+        results.append({"id": case["id"], "passed": passed, "checks": checks})
+    overall = sum(r["passed"] for r in results) / len(results)
+    return {"results": results, "overall_score": overall}</code></pre>
+    </div>
+    <p>
+      The load-bearing design choice here is <code>model_fn</code> being
+      swappable. This chapter's own project harness (Section 9's method
+      and the project itself) runs against a deterministic fixture layer
+      by default — not because that's the ideal target, but because of
+      this session's own live-testing finding, disclosed in full below.
+      The interface is written so a learner whose own environment has a
+      reachable model endpoint can pass a real API-calling function in
+      instead, with zero change to <code>run_eval</code>,
+      <code>score_case</code>, or the golden set itself.
+    </p>
+  </section>
+
+  <section id="tracking" class="subtopic">
+    <h2>Tracking Results Over Time</h2>
+    <p>
+      A single eval run tells you today's score. It doesn't tell you
+      whether today's change made things better or worse unless you also
+      have yesterday's score to compare it against — which means a
+      harness that only prints a number and forgets it isn't finished
+      yet. A recent evaluation-engineering handbook treats this as
+      required infrastructure, not a nice-to-have: "the dataset is a
+      living artefact, version-controlled alongside your code, with a
+      changelog that records why each case was
+      added"<sup><a href="#src-5">[5]</a></sup>, and results themselves
+      need the same treatment — persisted with a timestamp and a version
+      label, not just printed to a terminal and discarded.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">scoreboard.py (append, don't overwrite)</span>
+      </div>
+      <pre><code>import json, time
+
+def record_run(version_label, report, history_path="eval_history.jsonl"):
+    record = {
+        "version": version_label,
+        "timestamp": time.time(),
+        "overall_score": report["overall_score"],
+    }
+    with open(history_path, "a") as f:
+        f.write(json.dumps(record) + "\n")
+    return record</code></pre>
+    </div>
+    <p>
+      This is deliberately small — an append-only log of score records,
+      one per run, each naming the version being tested. It's the seed
+      Chapter 7 grows into a real CI gate: once results are tracked this
+      way, "did this change regress anything" becomes a query over the
+      history file instead of a question only a human's memory can
+      answer. This chapter builds the record; Chapter 7 builds the gate
+      that reads it and blocks a bad change automatically.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Eval-Harness Build Method</h2>
+    <p>
+      This chapter's method, as an ordered checklist you can run against
+      any system you want to measure, new or existing.
+    </p>
+    <div class="thinking-box">
+      <p><strong>1. Curate a golden set from real traffic, not
+      invented examples.</strong> Pull real, anonymized inputs where
+      possible; have someone who knows the domain review and correct the
+      expected output. Every previously-found failure mode gets at least
+      one case, added the day it's found.</p>
+      <p><strong>2. Cover the actual case distribution, not just the
+      easy path.</strong> Cross the outcomes that matter (every category
+      a response can fall into) with the shapes that matter (every
+      structural variant the input can take) — Sable Ridge needed
+      liability outcome crossed with claim shape; name your own two axes
+      before writing cases.</p>
+      <p><strong>3. Score deterministically wherever the structure
+      allows.</strong> Exact match, set comparison, schema validation
+      (reusing Chapter 4's contract), a numeric range, a required
+      substring. Reach for a non-deterministic method only where the
+      structure genuinely doesn't allow one — and know that building that
+      method well is Chapter 6's job, not an ad hoc addition here.</p>
+      <p><strong>4. Separate a smoke test from a real eval, and run each
+      for what it's actually good for.</strong> A handful of canary cases
+      for "did I break something obvious," fast, every time. The full
+      golden set for "is this actually good," before anything ships.</p>
+      <p><strong>5. Build the runner with a swappable model interface.</strong>
+      The harness itself shouldn't care whether it's scoring a fixture, a
+      captured transcript, or a live API call — write the scoring logic
+      once, against an interface, not against one specific way of getting
+      output.</p>
+      <p><strong>6. Persist every run's result, versioned and
+      timestamped, not just printed.</strong> An append-only history file
+      is enough to start: version label, timestamp, score. This is the
+      record Chapter 7's regression gate reads.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> a team needs to know whether a model-
+      backed system's output is actually good — not just well-formed
+      (Chapter 4) or versioned and reviewed (Chapter 3) — across the real
+      range of cases it sees, every time something changes.</p>
+      <p><strong>Assumption being made:</strong> that checking a handful
+      of examples by eye before shipping is "basically an eval." It
+      isn't — Sable Ridge's four-sample check followed Chapter 3's
+      process correctly and still missed a real regression, because four
+      convenience-sampled examples structurally cannot represent a
+      system's full case distribution, no matter how carefully each one
+      is checked.</p>
+      <p><strong>What actually distinguishes a real evaluation harness:</strong>
+      not whether someone looked at some outputs, but whether there's a
+      curated golden set covering the real case distribution (including
+      every known failure mode), a real scoring method appropriate to
+      each field's structure, a clear line between a fast smoke test and
+      the full eval, a runner that produces the same score from the same
+      inputs every time, and a persisted, versioned record of results
+      over time.</p>
+      <p><strong>Why this matters before Chapters 6-7:</strong> Chapter 6
+      needs a working harness to add a calibrated judge to, for the cases
+      deterministic scoring genuinely can't grade. Chapter 7 needs a
+      working harness with a persisted history to wire into a CI gate
+      that blocks a regression automatically. Neither works without this
+      chapter's harness already running for real — the same way Chapter
+      4's contract enforcement had to exist before this chapter's harness
+      could trust the shape of what it's scoring.</p>
+      <p><strong>Working definition to carry forward:</strong> an
+      evaluation harness is a versioned golden set covering a system's
+      real case distribution, scored by a deterministic method wherever
+      the structure allows, run through a swappable interface so the same
+      scoring logic works against a fixture or a live model, distinct
+      from a fast smoke test rather than confused with one, with every
+      run's result persisted and timestamped — a measurement system, not
+      an impression.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>A handful of before/after examples (Chapter 3's human-scale
+        check) is not the same thing as an evaluation harness — it can
+        follow every process step correctly and still miss a regression
+        that only shows up outside the examples someone happened to
+        pick.</li>
+        <li>A golden set is curated from real traffic where possible,
+        reviewed by someone who knows the domain, covers the system's
+        real case distribution (not just easy cases), includes every
+        previously-found failure mode, and is versioned exactly like a
+        prompt or a schema.</li>
+        <li>Score deterministically wherever the case structure allows
+        — exact match, set comparison, schema validation. Reach for a
+        non-deterministic, model-based judge only where it's genuinely
+        needed, and treat calibrating one well as a separate, real
+        discipline (Chapter 6), not an afterthought bolted onto this
+        chapter's harness.</li>
+        <li>A smoke test (a handful of fast canary cases) and a real
+        eval (the full golden set) answer different questions — "did I
+        break something obvious" versus "is this actually good" —
+        and neither substitutes for the other.</li>
+        <li>Build the runner so the scoring logic doesn't care whether
+        it's testing a fixture, a captured transcript, or a live model —
+        and persist every run's score, versioned and timestamped, so a
+        regression is a query over history, not a question only a
+        human's memory can answer.</li>
+        <li>This chapter builds the harness itself. Chapter 6 builds a
+        calibrated LLM-as-judge and human-in-the-loop review for what
+        deterministic scoring can't grade. Chapter 7 wires this chapter's
+        harness into a CI gate that blocks a regression automatically.
+        Neither is this chapter's job.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      Checked fresh this session, and this check matters more for this
+      chapter than for any prior one — an evaluation harness ideally
+      scores real model output, not just a description of one. Same
+      method as every prior chapter: <code>curl</code> against Ollama's
+      local endpoint. <code>GET /api/tags</code> responded normally and
+      confirmed the same installed model (<code>llama3.2:latest</code>).
+      <code>POST /api/chat</code> was given an 18-second timeout
+      (<code>curl -m 18</code>) and did not return before it expired
+      (exit code 28) — the same persistent hang every prior chapter in
+      this sandbox has independently found, with no exception yet.
+    </p>
+    <p>
+      Consequence, stated plainly rather than implied: this chapter's
+      runnable harness (in <code>exercises/</code>, <code>practice/</code>,
+      and especially <code>project/</code>) is built and tested this
+      session against a <strong>deterministic fixture model
+      layer</strong> — Python functions standing in for what a real
+      prompt version would return, not a live model call. This is
+      disclosed as exactly that everywhere it appears, not implied to be
+      captured live output. The project's <code>solution.py</code> was
+      run for real this session; its score, including the regression it
+      catches, is a genuine result of running real Python against the
+      fixture data — the fixture data itself is the part that's
+      simulated, not the harness logic or the score computation. The
+      harness's model interface (Section 7) is deliberately written so
+      the fixture function can be swapped for a real API call with zero
+      change to the scoring or runner code — see the
+      <code>call_ollama_live()</code> function included, but disabled by
+      default, in <code>project/solution.py</code>, for the path a
+      learner enables once <code>/api/chat</code> is reachable in their
+      own environment. No output in this chapter is presented as a live
+      model response.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, not recalled from training data or reused from a prior chapter's citation set without re-verifying:</p>
+    <ol>
+      <li id="src-1">OpenAI, <em>"Evals"</em> —
+      <a href="https://developers.openai.com/api/docs/guides/evals" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/evals</a>
+      (this session's fetch of <code>platform.openai.com/docs/guides/evals</code>
+      redirected here, HTTP 301, followed and confirmed live, consistent
+      with every prior chapter's finding about this host). Demonstrates a
+      deterministic string-match grader against a human-labeled
+      <code>correct_label</code> field and frames writing evals as "an
+      essential component to building reliable applications" — the direct
+      source for Section 5's exact-match grading example.</li>
+      <li id="src-2">Anthropic, <em>"Create strong empirical
+      evaluations"</em> —
+      <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests" target="_blank" rel="noopener">platform.claude.com/docs/en/test-and-evaluate/develop-tests</a>
+      (this session's fetch of <code>docs.claude.com/en/docs/test-and-evaluate/develop-tests</code>
+      redirected here, HTTP 302, followed and confirmed live). States
+      "design evals that mirror your real-world task distribution. Don't
+      forget to factor in edge cases!", recommends automated grading
+      (multiple-choice, string match, code-graded, LLM-graded) where
+      possible, and states "more questions with slightly lower signal
+      automated grading is better than fewer questions with
+      high-quality human hand-graded evals" — the direct source for
+      Section 4's coverage/volume framing and Section 5's grading-method
+      range.</li>
+      <li id="src-3">Langfuse, <em>"Golden dataset evaluation: build and
+      maintain LLM test sets"</em> —
+      <a href="https://langfuse.com/resources/engineering/golden-dataset-evaluation" target="_blank" rel="noopener">langfuse.com/resources/engineering/golden-dataset-evaluation</a>.
+      States "every failure mode you have observed in production
+      deserves at least a few items," "a dataset of easy cases scores 95
+      percent forever and tells you nothing," "real traffic beats
+      invented examples," and "run one experiment per prompt version
+      against the same dataset version" — the direct source for Section
+      4's golden-set curation and versioning guidance.</li>
+      <li id="src-4">Aiinfox, <em>"LLM Evaluation Harness 101: How to
+      Test an LLM Before Your Users Do"</em> —
+      <a href="https://aiinfox.com/blog/llm-eval-harness-101" target="_blank" rel="noopener">aiinfox.com/blog/llm-eval-harness-101</a>.
+      States teams historically "shipped them, and then learned about the
+      regressions from customer complaints," recommends deterministic
+      scoring ("exact match, schema validation, citation chunk
+      verification") as "always preferred when the case structure
+      allows," and distinguishes a fast PR-triggered smoke run from a
+      deeper nightly eval — the direct source for Section 3's framing,
+      Section 5's deterministic-preference rule, and Section 6's
+      smoke-test/real-eval cadence distinction.</li>
+      <li id="src-5">freeCodeCamp, <em>"AI Evaluation Engineering: Build a
+      Production-Grade LLM Evaluation Platform from Scratch"</em> —
+      <a href="https://www.freecodecamp.org/news/ai-evaluation-engineering-build-a-production-grade-llm-evaluation-platform-handbook" target="_blank" rel="noopener">freecodecamp.org/news/ai-evaluation-engineering-build-a-production-grade-llm-evaluation-platform-handbook</a>.
+      States "manual spot-checking doesn't scale past a few dozen
+      examples," "the dataset is a living artefact, version-controlled
+      alongside your code, with a changelog that records why each case
+      was added," and warns "an uncalibrated LLM judge will exhibit
+      systematic biases" — the direct source for Section 3's
+      spot-checking limit, Section 8's persisted-history framing, and
+      this chapter's explicit scoping-away of judge calibration to
+      Chapter 6.</li>
+    </ol>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 5 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>
