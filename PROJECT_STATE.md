@@ -514,6 +514,62 @@ grade, interview-ready, original content only).
       later) decision.
 - [x] **Step 5: Validation (through Chapter 8)** — `scripts/local_check.sh`
       passes all 6 checks clean.
+- [x] **Chapter 9, "Latency Engineering: Streaming, Batching, and
+      Parallelism," built fresh this session** — continues Module 4
+      (not a module boundary), opening by naming cost (Chapter 8) and
+      latency (this chapter) as separate, independently measurable
+      failure axes rather than re-deriving Chapter 8's cost argument.
+      Hook: Verdigris Health Systems' "TriagePath" — a telehealth intake
+      tool where nurses' "it hangs" complaints during a surge were
+      misdiagnosed as a concurrency problem (engineering added more
+      server workers) when the real causes were a genuinely sequential
+      three-step pipeline (extract symptoms, then classify urgency, then
+      draft a summary — each step needing the previous step's real
+      output, so no amount of added concurrency shortens one patient's
+      own wait) plus a missing streaming layer (nothing shown until the
+      entire pipeline and full summary finished). Teaches
+      time-to-first-token versus time-to-last-token as two genuinely
+      different, separately measurable numbers; what streaming fixes
+      (perceived responsiveness) and doesn't (total generation time);
+      the real throughput-versus-individual-wait trade-off in batching,
+      distinguishing explicit asynchronous batch APIs from invisible
+      serving-layer batching; and where a pipeline's own real data
+      dependencies cap how much parallelism can help, regardless of
+      available compute. **Got a real, live-measured time-to-first-token
+      from Ollama this session — the first chapter in this course to do
+      so** (`/api/chat` succeeded with a generous timeout, unlike every
+      prior chapter's 18-second-timeout hang): a genuine cold-start
+      result (57.195s to first token, confirmed by `load_duration` to be
+      almost entirely model-load time) disclosed honestly alongside warm
+      results (TTFT 0.516s-1.166s staying roughly flat across very
+      different response lengths, while TTLT scaled directly with output
+      length: 0.718s for 3 tokens, 20.306s for 175). A separate serial-
+      vs-parallel benchmark (three independent calls) measured a real
+      but modest gain (2.863s serial vs. 2.593s parallel), with
+      individual call latencies increasing under shared load — disclosed
+      honestly rather than reported as a bigger win than actually
+      occurred. Eleven new fictional orgs (Verdigris Health Systems/
+      TriagePath; Ondermoor Freight Exchange/LoadCast; eight practice-bank
+      orgs; Girandole Regional EMS Network/DispatchAssist), all checked
+      against the full exclusion list with zero collisions. Grounded in 7
+      sources verified live this session (Anthropic's and OpenAI's own
+      streaming docs; Anthropic's and OpenAI's own batch-API docs;
+      DigitalOcean's LLM Inference Trilemma on the batching latency-
+      throughput trade-off; Nielsen Norman Group's classic response-time
+      thresholds; Zylos Research on parallelism data-dependency safety).
+      One guessed-via-search URL (`hackernoon.com/the-compounding-
+      latency-crisis-of-multi-step-ai-workflows`) returned an HTTP 403
+      bot-gate and was replaced with the Zylos Research source, disclosed
+      in `quality-audits/chapter-09-audit.md` rather than masked.
+      Chapter 8's own registration (`assets/chapters-data.js`,
+      `docs/curriculum/index.html`, `index.html`'s hero-stats/intro) was
+      re-verified before Chapter 9's own entry was added; all were
+      confirmed current, and `README.md` was confirmed to contain no
+      stale chapter/module count references. Module 4's own combined
+      assessment was correctly NOT scoped or built this session, per the
+      explicit instruction that it's a Chapter 10 (or later) decision.
+      `scripts/local_check.sh` passes all 6 checks clean through Chapter
+      9. See `quality-audits/chapter-09-audit.md`.
 
 ## Pending / Not Started
 
@@ -606,13 +662,20 @@ grade, interview-ready, original content only).
   builds; each chapter's own lesson explicitly named what the next
   chapter would own before that chapter existed, and each subsequent
   chapter confirmed rather than contradicted that forward pointer.
-  **Module 4 (Chapters 8-10) has now started** — Chapter 8 (cost
-  engineering: tokens, caching, routing) is built with no positioning
-  issues surfaced; it deliberately does not depend on Module 3's
-  evaluation-harness content directly (a genuinely different subject),
-  though it does note Chapter 7's baseline-comparison regression concept
-  as optional, non-required context for a future cost-regression check.
-  Chapters 9-13 remain.
+  **Module 4 (Chapters 8-10) is now two-thirds built** — Chapter 8 (cost
+  engineering: tokens, caching, routing) and Chapter 9 (latency
+  engineering: streaming, batching, parallelism) are both built with no
+  positioning issues surfaced. Chapter 8 deliberately does not depend on
+  Module 3's evaluation-harness content directly (a genuinely different
+  subject), though it does note Chapter 7's baseline-comparison
+  regression concept as optional, non-required context for a future
+  cost-regression check. Chapter 9 continues Module 4 directly (not a
+  module boundary) by naming cost and latency as separate, independently
+  measurable failure axes rather than re-deriving Chapter 8's argument,
+  and it names the same baseline-comparison regression concept as
+  optional context for a future latency-regression check, mirroring
+  Chapter 8's own forward-pointer rather than building it. Chapter 10
+  remains, and will complete Module 4. Chapters 10-13 remain overall.
 
 ## Design Standards
 
@@ -622,120 +685,122 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 9, "Latency Engineering: Streaming, Batching, and
-Parallelism"** — continues Module 4 (Production Engineering: Cost,
+**Build Chapter 10, "Reliability Engineering: Retries, Fallbacks, and
+Circuit Breakers"** — completes Module 4 (Production Engineering: Cost,
 Latency, Reliability), per `docs/curriculum/CURRICULUM_MAP.md`. Module
 4's stated purpose is "the non-functional engineering that separates a
 demo from a production system"; its outcomes are "control cost via
 tokens/caching/routing; control latency via streaming/batching/
 parallelism; control reliability via retries/fallbacks/circuit
-breakers," spread across Chapters 8, 9, and 10. Chapter 8 (cost) is now
-built; Chapter 9 owns the middle third: streaming (returning tokens to
-the user as they're generated instead of waiting for the full response,
-and what that does and doesn't fix), batching (grouping requests to
-improve throughput, and the latency-vs-throughput trade-off it
-introduces), and parallelism (issuing independent model calls
-concurrently instead of serially, and where a pipeline's own
-dependencies limit how much parallelism actually helps). Chapter 10
-("Reliability Engineering: Retries, Fallbacks, and Circuit Breakers")
-then completes Module 4. Module 4's own combined assessment ("applied
-cost/latency/reliability engineering exercise") spans Chapters 8-10 —
-almost certainly a Chapter 10 (or post-Chapter-10) decision, not a
-Chapter 9 one; don't attempt to scope or build it this session.
+breakers," spread across Chapters 8, 9, and 10. Chapters 8 (cost) and 9
+(latency) are now both built; Chapter 10 owns the final third:
+retries (when and how to retry a failed model call — and when retrying
+makes things worse), fallbacks (a secondary model or degraded response
+path when the primary is unavailable), and circuit breakers (stopping
+calls to a dependency that's already failing, instead of piling retries
+onto an outage). Once Chapter 10 ships, Module 4's own combined
+assessment ("applied cost/latency/reliability engineering exercise,"
+per `CURRICULUM_MAP.md`) becomes evaluable for the first time, since it
+spans all three of Module 4's chapters — the same point at which Module
+3's combined assessment was finally evaluated (and explicitly deferred;
+see `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
+decision" section) once Chapters 5-7 all existed. Chapter 10's own
+session should make this decision (build it, defer it with reasoning, or
+partially scope it) rather than automatically deferring again — check
+what shape Module 3's deferred assessment recommendation took, since
+Module 4's decision doesn't have to mirror it.
 
-Real build notes from this session, so Chapter 9 doesn't re-derive or
-re-litigate what Chapters 1-8 already settled:
+Real build notes from this session, so Chapter 10 doesn't re-derive or
+re-litigate what Chapters 1-9 already settled:
 
-- **Chapter 9 continues Module 4, so it can (and should) build on
-  Chapter 8 directly** — unlike the Chapter 7-to-8 transition, this is
-  not a module boundary. Chapter 8 taught per-request cost measurement
-  as the antidote to guessing from a monthly bill; Chapter 9's natural
-  parallel is per-request *latency* measurement as the antidote to
-  guessing from a vague "it feels slow" impression. It's fair, and
-  probably expected, for Chapter 9 to open by contrasting itself with
-  Chapter 8's axis directly: a feature can be cheap and slow, expensive
-  and fast, or any other combination — cost and latency are separate,
-  independently measurable failure axes, not two words for the same
-  problem. Don't force this framing if it doesn't fit the actual hook
-  chosen, but it's a genuine, available thread, not a stretch.
-- **Watch for a specific trap this chapter's own subject invites**:
-  streaming, batching, and parallelism can each *reduce measured cost
-  too* (e.g., batching often unlocks a genuine discount, as this
-  chapter's own live-fetched Anthropic pricing table showed for the
-  Batch API's 50% discount) — don't let Chapter 9 quietly become "cost
-  engineering, part 2." Its own depth should stay on the latency axis
-  specifically: time-to-first-token, time-to-last-token, perceived
-  responsiveness versus actual completion time, and the concurrency
-  limits a real pipeline's own data dependencies impose. A brief,
-  honest note that a technique has cost side effects too is fine and
-  consistent with this course's own precedent (Chapter 1's hook
-  mentioned cost tripling as a side effect of a latency-shaped
-  incident); rebuilding Chapter 8's whole argument under a new name is
-  not.
+- **Chapter 10 completes Module 4, so it can (and should) build on both
+  Chapter 8 and Chapter 9 directly** — this is not a module boundary.
+  Chapters 8 and 9 each taught a per-request *measurement* discipline
+  (cost per request; TTFT/TTLT per request) as the antidote to guessing.
+  Chapter 10's natural parallel is different in shape, worth naming
+  rather than forcing: reliability isn't usually about measuring a
+  single request more precisely — a single request either succeeds or
+  it doesn't — it's about what a system *does* when a call fails, times
+  out, or a dependency degrades. It's fair for Chapter 10 to open by
+  naming this as a third, distinct axis (cost, latency, reliability, all
+  independently measurable and independently failable — a system can be
+  cheap, fast, *and* down), but don't force a contrast that doesn't fit
+  the actual hook chosen.
+- **Watch for the analogous trap this chapter's own subject invites**:
+  retries interact with both cost (a retried call is a second billed
+  call) and latency (a retry adds real wall-clock time, and a retry
+  storm can make latency far worse than the original failure) — Chapters
+  8 and 9's own material is directly relevant background here, unlike
+  the module-boundary chapters. Don't let that turn Chapter 10 into "cost
+  and latency engineering, part 3" — its own depth should stay on
+  reliability specifically: what makes a failure retryable versus not
+  (a transient network blip versus a malformed request that will fail
+  identically every time), backoff strategy (why naive immediate retries
+  make an overloaded dependency worse, not better), fallback design (a
+  secondary model, a cached/degraded response, or a clear failure state —
+  each with real trade-offs), and circuit-breaker mechanics (detecting a
+  dependency is unhealthy and stopping calls to it for a cooldown period,
+  instead of every caller independently retrying into the same outage).
+  A brief, honest note about a technique's cost/latency side effects is
+  fine and consistent with Chapter 9's own precedent for cost; rebuilding
+  Chapters 8 or 9's whole argument under a new name is not.
 - **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-08-audit.md` for the full running list
+  see `quality-audits/chapter-09-audit.md` for the full running list
   across this repo and `ai-security-for-everyone`; extend rather than
-  restart it. Full list through Chapter 8 (66 orgs across this repo,
+  restart it. Full list through Chapter 9 (77 orgs across this repo,
   plus `ai-security-for-everyone`'s own list) is reproduced in
-  `quality-audits/chapter-08-audit.md`'s "Fictional-org exclusion check"
+  `quality-audits/chapter-09-audit.md`'s "Fictional-org exclusion check"
   section — read that section directly rather than this file, so the
   list doesn't have to be duplicated and kept in sync in two places.
-  **Chapter 8 orgs, now also taken**: Kettleford Analytics/InsightLoop
-  (lesson), Vesterly Mutual Insurance/ClaimLine (exercises), Juniper
-  Hollow Landscaping, Lindenmoor Realty Group, Underpass Regional
-  Freight, Yarrowfield Veterinary Clinic, Zenith Coastal Aquarium,
-  Ridgemont Public Library, Grovewell Bicycle Works, Ivywell Senior
-  Care Network (practice), Quorum Health Diagnostics Network/PanelBrief
+  **Chapter 9 orgs, now also taken**: Verdigris Health Systems/
+  TriagePath (lesson), Ondermoor Freight Exchange/LoadCast (exercises),
+  Nightjar Community Radio, Quillstone Architecture Studio, Basilwood
+  Drone Surveys, Larchmoor Craft Brewery, Vulpine Wildlife Sanctuary,
+  Innisfree Boatyard, Halloway Waterworks Cooperative, Tanglewild Dry
+  Cleaners (practice), Girandole Regional EMS Network/DispatchAssist
   (project).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
   source. Every chapter so far has caught at least one host-move,
-  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 8's own
-  session hit two guessed URLs returning HTTP 404 and one returning an
-  HTTP 403 bot-gate, all replaced rather than cited through a failed
-  fetch — don't assume a ninth session's fetches will all come back
-  clean without testing. Chapter 9 will likely benefit from a real,
-  live-measured latency number (time-to-first-token versus
-  time-to-last-token) if Ollama's endpoint is reachable this session;
-  if it's citing a specific streaming/batching framework or provider
-  feature, apply the same vendor-neutrality discipline Chapters 5-8
-  used for the OpenAI Evals deprecation caveat and the cross-provider
-  pricing table — check current status live, and cite more than one
-  provider's approach where practical rather than presenting one
-  vendor's implementation as the general pattern.
-- **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
-  `/api/chat` both (bounded timeout, e.g. `curl -m 18`; timeout is exit
-  code 28), disclose honestly. Eight sessions in a row have found
-  `/api/tags` OK and `/api/chat` hanging — don't assume a ninth will
-  match without testing. This matters *more* directly for Chapter 9 than
-  for any prior chapter: latency is the one subject in this course where
-  a live, timed model response would be the single most convincing kind
-  of evidence (an actual measured time-to-first-token from a real
-  streaming call), so it's worth a genuine retry with a longer timeout
-  before falling back. If `/api/chat` is still down, use the same honest
-  fixture/pre-recorded-timing pattern every prior chapter has
-  established for its own unreachable-live-call gap, disclosed plainly —
-  a *token count* fallback (Chapter 8's tokenizer-library approach)
-  doesn't directly transfer to a *latency* claim the way it did to a
-  cost claim, so name explicitly whatever honest substitute is used
-  (e.g., published/documented latency figures from a live-fetched
-  source, clearly labeled as not measured locally this session, rather
-  than an invented number).
-- **Before registering Chapter 9 in `assets/chapters-data.js`,
+  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 9's own
+  session hit one search-suggested URL (`hackernoon.com`) returning an
+  HTTP 403 bot-gate, replaced with a working alternative — don't assume
+  a tenth session's fetches will all come back clean without testing.
+  Reliability engineering has strong, well-documented vendor material
+  (exponential backoff with jitter, circuit-breaker state machines) —
+  apply the same vendor-neutrality discipline Chapters 5-9 used, citing
+  more than one provider's or framework's approach where practical
+  rather than presenting one vendor's implementation as the general
+  pattern.
+- **Re-check Ollama fresh, and consider a different kind of live test
+  than Chapters 1-9 used** — `curl http://localhost:11434/api/tags` and
+  `/api/chat` both (bounded timeout, disclose honestly). Chapter 9's
+  session got Ollama's `/api/chat` to respond for the first time in this
+  course's history (after eight straight sessions finding it hang past
+  an 18-second timeout), with a genuine, generous-timeout retry — don't
+  assume a tenth session will replicate that any more than earlier
+  sessions should have assumed the hang would continue forever. If it's
+  reachable, Chapter 10's subject suggests a different kind of live test
+  might be more directly relevant than a plain timed call: deliberately
+  inducing a failure (an invalid model name, a malformed request, a
+  very short timeout) and observing the *real* error behavior/response
+  shape a retry-and-fallback strategy would actually need to handle —
+  worth attempting for real rather than assumed, the same "test before
+  writing" discipline every chapter has used for its own code examples.
+- **Before registering Chapter 10 in `assets/chapters-data.js`,
   `docs/curriculum/index.html`, and `index.html`, double check Chapter
-  8's entry is still correctly marked "Live" with a working `path`/
+  9's entry is still correctly marked "Live" with a working `path`/
   `href`, and double check `index.html`'s hero-stats block and "All
-  Chapters" intro paragraph are current** — two real gaps (Chapter 5's
-  missing `path`; `index.html`'s stale "4 of 13" hero stats and intro
-  copy) were each found and fixed one session late, during Chapters 6
-  and 7's builds respectively; Chapter 8's own session re-verified
-  Chapters 5-7's registration and found no staleness needing a fix, but
-  don't treat that clean result as proof a ninth session's gap can't
-  exist — re-verify Chapter 8's own registration specifically, and check
-  for any stale "N of 13 chapters" / "N of 6 modules" references
-  elsewhere in the repo (README.md, other docs) before assuming only
-  `index.html` needed the fix — the same "don't assume, verify"
-  discipline this file asks for citations, Ollama, and prior sessions'
-  registration fixes.
-- Do not build Chapters 10-13 in the same pass — one chapter at a time,
+  Chapters" intro paragraph are current** — this exact check has already
+  found and fixed a real gap in three separate prior sessions (Chapter
+  5's missing `path`, found during Chapter 6's session; `index.html`'s
+  stale hero stats, found during Chapter 7's session) and found no
+  staleness in two others (Chapters 8 and 9's own sessions each
+  re-verified the prior chapter's registration and found it already
+  correct) — don't treat two clean results in a row as proof a tenth
+  session's gap can't exist; re-verify Chapter 9's own registration
+  specifically, and check for any stale "N of 13 chapters" / "N of 6
+  modules" references elsewhere in the repo (README.md, other docs)
+  before assuming only `index.html` needed the fix.
+- Do not build Chapters 11-13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline.

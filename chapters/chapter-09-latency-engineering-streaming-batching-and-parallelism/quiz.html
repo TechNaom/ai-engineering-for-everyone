@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latency Engineering: Streaming, Batching, and Parallelism Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for Latency Engineering: Streaming, Batching, and Parallelism.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-09" data-chapter-id="chapter-09">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 9 Quiz</span>
+  <h1>Latency Engineering: Streaming, Batching, and Parallelism</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> Cost and latency are separate, ______-measurable failure axes -- a feature can be cheap and slow, expensive and fast, or any other combination.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="independently,independent" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> Time-to-first-token measures how long a user waits before anything appears; time-to-______-token measures how long the entire response takes to finish generating.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="last" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> Streaming fixes perceived ______ by moving the first visible content earlier -- it does not reduce total generation time or a genuinely slow backend's real speed.</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="responsiveness" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> Batching improves aggregate ______ at the cost of an individual request's wait -- true for both explicit batch APIs and invisible serving-layer batching.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="throughput" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> Parallelism only helps where work is genuinely ______ -- different requests, or sub-tasks within one request that don't need each other's output.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="independent" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> A pipeline step that needs a prior step's output creates a real data ______ that no amount of added concurrency can shorten.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="dependency,dependencies" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> Real concurrency gains are capped by real backend ______, not by how many workers a client launches.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="capacity" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> TriagePath's more-workers fix didn't reduce per-patient wait because its three pipeline steps were genuinely ______ -- each one needing the previous step's real output, not independent tasks that could run at once.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="sequential" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

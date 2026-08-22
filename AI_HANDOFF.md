@@ -30,11 +30,11 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-8 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
-and the first chapter of Module 4 (Chapter 8) are all fully shipped**,
+Chapters 1-9 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
+and two-thirds of Module 4 (Chapters 8-9) are all fully shipped**,
 including Module 2's combined written exam. This repo builds one chapter
 at a time, validated before scaling, per the TechNaom master workflow.
-Chapter 9 and beyond are intentionally NOT built yet.
+Chapter 10 and beyond are intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -181,6 +181,37 @@ Chapter 9 and beyond are intentionally NOT built yet.
   prompt strings) instead of a fabricated cost simulation, since
   Ollama's `/api/chat` was still unreachable this session (same result
   as every prior chapter). See `quality-audits/chapter-08-audit.md`.
+- **Chapter 9 ("Latency Engineering: Streaming, Batching, and
+  Parallelism") is built and live** — continues Module 4, built fresh
+  this session. Not a module boundary: builds directly on Chapter 8 by
+  opening with cost and latency named as separate, independently
+  measurable failure axes (a feature can be cheap and slow, expensive and
+  fast, or any combination), rather than re-deriving Chapter 8's cost
+  argument. Hook: Verdigris Health Systems' "TriagePath" — a telehealth
+  intake tool where nurses' "it hangs" complaints during a surge were
+  misdiagnosed as a concurrency problem (engineering added more server
+  workers) when the real causes were a genuinely sequential three-step
+  pipeline (extract symptoms, then classify urgency, then draft a
+  summary — each step needing the previous step's real output, so no
+  amount of added concurrency shortens one patient's own wait) plus a
+  missing streaming layer (nothing shown until the entire pipeline and
+  full summary finished). A genuinely new production-failure shape
+  distinct from every Chapters 1-8 hook — a latency story, not a cost or
+  correctness story. Teaches time-to-first-token versus time-to-last-
+  token as two genuinely different, separately measurable numbers; what
+  streaming fixes (perceived responsiveness) and doesn't (total
+  generation time); the real throughput-versus-individual-wait trade-off
+  in batching, distinguishing explicit asynchronous batch APIs from
+  invisible serving-layer batching; and where a pipeline's own real data
+  dependencies cap how much parallelism can help, regardless of available
+  compute. **Got a real, live-measured time-to-first-token from Ollama
+  this session — the first chapter in this course to do so**: a genuine
+  cold-start result (57.195s to first token, confirmed by
+  `load_duration` to be almost entirely model-load time) disclosed
+  honestly alongside warm results (TTFT 0.516s-1.166s staying roughly
+  flat across very different response lengths, while TTLT scaled
+  directly with output length up to 20.306s). See
+  `quality-audits/chapter-09-audit.md`.
 
 ## Naming conventions
 
@@ -197,10 +228,12 @@ Chapter 9 and beyond are intentionally NOT built yet.
 - Don't assume a specific model's behavior without testing it against
   the real, installed model first — same test-before-write discipline
   as every sibling course. Ollama's `/api/chat` endpoint hung past an
-  18-second timeout every attempt this session (consistent with every
-  sibling course's independently reported experience in this sandbox);
-  `/api/tags` worked fine. Re-check and disclose honestly, don't assume
-  it's fixed or still broken without testing.
+  18-second timeout for eight straight sessions (Chapters 1-8), then
+  succeeded for the first time during Chapter 9's session with a
+  genuine, generous-timeout retry — a real cold-start (57.195s to first
+  token) followed by fast warm calls (under 1.2s TTFT). `/api/tags` has
+  worked every session. Re-check and disclose honestly every session,
+  don't assume either the hang or the fix will persist without testing.
 - Every code example — every eval harness, cost tracker, retry wrapper,
   logging shim — must be run for real before being written into a
   lesson. A claimed number that wasn't actually measured is the exact
@@ -227,7 +260,7 @@ Chapter 9 and beyond are intentionally NOT built yet.
 - **Check every fictional org against the running exclusion list before
   naming a new one** — see the most recently built chapter's own
   `quality-audits/chapter-NN-audit.md` (currently
-  `quality-audits/chapter-08-audit.md`) for the full, current list
+  `quality-audits/chapter-09-audit.md`) for the full, current list
   across this repo and `ai-security-for-everyone`, and extend it (don't
   restart it) for every new chapter. Each new chapter's audit
   reproduces the full list plus its own new orgs, so the next session
@@ -247,18 +280,18 @@ Chapter 9 and beyond are intentionally NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-8 are
-complete — Module 1, Module 2, Module 3 (Chapters 5-7), and the first
-chapter of Module 4 (Chapter 8) are all fully shipped.** Chapter 9,
-"Latency Engineering: Streaming, Batching, and Parallelism," continuing
-Module 4 (Production Engineering: Cost, Latency, Reliability), is the
-next chapter to build. See `PROJECT_STATE.md`'s "Next Recommended Task"
-section for detailed, session-specific build notes (this is a
-within-module transition, not a module boundary, so Chapter 9 can build
-on Chapter 8's cost-vs-latency framing directly; the current
-fictional-org exclusion list; a warning against Chapter 9 quietly
-re-deriving Chapter 8's cost argument under a new name; and the Ollama/
-citation re-verification discipline to repeat).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-9 are
+complete — Module 1, Module 2, Module 3 (Chapters 5-7), and two-thirds
+of Module 4 (Chapters 8-9) are all fully shipped.** Chapter 10,
+"Reliability Engineering: Retries, Fallbacks, and Circuit Breakers,"
+completing Module 4 (Production Engineering: Cost, Latency,
+Reliability), is the next chapter to build. See `PROJECT_STATE.md`'s
+"Next Recommended Task" section for detailed, session-specific build
+notes (this is a within-module transition, not a module boundary, so
+Chapter 10 can build on both Chapter 8's and Chapter 9's framing
+directly; the current fictional-org exclusion list; a warning against
+Chapter 10 quietly re-deriving Chapters 8 or 9's arguments under a new
+name; and the Ollama/citation re-verification discipline to repeat).
 
 Module 3's combined assessment ("build-and-run an evaluation harness
 against a provided pipeline") was evaluated during Chapter 7's session
@@ -266,17 +299,20 @@ and **explicitly deferred, not built** — see
 `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
 section for the full reasoning and a concrete recommended artifact
 shape for whichever future session picks it up. It does not block
-Chapter 9 or the rest of Module 4's work.
+Chapter 10 or the rest of Module 4's work.
 
 ## Next task after that
 
-Once Chapter 9 ships, Chapter 10 ("Reliability Engineering: Retries,
-Fallbacks, and Circuit Breakers") completes Module 4, followed by
-Module 4's own combined assessment ("applied cost/latency/reliability
-engineering exercise," per `CURRICULUM_MAP.md`) — likely a Chapter 10
-or post-Chapter-10 decision, the same way Module 3's assessment was
-evaluated only once all three of its chapters existed. One chapter at a
-time, validated before scaling.
+Once Chapter 10 ships, Module 4 is complete, and its own combined
+assessment ("applied cost/latency/reliability engineering exercise," per
+`CURRICULUM_MAP.md`) becomes evaluable for the first time, since it
+spans all three of Chapters 8, 9, and 10 — the same point Module 3's
+assessment was evaluated at once Chapters 5-7 all existed. Chapter 10's
+own session should make this decision explicitly (build it, defer it
+with reasoning, or partially scope it), the same way Chapter 7's session
+did for Module 3, rather than silently skipping the decision. After
+that, Module 5 (Chapters 11-12: deployment patterns, observability)
+begins. One chapter at a time, validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

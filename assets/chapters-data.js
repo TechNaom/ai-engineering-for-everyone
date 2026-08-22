@@ -101,7 +101,8 @@ window.AIEFE_MODULES = [
         id: "chapter-09",
         num: 9,
         title: "Latency Engineering: Streaming, Batching, and Parallelism",
-        description: "Making an LLM feature feel fast, and knowing what actually moves the needle."
+        description: "Making an LLM feature feel fast, and knowing what actually moves the needle.",
+        path: "chapters/chapter-09-latency-engineering-streaming-batching-and-parallelism/lesson.html"
       },
       {
         id: "chapter-10",

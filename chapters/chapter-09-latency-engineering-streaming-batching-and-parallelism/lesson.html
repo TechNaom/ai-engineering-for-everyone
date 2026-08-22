@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latency Engineering: Streaming, Batching, and Parallelism — AI Engineering for Everyone</title>
+<meta name="description" content="Time-to-first-token vs time-to-last-token, the real latency-vs-throughput trade-off in batching, and where a pipeline's own data dependencies cap how much parallelism can help. Continues Module 4, with a live-measured Ollama streaming benchmark.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-09">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 9</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~36 min</span>
+  </div>
+
+  <h1>Latency Engineering: Streaming, Batching, and Parallelism</h1>
+  <p class="lede">
+    Chapter 8 taught you to measure spend per request instead of guessing
+    from a monthly bill. This chapter measures a completely separate axis
+    the same way: how long a request actually takes, and what three real
+    levers — streaming, batching, and parallelism — do and don't do about
+    it. A feature can be cheap and slow, expensive and fast, or any other
+    combination; cost and latency are independent failure modes, not two
+    names for the same problem.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The tool that got more workers and stayed slow</a>
+    <a href="#axis">2. A Separate Axis From Chapter 8</a>
+    <a href="#measuring">3. Measuring Latency: Two Numbers, Not One</a>
+    <a href="#streaming">4. Streaming: What It Fixes, What It Doesn't</a>
+    <a href="#batching">5. Batching: Throughput at the Cost of an Individual Wait</a>
+    <a href="#parallelism">6. Parallelism: Bounded by Real Data Dependencies</a>
+    <a href="#hook-resolved">7. TriagePath, Root-Caused</a>
+    <a href="#method">8. A Repeatable Latency-Engineering Method</a>
+    <a href="#thought-process">9. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">10. Points to Remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Verdigris Health Systems is a fictional telehealth vendor. Its
+      intake tool, "TriagePath," lets a patient describe their symptoms
+      in a chat box; a nurse then reviews the model's triage summary
+      before deciding whether the patient needs a same-day appointment,
+      a routine one, or urgent care. During a seasonal surge, intake
+      volume roughly triples, and nurses start complaining that
+      TriagePath "hangs" — 8 to 12 seconds of a blank screen per patient
+      before anything appears.
+    </p>
+    <p>
+      Engineering's first fix was to add more server workers, on the
+      reasonable theory that more concurrency means less waiting. Per-
+      patient wait time barely moved.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">what_triagepath_actually_does_per_patient</span>
+      </div>
+      <pre><code>1. extract_symptoms(patient_text)       -- one model call
+2. classify_urgency(extracted_symptoms) -- needs step 1's output
+3. draft_summary(urgency, symptoms)     -- needs steps 1 AND 2's output
+
+The nurse's screen shows nothing until step 3 finishes generating its
+entire summary -- the UI waits for the complete response, then renders
+it all at once. No step's output is shown as it's produced.</code></pre>
+    </div>
+    <p>
+      More worker threads let TriagePath handle more <em>different</em>
+      patients' requests at the same time — real, useful concurrency.
+      But it does nothing for the time <em>one</em> patient's own request
+      takes, because that request's three steps are not independent of
+      each other: step 2 cannot start until step 1 finishes, and step 3
+      needs both. Adding workers to a queue of independent jobs helps.
+      Adding workers to a single request's own internal sequence of
+      dependent steps does not — no number of available workers shortens
+      a chain that has to run in order. And separately, even the
+      existing wait was worse than it needed to be: the model finished
+      generating the first sentence of the summary well before it
+      finished the whole thing, and nobody could see that, because
+      nothing streamed.
+    </p>
+  </div>
+
+  <section id="axis" class="subtopic">
+    <h2>A Separate Axis From Chapter 8</h2>
+    <p>
+      Chapter 8 opened Module 4 with a feature that worked perfectly and
+      still bankrupted itself — cost, not correctness, as the failure.
+      This chapter opens with a feature that answers correctly, at a
+      perfectly reasonable cost, and still feels broken to the person
+      using it — latency, not cost, as the failure. The two axes are
+      genuinely independent: a request can be cheap and slow (a small,
+      inexpensive model that still takes nine seconds because the pipeline
+      makes it wait on three sequential steps, TriagePath's exact shape),
+      expensive and fast (a frontier model streamed token-by-token that
+      feels instant despite costing more per call), or any other
+      combination. Nothing in this chapter is really "cost engineering
+      again" — streaming, batching, and parallelism each have real cost
+      side effects too (this chapter names them honestly where they come
+      up), but the depth here stays on time: time-to-first-token,
+      time-to-last-token, and how much of a pipeline's own step order a
+      technique can and can't compress.
+    </p>
+  </section>
+
+  <section id="measuring" class="subtopic">
+    <h2>Measuring Latency: Two Numbers, Not One</h2>
+    <p>
+      "It feels slow" is TriagePath's own starting point — a vague
+      impression, not a measurement, the same blind spot Chapter 8 named
+      for a monthly bill. Latency engineering starts by naming two
+      distinct numbers instead of one:
+    </p>
+    <div class="what-is">
+      <span class="label">Time-to-first-token (TTFT) vs. time-to-last-token (TTLT)</span>
+      <strong>Time-to-first-token</strong> is how long a user waits before
+      anything appears at all. <strong>Time-to-last-token</strong> is how
+      long the entire response takes to finish generating, start to
+      finish. These are not the same number, and confusing them is the
+      single most common latency-engineering mistake: a fix that improves
+      TTFT (streaming) can leave TTLT completely unchanged, and a fix
+      that improves TTLT (a faster model, more parallelism where it
+      genuinely applies) doesn't automatically improve TTFT if the first
+      token still has to wait behind something else.
+    </div>
+    <p>
+      A real, live-measured example, run this session against a local
+      Ollama model (<code>llama3.2:latest</code>, streaming request to
+      <code>/api/chat</code> with <code>"stream": true</code>, timing each
+      chunk as it arrived): asking for a short, three-word answer
+      produced a first token in <strong>0.516 seconds</strong> and
+      finished the whole (very short) response in <strong>0.718
+      seconds</strong> — TTFT and TTLT are close together when the answer
+      is short. Asking for a longer answer (five one-sentence facts, 175
+      output tokens) produced a first token in <strong>1.166
+      seconds</strong> — barely different from the short answer's TTFT —
+      but did not finish generating until <strong>20.306 seconds</strong>
+      had passed. TTFT stayed roughly flat; TTLT scaled directly with how
+      much the model had to generate. This is the exact distinction the
+      rest of this chapter depends on, measured directly rather than
+      asserted.
+    </p>
+    <div class="thinking-box">
+      <p><strong>A third, non-technical number that matters just as much:
+      perceived responsiveness.</strong> Classic interaction-design
+      research puts real numbers on this: a response within about
+      <strong>0.1 seconds</strong> feels instantaneous, up to about
+      <strong>1 second</strong> keeps a user's thought flow uninterrupted
+      even though they notice the delay, and past about <strong>10
+      seconds</strong> a user's attention leaves the task entirely unless
+      the system gives them a visible sign it's still working<sup><a href="#src-6">[6]</a></sup>.
+      TriagePath's 8-to-12-second blank screen sat right at that third
+      threshold — long enough that nurses assumed it had frozen, not that
+      it was still working. Streaming doesn't need to make TTLT faster to
+      fix this; it just needs to give the nurse something to look at
+      inside that first-second window.</p>
+    </div>
+  </section>
+
+  <section id="streaming" class="subtopic">
+    <h2>Streaming: What It Fixes, What It Doesn't</h2>
+    <p>
+      Streaming returns tokens to the caller as the model generates them,
+      instead of waiting for the entire response and sending it as one
+      block. Both major providers implement this the same basic way: set
+      a streaming flag and receive incremental chunks over a persistent
+      connection. Anthropic's documentation describes setting
+      <code>"stream": true</code> to "incrementally stream the response
+      using server-sent events"<sup><a href="#src-1">[1]</a></sup>.
+      OpenAI's documentation states the purpose directly: "streaming
+      responses lets you start printing or processing the beginning of
+      the model's output while it continues generating the full
+      response"<sup><a href="#src-2">[2]</a></sup>.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">stream_ttft.py (run this session against a live local model)</span>
+      </div>
+      <pre><code>import time, json, urllib.request
+
+def stream_and_time(prompt, model="llama3.2:latest"):
+    """Times the real gap between sending a streaming request and the
+    first content chunk arriving (TTFT), and the gap to the final
+    chunk (TTLT). No estimation -- reads the actual HTTP response
+    stream line by line as it arrives."""
+    payload = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": True}
+    req = urllib.request.Request(
+        "http://localhost:11434/api/chat",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    start = time.monotonic()
+    ttft = None
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        for line in resp:
+            if not line.strip():
+                continue
+            chunk = json.loads(line.decode())
+            content = chunk.get("message", {}).get("content")
+            if content and ttft is None:
+                ttft = time.monotonic() - start
+            if chunk.get("done"):
+                return ttft, time.monotonic() - start
+    return ttft, None</code></pre>
+    </div>
+    <p>
+      What streaming fixes: the user sees the first word almost
+      immediately instead of staring at nothing, which is exactly the
+      perceived-responsiveness gap TriagePath's nurses hit. What
+      streaming does <strong>not</strong> fix: the measured numbers above
+      show it plainly — the 175-token response still took 20.306 seconds
+      to fully arrive, streamed or not. Streaming changes when the user
+      starts seeing output; it does not change how much total work the
+      model has to do, how many tokens it has to generate, or how fast
+      the underlying hardware can generate them. A genuinely slow
+      backend is still genuinely slow with streaming turned on — the
+      difference is the user watches it happen instead of waiting for it
+      to finish invisibly.
+    </p>
+    <div class="what-is">
+      <span class="label">A worked cost side-note, not a rebuilt Chapter 8 argument</span>
+      Streaming has essentially no independent cost effect — the same
+      tokens get generated and billed either way, streamed or not. This
+      is worth saying plainly precisely because batching and parallelism
+      (below) genuinely do interact with cost, and it would be easy to
+      assume all three latency levers behave the same way. They don't.
+    </div>
+  </section>
+
+  <section id="batching" class="subtopic">
+    <h2>Batching: Throughput at the Cost of an Individual Wait</h2>
+    <p>
+      Batching groups multiple requests together so a backend can process
+      them more efficiently in aggregate — more total work done per unit
+      of compute, higher throughput. The real trade-off, stated honestly
+      rather than as a free win: an individual request grouped into a
+      batch can wait longer than it would have alone, even while the
+      system's aggregate throughput improves. A serving-layer explanation
+      of the mechanism puts it directly: below a certain batch size,
+      "you can get near-free throughput gains... adding requests incurs
+      almost no latency cost," but past that point "the system flips to
+      compute-bound and latency hockey-sticks"<sup><a href="#src-4">[4]</a></sup>
+      — throughput and per-request latency move in opposite directions
+      once a batch grows large enough.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Two genuinely different things both get called "batching," and
+      confusing them is a real mistake.</strong> <strong>Asynchronous batch
+      APIs</strong> are an explicit, opt-in trade: submit a large job,
+      wait minutes to hours, pay less. Anthropic's Message Batches API
+      documentation states most batches finish "in less than 1 hour while
+      reducing costs by 50% and increasing throughput"<sup><a href="#src-3">[3]</a></sup>,
+      explicitly for cases where "immediate responses are not
+      required"<sup><a href="#src-3">[3]</a></sup>. OpenAI's Batch API
+      documentation states a completion window of "24 hours (and often
+      more quickly)" at a "50% cost discount compared to synchronous
+      APIs"<sup><a href="#src-5">[5]</a></sup>, explicitly unsuitable for
+      "applications needing instant responses"<sup><a href="#src-5">[5]</a></sup>.
+      Nobody would use either for TriagePath's live intake chat — a
+      patient can't wait an hour for a triage summary. <strong>Serving-layer
+      batching</strong> is the invisible kind: an inference server groups
+      concurrent real-time requests together under the hood to use GPU
+      compute more efficiently, without either caller knowing. This is
+      where the real latency-vs-throughput tension lives for a live,
+      interactive feature, and it's the trade-off the source above is
+      describing — a request arriving mid-batch waits for the batch's
+      current cycle, even though nobody asked for that wait explicitly.</p>
+    </div>
+    <p>
+      The same source distinguishes the two priorities directly: for a
+      batch-oriented workload, "queuing is an asset, not a failure,"
+      because "the moment one request finishes, another is ready to take
+      its place," and the metric that matters is "total time to complete
+      the entire job"<sup><a href="#src-4">[4]</a></sup>. For an
+      interactive application like TriagePath, the metrics that matter
+      are the opposite: time-to-first-token and the delay between
+      tokens<sup><a href="#src-4">[4]</a></sup> — the two numbers Section
+      3 measured directly. Batching is the right lever when the workload
+      is genuinely a large offline job (nightly summarization of every
+      chart from the day, say); it is close to the wrong lever entirely
+      for a single patient waiting on a live answer.
+    </p>
+  </section>
+
+  <section id="parallelism" class="subtopic">
+    <h2>Parallelism: Bounded by Real Data Dependencies</h2>
+    <p>
+      Parallelism issues independent model calls concurrently instead of
+      one after another. Where a pipeline's steps genuinely don't depend
+      on each other, this is close to a free win. Where they do, no
+      amount of added concurrency helps — a real, direct constraint, not
+      a tuning problem. One clear framing: "parallel execution is safe
+      when operations are truly independent — no shared state mutations,
+      no ordering requirements, no data dependencies where one call's
+      output feeds another's input"<sup><a href="#src-7">[7]</a></sup>.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">parallel_vs_serial.py (run this session against a live local model)</span>
+      </div>
+      <pre><code>import time, json, urllib.request, concurrent.futures
+
+def call(prompt, model="llama3.2:latest"):
+    payload = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False}
+    req = urllib.request.Request(
+        "http://localhost:11434/api/chat",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    t0 = time.monotonic()
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        json.loads(resp.read().decode())
+    return time.monotonic() - t0
+
+INDEPENDENT_PROMPTS = ["Name one fruit.", "Name one vegetable.", "Name one animal."]
+
+t0 = time.monotonic()
+serial = [call(p) for p in INDEPENDENT_PROMPTS]
+serial_total = time.monotonic() - t0
+
+t0 = time.monotonic()
+with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    parallel = list(pool.map(call, INDEPENDENT_PROMPTS))
+parallel_total = time.monotonic() - t0</code></pre>
+    </div>
+    <p>
+      Measured this session, three genuinely independent one-line
+      questions ("name one fruit," "name one vegetable," "name one
+      animal" — none needs the others' answers): run one after another,
+      total wall-clock time was <strong>2.863 seconds</strong> (individual
+      calls: 1.050s, 0.893s, 0.920s). Run concurrently against the same
+      single local model instance, total wall-clock time dropped to
+      <strong>2.593 seconds</strong> — real, measured, but a modest gain,
+      not a 3x speedup. Looking at the individual calls explains why:
+      under concurrency, each one actually took <em>longer</em>
+      individually (1.963s, 1.441s, and 2.589s) than it did running
+      alone, because all three requests were now sharing one backend's
+      real, finite compute capacity. Parallelism reduced total time here
+      because the requests genuinely were independent — but the size of
+      the win is capped by how much spare capacity the backend actually
+      has, not just by how many workers the client is willing to launch.
+      A backend with real headroom (more GPUs, a properly provisioned
+      inference server) would show a bigger gap between serial and
+      parallel; a saturated one, close to none.
+    </p>
+    <div class="thinking-box">
+      <p><strong>TriagePath's own three-step pipeline is the case where
+      parallelism cannot help at all, no matter how much backend capacity
+      exists.</strong> Extracting symptoms, classifying urgency from
+      those symptoms, and drafting a summary from both are not three
+      independent tasks — step 2 needs step 1's actual output, and step 3
+      needs both. There is no way to dispatch all three at once and get a
+      correct answer back faster, because step 2 literally cannot start
+      before step 1 finishes; running it early would mean running it
+      against nothing. This is the direct, unavoidable version of the
+      dependency constraint above: "a real, concrete production failure
+      mode it prevents" is exactly what more worker threads didn't do for
+      TriagePath's own per-patient wait, and no reasonable amount of
+      infrastructure spend changes that fact for this specific pipeline
+      shape. What parallelism <em>does</em> help with here is different
+      and real: many different patients' requests, each running their own
+      independent three-step chain, absolutely can run concurrently with
+      each other — that's aggregate throughput, the same distinction
+      batching drew above, and it's exactly what more workers actually
+      bought TriagePath, even though it wasn't the fix anyone thought
+      they were buying.</p>
+    </div>
+  </section>
+
+  <section id="hook-resolved" class="subtopic">
+    <h2>TriagePath, Root-Caused</h2>
+    <p>
+      TriagePath's slowness had two separate, real causes, and the
+      original "add more workers" fix only ever addressed one of them —
+      and not the one nurses actually experienced. More workers
+      genuinely helped the system handle more <em>simultaneous</em>
+      patients (real throughput, real parallelism benefit), but did
+      nothing for any single patient's own wait, because that wait was
+      driven by two things workers can't touch: a genuinely sequential
+      three-step pipeline (extract, then classify, then draft — each
+      needing the last one's output) and a UI that displayed nothing
+      until all three steps, and the final full summary, were completely
+      finished. The actual fix had two distinct parts. First, streaming
+      the final drafting step's output token-by-token to the nurse's
+      screen — this doesn't shrink the true 8-to-12-second total pipeline
+      time (TTLT is unchanged; the model still has the same three steps
+      to run), but it moves the first visible content from the far end of
+      that window to well under a second, crossing back over the
+      perceived-responsiveness threshold that made the tool feel frozen.
+      Second, recognizing that the extract-classify-draft chain genuinely
+      cannot be parallelized within one patient's request — the honest
+      conclusion this chapter's method demands rather than a forced
+      "add more concurrency" fix — and instead trimming what each of the
+      three steps actually has to do, which is the only lever left that
+      touches true end-to-end time for a dependency chain that can't be
+      reordered.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Latency-Engineering Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Measure time-to-first-token and time-to-last-token
+      separately, from real requests, before choosing a fix.</strong>
+      "It feels slow" doesn't tell you which of the two is actually the
+      problem, and the two have different fixes.</p>
+      <p><strong>2. If the complaint is about perceived responsiveness and
+      TTFT is the real gap, stream the response.</strong> This costs
+      little to add and directly addresses the specific window
+      interaction-design research shows matters most (the first
+      second).</p>
+      <p><strong>3. If the complaint is about total completion time, streaming
+      alone will not fix it</strong> — TTLT only comes down by generating
+      less, generating faster, or restructuring the work itself.</p>
+      <p><strong>4. Map the pipeline's real data dependencies before reaching
+      for parallelism.</strong> A step that needs a prior step's output
+      cannot be parallelized away; only genuinely independent steps or
+      genuinely independent requests benefit.</p>
+      <p><strong>5. Use parallelism for independent work across requests or
+      independent sub-tasks within one request</strong> — and expect the
+      gain to be capped by real backend capacity, not by how many workers
+      the client launches.</p>
+      <p><strong>6. Use asynchronous batch APIs only for genuinely offline,
+      deadline-tolerant work</strong>, and be honest that serving-layer
+      batching trades an individual request's wait for aggregate
+      throughput — the right call for a bulk job, the wrong one for a
+      single user waiting on an answer.</p>
+      <p><strong>7. Re-measure both TTFT and TTLT after each change</strong>,
+      not just once — the same "measure, don't guess" discipline Chapter
+      8 applied to cost applies here to time.</p>
+      <p><strong>8. Note any real cost side effect of a latency fix honestly,
+      without turning the analysis into a cost argument</strong> —
+      parallelism and batching both interact with spend; naming that
+      plainly is different from re-deriving Chapter 8's whole case here.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> TriagePath's per-patient wait stayed
+      roughly the same after engineering added more server workers,
+      despite that being a reasonable-sounding fix for "it's slow."</p>
+      <p><strong>Assumption being made:</strong> that "add concurrency"
+      is a general-purpose latency fix. It isn't — concurrency helps a
+      queue of independent jobs and does nothing for one job's own
+      internal sequence of dependent steps, and TriagePath's actual
+      complaint was almost entirely the second kind.</p>
+      <p><strong>What actually distinguishes a latency-engineered
+      system:</strong> not "make everything parallel" or "stream
+      everything" as blanket rules, but correctly diagnosing which of
+      TTFT or TTLT is the real complaint, mapping which steps in a real
+      pipeline are genuinely independent versus genuinely sequential, and
+      applying streaming, parallelism, or batching only where each one's
+      actual mechanism fits the actual bottleneck.</p>
+      <p><strong>Why the TTFT/TTLT distinction matters more than any
+      single technique:</strong> every mistake in this chapter's hook
+      traces back to treating "slow" as one problem instead of two. A fix
+      aimed at the wrong one (more workers, aimed at a dependency chain
+      instead of a queue) can ship, look reasonable, and change nothing
+      the user actually feels.</p>
+      <p><strong>Working definition to carry forward:</strong> latency
+      engineering is measuring time-to-first-token and time-to-last-token
+      separately from real requests, then applying streaming, batching,
+      or parallelism only where each technique's real mechanism matches
+      the real bottleneck — never as a default response to a vague "it
+      feels slow."</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>Cost and latency are separate, independently measurable
+        failure axes — a feature can be cheap and slow, expensive and
+        fast, or any combination, and fixing one says nothing about the
+        other.</li>
+        <li>Time-to-first-token and time-to-last-token are two different
+        numbers with two different fixes. Measured live this session:
+        TTFT stayed roughly flat (0.516s to 1.166s) across very different
+        response lengths, while TTLT scaled directly with output length
+        (0.718s for a 3-word answer, 20.306s for a 175-token answer).</li>
+        <li>Streaming fixes perceived responsiveness by moving the first
+        visible content earlier — it does not reduce total generation
+        time, total compute, or a genuinely slow backend's real
+        speed.</li>
+        <li>Batching improves aggregate throughput at the cost of an
+        individual request's wait — true for both explicit, deadline-
+        tolerant batch APIs and invisible serving-layer batching under a
+        live endpoint. The right lever for a bulk offline job; close to
+        the wrong one for a single live user waiting on an answer.</li>
+        <li>Parallelism helps only where work is genuinely independent —
+        different requests, or sub-tasks within one request that don't
+        need each other's output. A pipeline where step 2 needs step 1's
+        result cannot be sped up by adding workers, measured directly in
+        this chapter's hook and its live parallel-vs-serial benchmark.</li>
+        <li>Real concurrency gains are capped by real backend capacity,
+        not by how many workers a client launches — measured this
+        session: three independent calls dropped from 2.863s serial to
+        2.593s parallel, a real but modest gain, because each individual
+        call took longer under shared load.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live Latency Measurement</h2>
+    <p>
+      Checked fresh this session: <code>curl -m 10
+      http://localhost:11434/api/tags</code> responded normally,
+      confirming the installed model (<code>llama3.2:latest</code>).
+      Unlike every prior chapter in this repo, this session's genuine,
+      generous-timeout attempt at a real streaming <code>POST
+      /api/chat</code> call (<code>"stream": true</code>) succeeded —
+      the first successful live model response any chapter in this
+      course has gotten from this endpoint. Because latency was the
+      subject, both a cold-start and a warm measurement are disclosed
+      honestly rather than only the flattering one:
+    </p>
+    <p>
+      The very first call, immediately after Ollama's model was not yet
+      loaded into memory, took <strong>57.195 seconds</strong> to produce
+      its first token — almost entirely model-load time, not generation
+      time, confirmed by the response's own <code>load_duration</code>
+      field. Every subsequent call in this session, with the model warm,
+      produced a first token in under 1.2 seconds regardless of how long
+      the eventual response was (0.516s, 0.693s, and 1.166s across three
+      different prompts) — the numbers cited throughout Sections 3, 4,
+      and 6 above are all from these warm calls, and are labeled as such.
+      This cold-start gap is itself a real, honest latency-engineering
+      fact worth naming rather than hiding: the very first request to a
+      newly-loaded local model pays a one-time cost that has nothing to
+      do with streaming, batching, or parallelism, and a production
+      deployment that cold-starts a model per request (rather than
+      keeping it warm) would see this cost on every single call, not
+      just the first.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, on <strong>2026-08-22</strong>, not recalled from training data or reused from a prior chapter's citation set without re-verifying.</p>
+    <ol>
+      <li id="src-1">Anthropic, <em>Streaming Messages</em> (platform.claude.com) —
+      <a href="https://platform.claude.com/docs/en/build-with-claude/streaming" target="_blank" rel="noopener">platform.claude.com/docs/en/build-with-claude/streaming</a>.
+      States that setting <code>"stream": true</code> "incrementally stream[s] the response using server-sent events" — the direct source for Section 4's streaming mechanism, Anthropic's implementation.</li>
+      <li id="src-2">OpenAI, <em>Streaming responses</em> —
+      <a href="https://developers.openai.com/api/docs/guides/streaming-responses" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/streaming-responses</a>.
+      States "streaming responses lets you start printing or processing the beginning of the model's output while it continues generating the full response" — the direct source for Section 4's streaming purpose, OpenAI's implementation, cited alongside Anthropic's for vendor-neutrality.</li>
+      <li id="src-3">Anthropic, <em>Batch processing</em> (Message Batches API) —
+      <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing" target="_blank" rel="noopener">platform.claude.com/docs/en/build-with-claude/batch-processing</a>.
+      States most batches finish "in less than 1 hour while reducing costs by 50% and increasing throughput," explicitly for cases where "immediate responses are not required" — the direct source for Section 5's asynchronous-batch-API description, Anthropic's implementation.</li>
+      <li id="src-4">DigitalOcean, <em>"The LLM Inference Trilemma: Throughput, Latency, Cost"</em> —
+      <a href="https://www.digitalocean.com/blog/llm-inference-tradeoffs" target="_blank" rel="noopener">digitalocean.com/blog/llm-inference-tradeoffs</a>.
+      States the batch-size/latency relationship ("near-free throughput gains... adding requests incurs almost no latency cost" below a saturation point, "latency hockey-sticks" past it), and the distinct-priorities framing ("queuing is an asset, not a failure" for batch jobs measuring "total time to complete the entire job," versus TTFT/inter-token-latency for interactive applications) — the direct source for Section 5's serving-layer batching trade-off, the central argument of that section.</li>
+      <li id="src-5">OpenAI, <em>Batch API</em> —
+      <a href="https://developers.openai.com/api/docs/guides/batch" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/batch</a>.
+      States a completion window of "24 hours (and often more quickly)" at a "50% cost discount compared to synchronous APIs," explicitly unsuitable for "applications needing instant responses" — the direct source for Section 5's asynchronous-batch-API description, OpenAI's implementation, cited alongside Anthropic's for vendor-neutrality.</li>
+      <li id="src-6">Nielsen Norman Group, <em>"Response Times: The 3 Important Limits"</em> —
+      <a href="https://www.nngroup.com/articles/response-times-3-important-limits/" target="_blank" rel="noopener">nngroup.com/articles/response-times-3-important-limits</a>.
+      States the classic 0.1-second (feels instantaneous), 1-second (uninterrupted thought flow), and 10-second (attention leaves the task) response-time thresholds — the direct source for Section 3's perceived-responsiveness framing, applied to TriagePath's own 8-to-12-second wait.</li>
+      <li id="src-7">Zylos Research, <em>"Speculative Execution and Parallel Tool Calling: Breaking the Sequential Bottleneck in AI Agents"</em> —
+      <a href="https://zylos.ai/research/2026-04-08-speculative-execution-parallel-tool-calling-ai-agents/" target="_blank" rel="noopener">zylos.ai/research/2026-04-08-speculative-execution-parallel-tool-calling-ai-agents</a>.
+      States that "parallel execution is safe when operations are truly independent — no shared state mutations, no ordering requirements, no data dependencies where one call's output feeds another's input" — the direct source for Section 6's parallelism-dependency argument, applied to TriagePath's own extract-classify-draft chain.</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapters 5-8</span>
+      This chapter cites both Anthropic's and OpenAI's own current, live-fetched streaming and batch-API documentation side by side, rather than presenting one provider's implementation as the general pattern — both providers implement streaming the same basic way (a flag plus server-sent events) and both offer an asynchronous batch API with a near-identical 50%-cost-discount structure, differing mainly in stated turnaround window (Anthropic: most batches under 1 hour; OpenAI: a 24-hour window). If you're building against a real provider, check that provider's own current documentation directly rather than trusting a remembered number from any course, including this one — this chapter's own citations are only accurate as of 2026-08-22.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 9 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

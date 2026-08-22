@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latency Engineering: Streaming, Batching, and Parallelism Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Latency Engineering: Streaming, Batching, and Parallelism.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-09">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 9 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Latency Engineering: Streaming, Batching, and Parallelism</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) TriagePath's team added more server workers to fix a "slow" complaint, and the wait barely changed. What did they misdiagnose?</h2>
+    <p><strong>Strong answer:</strong> They treated "slow" as one problem when it was really about a single patient's own request going through three sequential steps. More workers let the system handle more different patients at once, which is real, but does nothing for how long any one patient's own dependent chain of steps takes to run in order.</p>
+    <p><strong>Red flag:</strong> Assumes "add more compute/workers" is a general-purpose fix for any kind of slowness.</p>
+    <p><strong>Follow-up:</strong> "What's the difference between what more workers helped with here and what nurses were actually complaining about?"</p>
+    <p><strong>What this proves:</strong> Understands that concurrency helps independent work, not one request's own internal sequence.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What's the difference between time-to-first-token and time-to-last-token?</h2>
+    <p><strong>Strong answer:</strong> Time-to-first-token is how long a user waits before anything appears at all. Time-to-last-token is how long the entire response takes to finish generating. They're genuinely different numbers — a fix can improve one and leave the other completely unchanged, which is exactly what streaming does.</p>
+    <p><strong>Red flag:</strong> Treats "latency" as one single number instead of naming these as two distinct, separately measurable things.</p>
+    <p><strong>Follow-up:</strong> "If a user says a feature 'feels slow' but the total response time hasn't changed, which of the two numbers would you check first?"</p>
+    <p><strong>What this proves:</strong> Has the basic vocabulary this whole chapter depends on.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) Does streaming make a response finish generating faster?</h2>
+    <p><strong>Strong answer:</strong> No. Streaming changes when the user starts seeing output — it does not reduce the total work the model has to do or how fast the underlying hardware generates tokens. A measured example: a short response's TTFT and TTLT were close together, but a longer response's TTFT stayed about the same while its TTLT stretched to over 20 seconds — streaming shows the first word quickly either way, but the whole thing still takes just as long to finish.</p>
+    <p><strong>Red flag:</strong> Claims streaming "speeds up" the model or reduces total generation time.</p>
+    <p><strong>Follow-up:</strong> "If total completion time is genuinely too slow, what would you actually change, since streaming won't fix it?"</p>
+    <p><strong>What this proves:</strong> Understands streaming's real mechanism (visibility, not speed).</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A team wants to batch requests to a live, interactive chat feature to save cost. What real trade-off are they accepting?</h2>
+    <p><strong>Strong answer:</strong> Grouping requests into a batch can improve aggregate throughput, but an individual request grouped into that batch can wait longer than it would have alone. For a genuinely offline job with no deadline, that trade is fine. For a live user waiting on one answer, the metric that matters is that one request's own TTFT and TTLT, and batching directly works against both.</p>
+    <p><strong>Red flag:</strong> Describes batching as a pure win without naming the individual-wait cost it introduces.</p>
+    <p><strong>Follow-up:</strong> "Is there a batch size or timing window where this trade-off would actually be acceptable for a live feature?"</p>
+    <p><strong>What this proves:</strong> Understands batching as a real trade, not a free throughput upgrade.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design a latency-engineering plan for a three-step pipeline (retrieve context, then reason over it, then draft a final answer) where users report it "feels slow."</h2>
+    <p><strong>Strong answer:</strong> Measure TTFT and TTLT separately from real requests first. Map the pipeline's actual dependencies — if step 2 needs step 1's real output and step 3 needs both, parallelism cannot shorten that chain; it only applies across different users' independent requests. If the complaint is about perceived responsiveness, stream the final step's output so the user sees something quickly even though true end-to-end time hasn't changed. If the complaint is about total completion time, the only real levers left are reducing what each step has to do or using a faster model for a step.</p>
+    <p><strong>Red flag:</strong> Proposes "add parallelism" as the first fix without first checking whether the three steps are actually independent.</p>
+    <p><strong>Follow-up:</strong> "How would you decide whether it's worth restructuring the pipeline so retrieval and some reasoning could happen in parallel?"</p>
+    <p><strong>What this proves:</strong> Can correctly diagnose which lever applies to a real dependency-constrained pipeline.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) A benchmark shows TTFT staying flat around one second across very different prompt lengths, while TTLT scales directly with output length. What does that tell you, and what wouldn't it tell you?</h2>
+    <p><strong>Strong answer:</strong> It tells you the model reaches its first token in roughly constant time regardless of eventual response length, so streaming will feel equally responsive regardless of expected length. It does not tell you anything about behavior under real concurrent load — a single-request benchmark doesn't reveal how either number changes once many users hit the system at once, which needs a separate, real concurrent-load measurement.</p>
+    <p><strong>Red flag:</strong> Assumes a single-request latency benchmark predicts production behavior under real concurrent load without qualification.</p>
+    <p><strong>Follow-up:</strong> "How would you design a test to find out what happens to both numbers under real concurrent load?"</p>
+    <p><strong>What this proves:</strong> Reads a real benchmark for what it actually shows and stops at the edge of what it doesn't.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're setting latency-engineering standards across an organization running dozens of LLM-powered features, from live chat to overnight batch reporting.</h2>
+    <p><strong>Strong answer:</strong> Require every feature to measure TTFT and TTLT separately, from real requests, before any latency work starts. Require any multi-step pipeline to have its real data dependencies mapped before anyone proposes parallelizing it. Require streaming by default for live, interactive features, while being explicit that it doesn't change total completion time. Require asynchronous batch APIs only for genuinely deadline-tolerant, offline work. Require a latency regression check comparing a change's measured TTFT/TTLT against the prior known-good baseline, the same discipline this course established for quality and suggested for cost.</p>
+    <p><strong>Red flag:</strong> Proposes a single blanket policy ("stream everything" or "parallelize everything") instead of requiring per-feature measurement and dependency mapping.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's claimed latency fix actually moved the number it was supposed to move?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts ad hoc latency tuning into a governed, measured practice.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team proposes parallelizing a five-step agent pipeline by "just adding more workers," without describing the steps' actual dependencies.</h2>
+    <p><strong>Strong answer:</strong> Push back until the pipeline's real data dependencies are mapped step by step. Parallelism is a real win exactly where operations are truly independent — no shared state, no ordering requirement, no step whose input is another step's output. Where a step's input is a prior step's output, adding workers changes nothing about that one request's own wall-clock time. The right response is "show me the dependency graph first," not approving blindly or rejecting parallelism for the whole pipeline indiscriminately.</p>
+    <p><strong>Red flag:</strong> Either approves adding workers without asking about dependencies, or rejects parallelism for the whole pipeline without checking whether some steps genuinely are independent.</p>
+    <p><strong>Follow-up:</strong> "If two of the five steps turned out to be genuinely independent, how would you restructure the pipeline to actually realize that win?"</p>
+    <p><strong>What this proves:</strong> Applies dependency-mapping judgment at the level of individual pipeline steps, not a blanket policy.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Strategy Tips</h2>
+    <ul>
+      <li>Ground every answer in a specific mechanism this chapter teaches (TTFT versus TTLT, the throughput-versus-individual-wait trade-off in batching, real data dependencies capping parallelism), not just "make it faster."</li>
+      <li>For senior/architect questions, always name a concrete, measured distinction (a real benchmark's TTFT-flat-but-TTLT-scaling pattern, a pipeline's actual dependency graph) rather than an abstract claim that "performance matters."</li>
+      <li>If you're new to engineering interviews: it's fine to think out loud by naming which of this chapter's three levers (streaming, batching, parallelism) a question is really asking about first, then reasoning from there.</li>
+    </ul>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>
