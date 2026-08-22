@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Engineering: Tokens, Caching, and Model Routing Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Cost Engineering: Tokens, Caching, and Model Routing.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-08">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 8 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Cost Engineering: Tokens, Caching, and Model Routing</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Kettleford's InsightLoop answered every question correctly, and its bill still quadrupled. How is that possible?</h2>
+    <p><strong>Strong answer:</strong> Correctness and cost are separate failure axes. A feature can produce a right answer on every single request and still be unsustainably expensive, because cost is driven by how many tokens each request uses and how many requests happen — not by whether the answers are right. The only way to see the problem is a direct cost measurement; a monthly invoice only shows it after the spend already happened.</p>
+    <p><strong>Red flag:</strong> Assumes a rising bill must mean something is broken, rather than recognizing that a fully correct system can still be an expensive one by design.</p>
+    <p><strong>Follow-up:</strong> "What measurement would have caught this before the invoice did?"</p>
+    <p><strong>What this proves:</strong> Understands that cost is an independent engineering concern from correctness, not a byproduct of something being wrong.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) Name two concrete things (not "the model is expensive") that make an LLM feature's token usage grow without anyone intending it to.</h2>
+    <p><strong>Strong answer:</strong> A system prompt resent in full on every single call, even though its content never changes between requests. And unbounded conversation history — if a multi-turn chat resends every prior turn on every new call, the cost of the conversation grows faster than linearly as it gets longer.</p>
+    <p><strong>Red flag:</strong> Only names "using a big model" as the cause, missing that token waste can dominate the bill independent of which model is chosen.</p>
+    <p><strong>Follow-up:</strong> "If you could only fix one of the two, which would you fix first, and how would you decide?"</p>
+    <p><strong>What this proves:</strong> Can name specific, fixable mechanisms rather than a vague sense that "AI is expensive."</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) What's the difference between exact-match caching and semantic caching, and what's the real cost of choosing the semantic kind?</h2>
+    <p><strong>Strong answer:</strong> Exact-match caching only serves a cached response when the incoming request is textually identical to a prior one — safe by construction, but only catches literal repeats. Semantic caching matches by embedding similarity, catching far more repeats, but introduces a real risk: too loose a threshold serves a cached answer for a question that wasn't actually the same question, invisibly — it returns a normal, confident-looking response with no sign anything's wrong.</p>
+    <p><strong>Red flag:</strong> Describes semantic caching as a strict upgrade with no downside, or a setting safe to turn on by default.</p>
+    <p><strong>Follow-up:</strong> "Which of your own systems would you never turn semantic caching on for, regardless of the savings?"</p>
+    <p><strong>What this proves:</strong> Understands semantic caching's savings and its accuracy risk as one connected trade-off, not two separate facts.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A team wants to route "simple" requests to a cheaper model. What's the hardest part of actually building that?</h2>
+    <p><strong>Strong answer:</strong> Not the routing logic itself — the hard part is correctly deciding what "simple" means for a specific task. A classifier that's too aggressive quietly under-serves genuinely hard requests, with the same invisible failure shape as a bad cache hit. A classifier that's too conservative escalates almost everything and captures none of the savings. This needs real calibration against labeled examples, and an honest default to escalate whenever the classifier's own confidence is low.</p>
+    <p><strong>Red flag:</strong> Treats routing as purely an infrastructure problem and skips the classification-accuracy problem underneath it.</p>
+    <p><strong>Follow-up:</strong> "How would you generate the labeled examples to calibrate this classifier in the first place?"</p>
+    <p><strong>What this proves:</strong> Recognizes that routing quality is bottlenecked by classification accuracy, not by the routing mechanism itself.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design a cost-engineering plan for a customer-support chatbot that resends its full system prompt and full history on every turn, uses one frontier model for everything, and has no caching.</h2>
+    <p><strong>Strong answer:</strong> Measure real per-request cost first, from actual token counts, so you know which lever matters most. Attack token waste directly: cache the static system-prompt prefix, and add context-window hygiene so conversation cost stops growing unbounded. Then classify which requests are genuinely simple versus which need real reasoning, and route the simple majority to a cheaper model, escalating by default when the classifier is unsure. Consider semantic caching last, only with a deliberately chosen, tested threshold appropriate to the domain. Re-measure after each change to confirm it actually helped.</p>
+    <p><strong>Red flag:</strong> Jumps straight to "switch to a cheaper model everywhere," trading cost for quality indiscriminately instead of applying the right lever to the right part of the problem.</p>
+    <p><strong>Follow-up:</strong> "Which of these levers would you implement first, and why that one?"</p>
+    <p><strong>What this proves:</strong> Can sequence multiple cost levers deliberately, each targeted at a distinct mechanism.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) A team's semantic cache has a 0.75 similarity threshold and is saving a lot of money. Should they be satisfied?</h2>
+    <p><strong>Strong answer:</strong> Not without knowing what's being traded for those savings. A looser threshold captures more savings but also produces more wrong-but-confident hits — the real question is the team's own measured accuracy at this threshold for their own domain, not the savings number alone. A threshold fine for a general FAQ bot could be dangerous for a medical or legal use case.</p>
+    <p><strong>Red flag:</strong> Equates high savings with success, without asking what accuracy cost produced those savings.</p>
+    <p><strong>Follow-up:</strong> "How would you actually measure the accuracy cost of a given threshold in production, without waiting for a customer complaint?"</p>
+    <p><strong>What this proves:</strong> Treats the threshold as a measured trade-off requiring domain-specific evidence, not a single tunable number with one right answer.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're setting cost-engineering standards across an organization with dozens of LLM-powered features, from internal tools to regulated customer-facing products.</h2>
+    <p><strong>Strong answer:</strong> Require per-request cost measurement for every feature before any cost-reduction work starts. Require exact-match caching wherever a static prefix or genuine repeat exists. Require semantic caching to go through an explicit domain-risk review with a documented, tested threshold per feature, not a shared default. Require routing systems to be calibrated against real labeled examples and to escalate by default under low confidence. Require a cost regression check comparing a change's per-request cost against the prior known-good baseline, the same discipline this course's regression-testing chapter established for quality.</p>
+    <p><strong>Red flag:</strong> Proposes a single blanket policy instead of requiring per-feature measurement and domain-appropriate judgment.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's caching and routing decisions are actually calibrated, versus just assumed to be safe?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts ad hoc cost tuning into a governed, domain-aware, measured practice.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team proposes turning on semantic caching, with a loose threshold, for a feature that drafts explanations of medical lab results.</h2>
+    <p><strong>Strong answer:</strong> Push back specifically, not generally. A wrong-but-confident cached answer in a medical context can be genuinely harmful, and the failure is invisible. Recommend against semantic caching for the result-explanation text specifically, while pointing out that exact-match caching of the genuinely static parts of the request (a clinical glossary that never changes) is still a safe, real cost win with none of that risk.</p>
+    <p><strong>Red flag:</strong> Either approves the loose-threshold semantic cache without raising the domain risk, or rejects all caching for the feature indiscriminately.</p>
+    <p><strong>Follow-up:</strong> "What would change your recommendation — is there a threshold tight enough you'd reconsider, or is this domain a hard no regardless?"</p>
+    <p><strong>What this proves:</strong> Applies domain-risk judgment at the level of a specific request component and technique, not a blanket policy.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Strategy Tips</h2>
+    <ul>
+      <li>Ground every answer in a specific mechanism this chapter teaches (token waste, exact-match versus semantic caching, classifier versus cascade routing), not just "use a cheaper model."</li>
+      <li>For senior/architect questions, always name a concrete, measured trade-off rather than an abstract claim that "cost optimization is important."</li>
+      <li>If you're new to engineering interviews: it's fine to think out loud by naming which of this chapter's three levers (tokens, caching, routing) a question is really asking about first, then reasoning from there.</li>
+    </ul>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

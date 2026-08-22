@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Engineering: Tokens, Caching, and Model Routing Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for Cost Engineering: Tokens, Caching, and Model Routing.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-08" data-chapter-id="chapter-08">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 8 Quiz</span>
+  <h1>Cost Engineering: Tokens, Caching, and Model Routing</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> Because output tokens are priced higher than input tokens on every major provider's rate card, an unnecessarily long ______ costs more per token than an unnecessarily long question.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="answer,output" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> A monthly invoice tells you the total; a ______ measurement tells you which request type is actually expensive.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="per-request,per request" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> Exact-match caching only catches ______ sameness -- two requests with different wording but the same meaning are always a miss.</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="textual" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> A wrong semantic-cache hit is more dangerous than a plain cache miss because it returns with full ______ and no visible sign that it's wrong.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="confidence" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> A semantic cache's similarity ______ is a real dial trading savings against accuracy -- there is no single universally correct default value.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="threshold" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> Classifier-based routing predicts task complexity before any model call; ______ routing instead tries the cheap model first and escalates only if its response fails a confidence check.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="cascade" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> A well-designed router should escalate to the expensive model whenever its own classification ______ is low, rather than guessing.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="confidence" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> Kettleford's quadrupled bill wasn't one mistake -- it came from token waste, missing caching, and no routing all ______ together, and no single fix alone accounted for most of the cost.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="compounding,stacking" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

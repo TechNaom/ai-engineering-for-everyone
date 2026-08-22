@@ -30,11 +30,11 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-7 are complete — Module 1, Module 2, and Module 3 (Chapters
-5-7) are all fully shipped**, including Module 2's combined written
-exam. This repo builds one chapter at a time, validated before scaling,
-per the TechNaom master workflow. Chapter 8 and beyond are intentionally
-NOT built yet.
+Chapters 1-8 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
+and the first chapter of Module 4 (Chapter 8) are all fully shipped**,
+including Module 2's combined written exam. This repo builds one chapter
+at a time, validated before scaling, per the TechNaom master workflow.
+Chapter 9 and beyond are intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -153,6 +153,34 @@ NOT built yet.
   evaluated and explicitly deferred this session, not built — see
   `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
   section. See `quality-audits/chapter-07-audit.md`.
+- **Chapter 8 ("Cost Engineering: Tokens, Caching, and Model Routing") is
+  built and live** — starts Module 4 (Production Engineering: Cost,
+  Latency, Reliability), built fresh this session. A module boundary,
+  not just a chapter boundary: does not depend on Module 3's evaluation-
+  harness/judge/regression-gate content directly (a genuinely different
+  subject, cost rather than correctness), though it notes Chapter 7's
+  baseline-comparison regression concept as optional, non-required
+  context for a future cost-regression check. Hook: Kettleford
+  Analytics' "InsightLoop" — a dashboard chat assistant that answers
+  every question correctly and still quadruples its bill, root-caused
+  not to one bug but to three individually-reasonable decisions
+  compounding: a system prompt resent uncached on every call, full
+  conversation history resent on every turn, and every question routed
+  to the same frontier-tier model with no routing logic at all. A
+  genuinely new production-failure shape distinct from every Chapters
+  1-7 hook — a cost story, not a correctness story. Teaches what
+  actually drives spend and per-request cost measurement instead of
+  guessing from a monthly bill; exact-match caching (safe, textual-only)
+  versus semantic caching (catches more, at a real, disclosed accuracy
+  risk); classifier-based versus cascade model routing, and an honest
+  treatment of "deciding what a task needs" as a genuinely hard,
+  unsolved classification problem. Grounded in real, live-fetched
+  pricing from both OpenAI and Anthropic, fetch date 2026-08-22,
+  disclosed directly in the lesson text. Used the tokenizer-library
+  fallback (`tiktoken`, computed for real this session against fixed
+  prompt strings) instead of a fabricated cost simulation, since
+  Ollama's `/api/chat` was still unreachable this session (same result
+  as every prior chapter). See `quality-audits/chapter-08-audit.md`.
 
 ## Naming conventions
 
@@ -199,7 +227,7 @@ NOT built yet.
 - **Check every fictional org against the running exclusion list before
   naming a new one** — see the most recently built chapter's own
   `quality-audits/chapter-NN-audit.md` (currently
-  `quality-audits/chapter-07-audit.md`) for the full, current list
+  `quality-audits/chapter-08-audit.md`) for the full, current list
   across this repo and `ai-security-for-everyone`, and extend it (don't
   restart it) for every new chapter. Each new chapter's audit
   reproduces the full list plus its own new orgs, so the next session
@@ -219,16 +247,18 @@ NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-7 are
-complete — Module 1, Module 2, and Module 3 (Chapters 5-7) are all
-fully shipped.** Chapter 8, "Cost Engineering: Tokens, Caching, and
-Model Routing," starting Module 4 (Production Engineering: Cost,
-Latency, Reliability), is the next chapter to build. See
-`PROJECT_STATE.md`'s "Next Recommended Task" section for detailed,
-session-specific build notes (Module 4's scope split across Chapters
-8-10, the current fictional-org exclusion list, and the Ollama/citation
-re-verification discipline to repeat — including fetching live,
-current token-pricing figures rather than reusing a remembered number).
+**Discovery, curriculum map, repo scaffold, and Chapters 1-8 are
+complete — Module 1, Module 2, Module 3 (Chapters 5-7), and the first
+chapter of Module 4 (Chapter 8) are all fully shipped.** Chapter 9,
+"Latency Engineering: Streaming, Batching, and Parallelism," continuing
+Module 4 (Production Engineering: Cost, Latency, Reliability), is the
+next chapter to build. See `PROJECT_STATE.md`'s "Next Recommended Task"
+section for detailed, session-specific build notes (this is a
+within-module transition, not a module boundary, so Chapter 9 can build
+on Chapter 8's cost-vs-latency framing directly; the current
+fictional-org exclusion list; a warning against Chapter 9 quietly
+re-deriving Chapter 8's cost argument under a new name; and the Ollama/
+citation re-verification discipline to repeat).
 
 Module 3's combined assessment ("build-and-run an evaluation harness
 against a provided pipeline") was evaluated during Chapter 7's session
@@ -236,18 +266,17 @@ and **explicitly deferred, not built** — see
 `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
 section for the full reasoning and a concrete recommended artifact
 shape for whichever future session picks it up. It does not block
-Chapter 8 or Module 4's own work, since Module 4 doesn't depend on it.
+Chapter 9 or the rest of Module 4's work.
 
 ## Next task after that
 
-Once Chapter 8 ships, Chapter 9 ("Latency Engineering: Streaming,
-Batching, and Parallelism") and Chapter 10 ("Reliability Engineering:
-Retries, Fallbacks, and Circuit Breakers") complete Module 4, followed
-by Module 4's own combined assessment ("applied cost/latency/
-reliability engineering exercise," per `CURRICULUM_MAP.md`) — likely a
-Chapter 10 or post-Chapter-10 decision, the same way Module 3's
-assessment was evaluated only once all three of its chapters existed.
-One chapter at a time, validated before scaling.
+Once Chapter 9 ships, Chapter 10 ("Reliability Engineering: Retries,
+Fallbacks, and Circuit Breakers") completes Module 4, followed by
+Module 4's own combined assessment ("applied cost/latency/reliability
+engineering exercise," per `CURRICULUM_MAP.md`) — likely a Chapter 10
+or post-Chapter-10 decision, the same way Module 3's assessment was
+evaluated only once all three of its chapters existed. One chapter at a
+time, validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

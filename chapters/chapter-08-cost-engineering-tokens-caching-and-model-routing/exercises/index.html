@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Engineering: Tokens, Caching, and Model Routing Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for Cost Engineering: Tokens, Caching, and Model Routing.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-08">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 8 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Cost Engineering: Tokens, Caching, and Model Routing</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from the
+    lesson's Kettleford Analytics/InsightLoop hook: <strong>Vesterly
+    Mutual Insurance</strong>, a fictional insurer. Its internal tool
+    "ClaimLine" reads a claim decision and drafts a customer-facing
+    explanation. Applying the chapter's cost-engineering discipline to a
+    fresh system, from scratch, is the point; recalling the lesson's
+    answers by heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — real cost,
+    cache-savings, and routing-savings arithmetic against live-fetched
+    pricing, plus a threshold-strategy classification and method
+    ordering, not just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Token-waste identification</h3>
+    <p>Classify four ClaimLine practices as waste (fixable) or not_waste (a necessary cost of answering correctly).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Caching-type classification</h3>
+    <p>Decide exact_match, semantic, or no_cache for four request patterns.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Routing-decision classification</h3>
+    <p>Decide route_cheap, route_expensive, or escalate_uncertain for four scenarios.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Request-cost arithmetic</h3>
+    <p>Use the chapter's <code>request_cost()</code> against real token counts and a live-fetched rate.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Cache-savings arithmetic</h3>
+    <p>Use <code>cache_savings()</code> to compute how much a cached, repeated prefix actually saves.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Routing-savings arithmetic</h3>
+    <p>Use <code>routing_savings()</code> to compute the daily savings from routing most traffic to a cheaper model.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Threshold-strategy classification</h3>
+    <p>Decide loose or strict semantic-cache thresholds for four domains.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of this chapter's cost-engineering method back into the correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

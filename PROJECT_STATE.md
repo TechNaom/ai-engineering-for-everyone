@@ -453,15 +453,76 @@ grade, interview-ready, original content only).
       `quality-audits/chapter-07-audit.md` for the full disclosure.
 - [x] **Step 5: Validation (through Chapter 7)** — `scripts/local_check.sh`
       passes all 6 checks clean.
+- [x] **Chapter 8 built and live — "Cost Engineering: Tokens, Caching,
+      and Model Routing," starting Module 4 (Production Engineering:
+      Cost, Latency, Reliability).** A module boundary, not just a
+      chapter boundary — Module 3 (Evaluation-Driven Development) is
+      fully closed. Hook: Kettleford Analytics' "InsightLoop" — a
+      dashboard chat assistant that answers every question correctly and
+      still quadruples its bill, root-caused not to one bug but to three
+      individually-reasonable decisions compounding: a 350-token system
+      prompt resent uncached on every call, full conversation history
+      resent on every turn (context growing faster than linearly), and
+      every question — trivial lookup or genuinely hard — sent to the
+      same frontier-tier model with no routing. A genuinely new
+      production-failure shape from every Chapters 1-7 hook: a cost
+      story, not a correctness story. Teaches what actually drives spend
+      (token overhead, context growth, output verbosity) and per-request
+      cost measurement instead of guessing from a monthly bill; exact-
+      match caching (safe, textual-only) versus semantic caching (catches
+      more, at a real, disclosed accuracy risk — a wrong hit returns with
+      full confidence and no visible sign it's wrong); classifier-based
+      versus cascade model routing, and an honest treatment of "deciding
+      what a task needs" as a genuinely hard, unsolved classification
+      problem rather than a solved one. Grounded in real, live-fetched
+      pricing from both OpenAI and Anthropic (fetch date **2026-08-22**,
+      disclosed directly in the lesson text and flagged prominently in
+      this chapter's audit's source table, since provider pricing goes
+      stale). 8 exercises (5 production-gear: request-cost, cache-
+      savings, and routing-savings arithmetic against the live-fetched
+      rates, threshold-strategy classification, method ordering) on
+      Vesterly Mutual Insurance/ClaimLine, `solution.py` scores 20/20; 8
+      practice scenarios across 8 fresh orgs, `solution.py` scores 8/8; a
+      real, gradeable project — diagnosing and fixing a cost problem for
+      a third org, Quorum Health Diagnostics Network/PanelBrief,
+      including the harder judgment call of recognizing when building a
+      router *wouldn't* help a workload whose traffic is already 100%
+      one escalation category — `solution.py` passes 10/10 structural
+      checks, argued 20/20 against `RUBRIC.md`. Grounded in 5 sources
+      verified live this session (OpenAI's own current API pricing;
+      Anthropic's own current pricing and prompt-caching multiplier
+      table; OpenAI's prompt-caching guide; Portkey on semantic-cache
+      threshold trade-offs; NeuralTrust on classifier-versus-cascade
+      routing). Two guessed URLs (`martinfowler.com`, `together.ai`)
+      returned HTTP 404 and were replaced with sources found via live
+      search rather than left in as dead citations; one further URL
+      (`openai.com/api/pricing/`) returned an HTTP 403 bot-gate, the same
+      failure mode Chapter 3 first documented, and was replaced with the
+      working `developers.openai.com/api/docs/pricing` mirror — all
+      disclosed in `quality-audits/chapter-08-audit.md` rather than
+      masked. Honest Ollama re-check disclosed directly in the lesson
+      text — same result as every prior chapter (`/api/tags` OK,
+      `/api/chat` timed out at 18s, `curl` exit code 28); this chapter
+      used the tokenizer-library fallback the prior session's own build
+      notes anticipated for exactly this outcome — every token count in
+      the lesson was computed for real this session with `tiktoken`
+      against fixed, disclosed prompt strings, cheaper and more honest
+      than a fabricated cost simulation would have been, disclosed
+      directly in the lesson text and in the audit. Module 4's own
+      combined assessment was correctly NOT scoped or built this
+      session, per the explicit instruction that it's a Chapter 10 (or
+      later) decision.
+- [x] **Step 5: Validation (through Chapter 8)** — `scripts/local_check.sh`
+      passes all 6 checks clean.
 
 ## Pending / Not Started
 
-- [ ] **Chapter 8 and beyond** — intentionally NOT built this session.
+- [ ] **Chapter 9 and beyond** — intentionally NOT built this session.
       This course builds one chapter at a time, validated before
-      scaling — Chapter 7 (completing Module 3) is now complete; Chapter
-      8 ("Cost Engineering: Tokens, Caching, and Model Routing") starts
-      Module 4 and is the natural next chapter. See "Next Recommended
-      Task" below.
+      scaling — Chapter 8 (starting Module 4) is now complete; Chapter 9
+      ("Latency Engineering: Streaming, Batching, and Parallelism")
+      continues Module 4 and is the natural next chapter. See "Next
+      Recommended Task" below.
 - [ ] **Module 3's combined "build-and-run" assessment** — evaluated
       this session and explicitly deferred, not built. See
       `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
@@ -510,7 +571,17 @@ grade, interview-ready, original content only).
   before Chapter 5 shipped (still reading "4 of 13 chapters live" and
   describing only Chapters 1-4 as live) — fixed alongside Chapter 7's
   own registration, disclosed in `quality-audits/chapter-07-audit.md`.
-  All local checks pass as of this commit.
+  Chapter 8's citation pass found all 5 cited sources clean on final
+  fetch, after two guessed URLs (`martinfowler.com/articles/
+  llm-model-routing.html`, `together.ai/blog/llm-caching`) returned HTTP
+  404 and one URL (`openai.com/api/pricing/`) returned an HTTP 403
+  bot-gate — all three replaced rather than cited through a failed
+  fetch, disclosed in `quality-audits/chapter-08-audit.md`. No staleness
+  gap was found this session in Chapters 5-7's registration or
+  `index.html`'s hero-stats/intro copy — both were re-verified already
+  current before Chapter 8's own entry was added, unlike the two prior
+  sessions that each found and fixed a real gap. All local checks pass
+  as of this commit.
 
 ## Open Decisions
 
@@ -535,7 +606,13 @@ grade, interview-ready, original content only).
   builds; each chapter's own lesson explicitly named what the next
   chapter would own before that chapter existed, and each subsequent
   chapter confirmed rather than contradicted that forward pointer.
-  Chapters 8-13 remain.
+  **Module 4 (Chapters 8-10) has now started** — Chapter 8 (cost
+  engineering: tokens, caching, routing) is built with no positioning
+  issues surfaced; it deliberately does not depend on Module 3's
+  evaluation-harness content directly (a genuinely different subject),
+  though it does note Chapter 7's baseline-comparison regression concept
+  as optional, non-required context for a future cost-regression check.
+  Chapters 9-13 remain.
 
 ## Design Standards
 
@@ -545,95 +622,120 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 8, "Cost Engineering: Tokens, Caching, and Model
-Routing"** — starts Module 4 (Production Engineering: Cost, Latency,
-Reliability), per `docs/curriculum/CURRICULUM_MAP.md`. Module 4's
-stated purpose is "the non-functional engineering that separates a demo
-from a production system"; its outcomes are "control cost via
+**Build Chapter 9, "Latency Engineering: Streaming, Batching, and
+Parallelism"** — continues Module 4 (Production Engineering: Cost,
+Latency, Reliability), per `docs/curriculum/CURRICULUM_MAP.md`. Module
+4's stated purpose is "the non-functional engineering that separates a
+demo from a production system"; its outcomes are "control cost via
 tokens/caching/routing; control latency via streaming/batching/
 parallelism; control reliability via retries/fallbacks/circuit
-breakers," spread across Chapters 8, 9, and 10. Chapter 8 owns the
-first third: tokens (what actually drives spend, and how to measure it
-per-request rather than guessing from a monthly bill), caching
-(exact-match and semantic caching for repeated or near-repeated
-requests), and model routing (sending easy requests to a cheap/fast
-model and only escalating to an expensive one when the task actually
-needs it). Module 4's own combined assessment is "applied cost/latency/
-reliability engineering exercise," spanning Chapters 8-10 — almost
-certainly a Chapter 10 (or post-Chapter-10) decision, not a Chapter 8
-one; don't attempt to scope or build it this session.
+breakers," spread across Chapters 8, 9, and 10. Chapter 8 (cost) is now
+built; Chapter 9 owns the middle third: streaming (returning tokens to
+the user as they're generated instead of waiting for the full response,
+and what that does and doesn't fix), batching (grouping requests to
+improve throughput, and the latency-vs-throughput trade-off it
+introduces), and parallelism (issuing independent model calls
+concurrently instead of serially, and where a pipeline's own
+dependencies limit how much parallelism actually helps). Chapter 10
+("Reliability Engineering: Retries, Fallbacks, and Circuit Breakers")
+then completes Module 4. Module 4's own combined assessment ("applied
+cost/latency/reliability engineering exercise") spans Chapters 8-10 —
+almost certainly a Chapter 10 (or post-Chapter-10) decision, not a
+Chapter 9 one; don't attempt to scope or build it this session.
 
-Real build notes from this session, so Chapter 8 doesn't re-derive or
-re-litigate what Chapters 1-7 already settled:
+Real build notes from this session, so Chapter 9 doesn't re-derive or
+re-litigate what Chapters 1-8 already settled:
 
-- **This is a module boundary, not just a chapter boundary** — Module 3
-  (Evaluation-Driven Development) is fully closed as of this session.
-  Chapter 8 doesn't need to build on Chapters 5-7's evaluation-harness/
-  judge/regression-gate content directly (different module, genuinely
-  different subject matter: cost, not correctness), but it's fair game
-  to *mention* the regression gate from Chapter 7 as prior art for "a
-  cost regression is a real regression too" if that framing helps —
-  Chapter 7's lesson doesn't restrict "regression" to quality fields
-  specifically, so a natural forward-link exists if it's useful, though
-  it isn't required. Don't force a connection that isn't genuinely
-  there.
+- **Chapter 9 continues Module 4, so it can (and should) build on
+  Chapter 8 directly** — unlike the Chapter 7-to-8 transition, this is
+  not a module boundary. Chapter 8 taught per-request cost measurement
+  as the antidote to guessing from a monthly bill; Chapter 9's natural
+  parallel is per-request *latency* measurement as the antidote to
+  guessing from a vague "it feels slow" impression. It's fair, and
+  probably expected, for Chapter 9 to open by contrasting itself with
+  Chapter 8's axis directly: a feature can be cheap and slow, expensive
+  and fast, or any other combination — cost and latency are separate,
+  independently measurable failure axes, not two words for the same
+  problem. Don't force this framing if it doesn't fit the actual hook
+  chosen, but it's a genuine, available thread, not a stretch.
+- **Watch for a specific trap this chapter's own subject invites**:
+  streaming, batching, and parallelism can each *reduce measured cost
+  too* (e.g., batching often unlocks a genuine discount, as this
+  chapter's own live-fetched Anthropic pricing table showed for the
+  Batch API's 50% discount) — don't let Chapter 9 quietly become "cost
+  engineering, part 2." Its own depth should stay on the latency axis
+  specifically: time-to-first-token, time-to-last-token, perceived
+  responsiveness versus actual completion time, and the concurrency
+  limits a real pipeline's own data dependencies impose. A brief,
+  honest note that a technique has cost side effects too is fine and
+  consistent with this course's own precedent (Chapter 1's hook
+  mentioned cost tripling as a side effect of a latency-shaped
+  incident); rebuilding Chapter 8's whole argument under a new name is
+  not.
 - **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-07-audit.md` for the full running list
+  see `quality-audits/chapter-08-audit.md` for the full running list
   across this repo and `ai-security-for-everyone`; extend rather than
-  restart it. Full list through Chapter 7 (55 orgs across this repo,
+  restart it. Full list through Chapter 8 (66 orgs across this repo,
   plus `ai-security-for-everyone`'s own list) is reproduced in
-  `quality-audits/chapter-07-audit.md`'s "Fictional-org exclusion check"
+  `quality-audits/chapter-08-audit.md`'s "Fictional-org exclusion check"
   section — read that section directly rather than this file, so the
   list doesn't have to be duplicated and kept in sync in two places.
-  **Chapter 7 orgs, now also taken**: Harrowgate Systems/ReleaseNote
-  (lesson), Vaultridge Bank/DisputeDraft (exercises), Pemberton School
-  District, Saltmere Marina Co-op, Ironwood Furniture Makers, Glasswing
-  Publishing House, Thackeray Wealth Advisors, Dunmore Dairy
-  Cooperative, Oberlin Ferry Authority, Brindlewood Pet Hospital Group
-  (practice), Marlstone Logistics Network/DispatchBrief (project).
+  **Chapter 8 orgs, now also taken**: Kettleford Analytics/InsightLoop
+  (lesson), Vesterly Mutual Insurance/ClaimLine (exercises), Juniper
+  Hollow Landscaping, Lindenmoor Realty Group, Underpass Regional
+  Freight, Yarrowfield Veterinary Clinic, Zenith Coastal Aquarium,
+  Ridgemont Public Library, Grovewell Bicycle Works, Ivywell Senior
+  Care Network (practice), Quorum Health Diagnostics Network/PanelBrief
+  (project).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
   source. Every chapter so far has caught at least one host-move,
-  bot-gate, expired-cert, or unparseable-fetch issue — don't assume an
-  eighth session's fetches will all come back clean without testing.
-  Chapter 8 will likely need real, current token-pricing figures from at
-  least one major model provider — fetch pricing pages live this
-  session rather than reusing any number from training data or a prior
-  session's memory, and disclose the fetch date directly in the lesson
-  text since provider pricing changes over time and a stale number
-  quietly becomes wrong. If Chapter 8 cites or recommends a specific
-  caching or routing product, apply the same vendor-neutrality
-  discipline Chapters 5-7 used for the OpenAI Evals deprecation caveat —
-  check the product's current status live rather than assuming it's
-  still the maintained option.
+  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 8's own
+  session hit two guessed URLs returning HTTP 404 and one returning an
+  HTTP 403 bot-gate, all replaced rather than cited through a failed
+  fetch — don't assume a ninth session's fetches will all come back
+  clean without testing. Chapter 9 will likely benefit from a real,
+  live-measured latency number (time-to-first-token versus
+  time-to-last-token) if Ollama's endpoint is reachable this session;
+  if it's citing a specific streaming/batching framework or provider
+  feature, apply the same vendor-neutrality discipline Chapters 5-8
+  used for the OpenAI Evals deprecation caveat and the cross-provider
+  pricing table — check current status live, and cite more than one
+  provider's approach where practical rather than presenting one
+  vendor's implementation as the general pattern.
 - **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
   `/api/chat` both (bounded timeout, e.g. `curl -m 18`; timeout is exit
-  code 28), disclose honestly. Seven sessions in a row have found
-  `/api/tags` OK and `/api/chat` hanging — don't assume an eighth will
-  match without testing. This matters more directly for Chapter 8 than
-  it did for Chapter 7: token counting, cache-hit simulation, and
-  routing-decision logic all benefit from being demonstrated against
-  real token counts from a real request/response pair if the endpoint
-  is reachable. If `/api/chat` is still down, use the same honest
-  fixture/pre-recorded-output pattern every prior chapter has
-  established, disclosed plainly — and note that a token *count* can
-  often still be computed honestly and deterministically from a fixed
-  prompt string via a tokenizer library even without a live model
-  response, which is a cheaper, more honest fallback than a fully
-  fabricated cost simulation; disclose whichever approach is used.
-- **Before registering Chapter 8 in `assets/chapters-data.js`,
-  `docs/curriculum/index.html`, and `index.html`, double check Chapters
-  5-7's entries are still correctly marked "Live" with a working
-  `path`/`href`, and double check `index.html`'s hero-stats block and
-  "All Chapters" intro paragraph are current** — two real gaps (Chapter
-  5's missing `path`; `index.html`'s stale "4 of 13" hero stats and
-  intro copy) were each found and fixed one session late, during
-  Chapter 6's and Chapter 7's builds respectively, not the session that
-  actually introduced the staleness. Re-verify neither was reintroduced,
-  and check for any other stale references to "N of 13 chapters" or "N
-  of 6 modules" that might exist elsewhere in the repo (README.md, other
-  docs) before assuming only `index.html` needed the fix — the same
-  "don't assume, verify" discipline this file asks for citations,
-  Ollama, and prior sessions' registration fixes.
-- Do not build Chapters 9-13 in the same pass — one chapter at a time,
+  code 28), disclose honestly. Eight sessions in a row have found
+  `/api/tags` OK and `/api/chat` hanging — don't assume a ninth will
+  match without testing. This matters *more* directly for Chapter 9 than
+  for any prior chapter: latency is the one subject in this course where
+  a live, timed model response would be the single most convincing kind
+  of evidence (an actual measured time-to-first-token from a real
+  streaming call), so it's worth a genuine retry with a longer timeout
+  before falling back. If `/api/chat` is still down, use the same honest
+  fixture/pre-recorded-timing pattern every prior chapter has
+  established for its own unreachable-live-call gap, disclosed plainly —
+  a *token count* fallback (Chapter 8's tokenizer-library approach)
+  doesn't directly transfer to a *latency* claim the way it did to a
+  cost claim, so name explicitly whatever honest substitute is used
+  (e.g., published/documented latency figures from a live-fetched
+  source, clearly labeled as not measured locally this session, rather
+  than an invented number).
+- **Before registering Chapter 9 in `assets/chapters-data.js`,
+  `docs/curriculum/index.html`, and `index.html`, double check Chapter
+  8's entry is still correctly marked "Live" with a working `path`/
+  `href`, and double check `index.html`'s hero-stats block and "All
+  Chapters" intro paragraph are current** — two real gaps (Chapter 5's
+  missing `path`; `index.html`'s stale "4 of 13" hero stats and intro
+  copy) were each found and fixed one session late, during Chapters 6
+  and 7's builds respectively; Chapter 8's own session re-verified
+  Chapters 5-7's registration and found no staleness needing a fix, but
+  don't treat that clean result as proof a ninth session's gap can't
+  exist — re-verify Chapter 8's own registration specifically, and check
+  for any stale "N of 13 chapters" / "N of 6 modules" references
+  elsewhere in the repo (README.md, other docs) before assuming only
+  `index.html` needed the fix — the same "don't assume, verify"
+  discipline this file asks for citations, Ollama, and prior sessions'
+  registration fixes.
+- Do not build Chapters 10-13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline.

@@ -7,11 +7,11 @@
   rule applies to a module's `examPath`: set it to null until that
   module's written exam actually exists in assessments/written-exams/.
   Chapters 1-2 (Module 1, complete), Chapters 3-4 (Module 2, complete,
-  including its combined written exam), and Chapters 5-6 (Module 3, in
-  progress) are live as of this build -- see PROJECT_STATE.md for status.
-  Chapter 5's `path` was found missing (registered nowhere in this file)
-  during Chapter 6's build session and added here as a disclosed fix,
-  not a content change to Chapter 5 itself.
+  including its combined written exam), Chapters 5-7 (Module 3, complete),
+  and Chapter 8 (Module 4, in progress) are live as of this build -- see
+  PROJECT_STATE.md for status. Chapter 5's `path` was found missing
+  (registered nowhere in this file) during Chapter 6's build session and
+  added here as a disclosed fix, not a content change to Chapter 5 itself.
 */
 
 window.AIEFE_MODULES = [
@@ -94,7 +94,8 @@ window.AIEFE_MODULES = [
         id: "chapter-08",
         num: 8,
         title: "Cost Engineering: Tokens, Caching, and Model Routing",
-        description: "Real budgets, real controls -- not hoping the bill stays reasonable."
+        description: "Real budgets, real controls -- not hoping the bill stays reasonable.",
+        path: "chapters/chapter-08-cost-engineering-tokens-caching-and-model-routing/lesson.html"
       },
       {
         id: "chapter-09",

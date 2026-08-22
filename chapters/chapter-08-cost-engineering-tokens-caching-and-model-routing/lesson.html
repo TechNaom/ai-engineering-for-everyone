@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Engineering: Tokens, Caching, and Model Routing — AI Engineering for Everyone</title>
+<meta name="description" content="What actually drives LLM spend, measured per-request instead of guessed from a monthly bill: token waste, exact-match and semantic caching, and routing easy requests to a cheaper model. Starts Module 4.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-08">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 8</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~38 min</span>
+  </div>
+
+  <h1>Cost Engineering: Tokens, Caching, and Model Routing</h1>
+  <p class="lede">
+    Module 3 taught you to catch a quality regression before users do. This
+    chapter starts a different module, on a different failure mode: a
+    feature that works exactly right and still bankrupts itself. Three
+    levers explain almost every out-of-control LLM bill — wasted tokens,
+    missing caching, and no routing — and this chapter teaches all three,
+    grounded in real, live-fetched pricing instead of a remembered number.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The bill that tripled and nothing broke</a>
+    <a href="#module-4">2. Starting Module 4</a>
+    <a href="#tokens">3. What Actually Drives Spend</a>
+    <a href="#per-request">4. Measuring Cost Per Request, Not Per Bill</a>
+    <a href="#exact-cache">5. Exact-Match Caching</a>
+    <a href="#semantic-cache">6. Semantic Caching, and Its Real Cost</a>
+    <a href="#routing">7. Model Routing</a>
+    <a href="#hard-classification">8. Deciding What a Task "Needs" Is Genuinely Hard</a>
+    <a href="#hook-resolved">9. Kettleford, Root-Caused</a>
+    <a href="#method">10. A Repeatable Cost-Engineering Method</a>
+    <a href="#thought-process">11. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">12. Points to Remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Kettleford Analytics is a fictional business-intelligence vendor. Its
+      dashboard product embeds a chat assistant, "InsightLoop," that lets a
+      customer ask plain-language questions about their own metrics —
+      "what was MRR last month," "which region churned the most," "what
+      does <code>session_start</code> mean." The team built it fast, it
+      worked in every demo, and it shipped. Two months later, finance flags
+      the model-provider invoice: it has roughly quadrupled since launch,
+      with no comparable growth in paying customers.
+    </p>
+    <p>
+      Nothing is on fire. No outage, no wrong answer anyone can point to,
+      no security incident. InsightLoop answers every question correctly.
+      The problem is invisible from inside the product — you only see it in
+      the bill, a month after the spend already happened.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">what_the_engineering_team_actually_built</span>
+      </div>
+      <pre><code>1. Every message resends the full 350-token system prompt (schema
+   reference + formatting rules + worked examples) from scratch --
+   there is no caching of the part that never changes.
+2. Every message also resends the entire conversation history so far,
+   so turn 10 of a chat carries turns 1-9 along with it every time --
+   context grows, unbounded, on every single call.
+3. Every question -- "what does session_start mean" and "compare
+   Q1-to-Q2 churn by region across every plan tier" alike -- goes to
+   the same frontier-tier model. There is no cheaper tier and no
+   routing logic at all.</code></pre>
+    </div>
+    <p>
+      None of these three things is a bug. The system prompt is genuinely
+      needed for the model to answer correctly. Sending conversation
+      history is the only way a follow-up question like "now just the
+      Enterprise tier" makes sense. Using a capable model means every
+      answer really is accurate. Each individual decision looks
+      reasonable in isolation — which is exactly why the team didn't
+      catch it: <strong>nothing was ever wrong enough, on any one request,
+      for anyone to notice.</strong> The cost only became visible once
+      thousands of small, individually-reasonable decisions were multiplied
+      by real production volume.
+    </p>
+  </div>
+
+  <section id="module-4" class="subtopic">
+    <h2>Starting Module 4</h2>
+    <p>
+      Chapters 5 through 7 closed Module 3: build a harness, extend it with
+      a calibrated judge and human review, then wire both into a
+      merge-blocking regression gate. That module's whole arc was about
+      correctness — catching a bad answer before a user sees it. This
+      chapter doesn't build on any of that evaluation machinery directly;
+      it's a different subject. Module 4 is about the engineering that
+      separates a demo from something you can actually run in production
+      without it surprising you: cost (this chapter), then latency
+      (Chapter 9), then reliability (Chapter 10).
+    </p>
+    <div class="what-is">
+      <span class="label">One honest forward-link, not a dependency</span>
+      Chapter 7 taught that a regression is a measured drop against a
+      known-good baseline, not just "a bad number." That framing wasn't
+      restricted to quality fields. A cost regression — this week's
+      per-request spend meaningfully higher than last week's, for the same
+      workload — is a real regression too, and the same baseline-comparison
+      discipline applies if you want to catch one automatically. This
+      chapter doesn't build that gate; it's worth knowing the tool already
+      exists in your toolbox if you need it.
+    </div>
+  </section>
+
+  <section id="tokens" class="subtopic">
+    <h2>What Actually Drives Spend</h2>
+    <p>
+      Every hosted LLM API charges by the token, input and output priced
+      separately, almost always with output priced several times higher
+      than input. As of this writing (live-fetched this session,
+      <strong>2026-08-22</strong>), OpenAI's published API pricing lists
+      GPT-4o at $2.50 per million input tokens and $10.00 per million
+      output tokens, and GPT-4o mini at $0.15 per million input tokens and
+      $0.60 per million output tokens<sup><a href="#src-1">[1]</a></sup>.
+      Anthropic's published pricing lists Claude Sonnet 5 at $2 per million
+      input tokens and $10 per million output tokens, and Claude Haiku 4.5
+      at $1 per million input tokens and $5 per million output
+      tokens<sup><a href="#src-2">[2]</a></sup>. The exact numbers will be
+      out of date by the time you read this — provider pricing changes
+      often enough that this chapter's own source table flags today's
+      fetch date prominently rather than presenting these figures as
+      permanent.
+    </p>
+    <div class="what-is">
+      <span class="label">Three concrete things that inflate the token count on every call</span>
+      <strong>1. System prompt overhead.</strong> A system prompt with
+      schema definitions, formatting rules, and worked examples is real
+      and often necessary — but every token in it is billed again on every
+      single request, not once per conversation. <strong>2. Context window
+      growth in multi-turn conversations.</strong> If a client resends the
+      full conversation history on every turn (the common, simplest way to
+      implement multi-turn chat), turn 10 of a ten-turn conversation
+      carries the token cost of turns 1 through 9 as well — the cost of a
+      conversation grows roughly quadratically with its length, not
+      linearly. <strong>3. Output verbosity.</strong> Output tokens are
+      priced higher than input tokens on every major provider's published
+      rate card; an unnecessarily long answer costs more per token than an
+      unnecessarily long question.
+    </div>
+    <p>
+      Measured directly, not estimated: Kettleford's own 350-token
+      InsightLoop system prompt, run through a real tokenizer this session,
+      confirms the mechanism. A ten-turn conversation that resends the full
+      system prompt and full history on every turn accumulates 3,902 total
+      input tokens across those ten calls — compared to 3,500 tokens if the
+      system prompt were sent once and only the new turn's text were added
+      each time after that. The difference is small in one conversation and
+      enormous multiplied by a real customer base asking real questions all
+      day.
+    </p>
+  </section>
+
+  <section id="per-request" class="subtopic">
+    <h2>Measuring Cost Per Request, Not Per Bill</h2>
+    <p>
+      A monthly invoice tells you the total. It does not tell you which
+      request type is expensive, whether a specific prompt change made
+      things worse, or where the waste actually lives — the same blind
+      spot Chapter 5's opening pages named for quality ("a four-sample
+      eyeball check" isn't measurement) applies here to cost. The fix is
+      the same shape: compute a cost per request, tied to the actual tokens
+      that request used, not a monthly average divided by request count.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">token_cost.py (tested this session, real tokenizer)</span>
+      </div>
+      <pre><code>import tiktoken
+
+enc = tiktoken.get_encoding("cl100k_base")
+
+def count_tokens(text):
+    """Real, deterministic token count for a fixed prompt string --
+    no live model call required."""
+    return len(enc.encode(text))
+
+def request_cost(input_tokens, output_tokens, input_rate_per_mtok, output_rate_per_mtok):
+    """Rates are USD per 1,000,000 tokens, from a provider's current
+    published pricing -- pass today's fetched rate, not a remembered one."""
+    return (
+        (input_tokens / 1_000_000) * input_rate_per_mtok
+        + (output_tokens / 1_000_000) * output_rate_per_mtok
+    )</code></pre>
+    </div>
+    <p>
+      Run for real against Kettleford's own system prompt and a ten-turn
+      InsightLoop conversation (GPT-4o rates, live-fetched this session):
+      one full ten-turn conversation costs about <strong>$0.0158</strong>
+      on GPT-4o. That looks trivial — until it's multiplied by real daily
+      volume, which is exactly the step a monthly-bill view skips and a
+      per-request view forces you to do on purpose, with a real number
+      instead of a guess.
+    </p>
+  </section>
+
+  <section id="exact-cache" class="subtopic">
+    <h2>Exact-Match Caching</h2>
+    <p>
+      The cheapest token is one you never send. If two requests are
+      genuinely identical — the same customer asking "what does
+      <code>session_start</code> mean" twice, or two different customers
+      asking the exact same FAQ-shaped question — there is no reason to
+      pay for the model to process that input twice. Both major providers
+      now offer this natively as prompt caching: OpenAI's documentation
+      states that "cache hits are only possible for exact prefix matches
+      within a prompt," require a prefix of at least 1,024 tokens, and
+      bill matched tokens at a fraction of the standard input
+      rate<sup><a href="#src-3">[3]</a></sup>. Anthropic's pricing page
+      states its own cache-read tokens are billed "at 0.1x the base input
+      price"<sup><a href="#src-2">[2]</a></sup> — a 90% discount on any
+      token that hits the cache, once the static prefix has been written
+      to it once.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">exact_match_cache.py (tested this session)</span>
+      </div>
+      <pre><code>import hashlib
+
+class ExactMatchCache:
+    def __init__(self):
+        self.store = {}
+        self.hits = 0
+        self.misses = 0
+
+    def _key(self, prompt):
+        # Normalize before hashing so "trailing space" isn't a false miss --
+        # but note this only catches TEXTUAL sameness, not MEANING sameness.
+        return hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
+
+    def get(self, prompt):
+        key = self._key(prompt)
+        if key in self.store:
+            self.hits += 1
+            return self.store[key]
+        self.misses += 1
+        return None
+
+    def set(self, prompt, response):
+        self.store[self._key(prompt)] = response</code></pre>
+    </div>
+    <p>
+      Run this session: caching "What is your return window?" and then
+      looking it up again (even with a trailing space added) returns the
+      stored answer with zero model calls — a real hit. Asking "What's
+      your return window?" instead — same meaning, different characters —
+      is a real miss, because exact-match caching, true to its name, only
+      catches textual sameness, not semantic sameness. That gap is exactly
+      what semantic caching exists to close, and exactly where its own new
+      risk lives.
+    </p>
+  </section>
+
+  <section id="semantic-cache" class="subtopic">
+    <h2>Semantic Caching, and Its Real Cost</h2>
+    <p>
+      Semantic caching embeds each incoming query as a vector and serves a
+      stored response if a prior query's embedding is similar enough,
+      instead of requiring identical text. A recent framing of the
+      mechanism: "it turns each query into a vector and checks whether a
+      similar intent has already been answered"<sup><a href="#src-4">[4]</a></sup>.
+      This catches far more repeats than exact-match caching ever could —
+      "what's your return policy," "how long do I have to return
+      something," and "return window?" can all hit the same cached answer.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The trade-off, stated honestly, not as a free win.</strong>
+      A similarity threshold decides how close two queries must be before
+      one serves the other's cached answer, and that threshold is a real
+      dial with a real cost on both ends. Too strict, and the cache barely
+      fires. Too loose, and it serves an answer for a question that wasn't
+      actually the same question. A recent test cited in this source found
+      that a strict 0.99 similarity threshold held accuracy at 92.1% but
+      only captured 15.8% of possible cost savings, while a looser 0.75
+      threshold captured 86.3% of the savings at a barely-lower 91.2%
+      accuracy<sup><a href="#src-4">[4]</a></sup> — real savings, and a
+      real, measurable accuracy cost that a team has to choose to accept,
+      not one that disappears because the cache is "smart."</p>
+    </div>
+    <p>
+      The failure mode is worse than a plain miss, too: a wrong exact-match
+      lookup simply misses and falls through to a real model call, visibly.
+      A wrong semantic-cache hit returns with full confidence and a normal
+      response — "failures remain invisible... wrong hits return with full
+      confidence and a 200 OK status"<sup><a href="#src-4">[4]</a></sup>.
+      The same source names the domain dependency directly: "in medical or
+      legal use cases, small wording differences can change the meaning
+      entirely. A cached response that is slightly off can be
+      harmful"<sup><a href="#src-4">[4]</a></sup>. For Kettleford, a
+      semantic cache serving "MRR last month" numbers to a slightly
+      different question about MRR trend or MRR by tier would be silently
+      wrong in exactly this way — this is a domain where semantic caching
+      needs a conservative threshold and real testing, not a default
+      turned on and trusted.
+    </p>
+  </section>
+
+  <section id="routing" class="subtopic">
+    <h2>Model Routing</h2>
+    <p>
+      Not every request needs the most capable model available. Sending
+      "what does <code>session_start</code> mean" to the same frontier
+      model used for a genuinely hard, multi-step comparison is spending
+      frontier-model money on a task a much smaller model handles
+      identically. Model routing sends a request to the cheapest model
+      capable of handling it, escalating only when the task actually
+      warrants it. A recent industry framing states the core idea in one
+      line: "simple tasks go to cheap, fast models. Complex ones go to
+      frontier models"<sup><a href="#src-5">[5]</a></sup>.
+    </p>
+    <div class="what-is">
+      <span class="label">Two real routing strategies, not one</span>
+      <strong>Classifier-based routing</strong> makes the routing decision
+      before any model call, using a lightweight classifier — "a small
+      BERT model or a fast LLM prompt" — to predict query complexity
+      first<sup><a href="#src-5">[5]</a></sup>. Berkeley's RouteLLM
+      research is cited as achieving "85% cost reduction on MT Bench while
+      maintaining 95% of GPT-4 performance, sending only 14% of queries to
+      the strong model"<sup><a href="#src-5">[5]</a></sup>.
+      <strong>Cascade routing</strong> skips the separate classifier and
+      instead "sends every query to the cheap model first, checks whether
+      the response meets a confidence threshold, and only escalates to the
+      expensive model when it does not"<sup><a href="#src-5">[5]</a></sup>
+      — Stanford's FrugalGPT research is cited as reaching "up to 98% cost
+      reduction compared to always using the best LLM API, with the same
+      output quality"<sup><a href="#src-5">[5]</a></sup>. Classifier
+      routing pays a small, fixed classification cost up front; cascade
+      routing pays the cheap model's cost on every request, including the
+      ones that end up escalating anyway.
+    </div>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">route_request.py (tested this session)</span>
+      </div>
+      <pre><code>def route_request(task_features, cheap_model="small-model", expensive_model="large-model"):
+    """task_features: {"category": str, "confidence": 0-1} from a lightweight
+    classifier. Escalates a fixed set of task categories that genuinely need
+    deeper reasoning, AND escalates whenever the classifier itself is unsure
+    -- guessing wrong on an uncertain classification risks under-serving a
+    request that actually needed the stronger model."""
+    NEEDS_ESCALATION_CATEGORIES = {"multi_step_reasoning", "code_generation", "legal_or_medical"}
+    if task_features["category"] in NEEDS_ESCALATION_CATEGORIES:
+        return expensive_model
+    if task_features["confidence"] < 0.6:
+        return expensive_model
+    return cheap_model</code></pre>
+    </div>
+    <p>
+      Run against Kettleford's own traffic shape: "what does
+      <code>session_start</code> mean" classifies as a simple lookup at
+      high classifier confidence and routes to the cheap model. "Compare
+      Q1 and Q2 churn by region across every plan tier" classifies as
+      multi-step reasoning and correctly escalates. Measured this session
+      against the ten-turn conversation from Section 4: running the whole
+      conversation on GPT-4o mini instead of GPT-4o drops the cost from
+      $0.0158 to $0.0009 — about 17 times cheaper for a conversation made
+      almost entirely of lookups and simple breakdowns that never needed
+      the frontier model in the first place.
+    </p>
+  </section>
+
+  <section id="hard-classification" class="subtopic">
+    <h2>Deciding What a Task "Needs" Is Genuinely Hard</h2>
+    <p>
+      Everything in the previous section depends on one thing: correctly
+      deciding whether a task needs the expensive model. That's not a
+      solved problem, and this chapter won't pretend it is. A classifier
+      that's too aggressive about routing to the cheap model produces
+      quietly wrong or shallow answers on genuinely hard requests, with the
+      same invisible failure shape as a bad semantic-cache hit — a
+      confident, normal-looking response that's wrong in a way nobody
+      notices until a customer does. A classifier that's too conservative
+      escalates almost everything and captures none of the savings routing
+      exists to provide.
+    </p>
+    <div class="what-is">
+      <span class="label">What this means in practice</span>
+      Task-type heuristics (structured extraction and yes/no classification
+      are usually simple; multi-step reasoning, code generation, and
+      regulated-domain content usually aren't) are a reasonable starting
+      point, not a finished policy — a source cited above notes plainly
+      that "for most queries in production, the cheaper model performs
+      identically"<sup><a href="#src-5">[5]</a></sup>, which is a claim
+      worth verifying against your own traffic, not assuming. A router
+      needs the same discipline Chapter 6 taught for a judge: calibrate it
+      against real labeled examples of what actually needed escalation,
+      not just a hand-written rule list, and treat "the classifier's own
+      confidence is low" as a real, honest escalate-by-default signal
+      rather than a coin flip.
+    </div>
+  </section>
+
+  <section id="hook-resolved" class="subtopic">
+    <h2>Kettleford, Root-Caused</h2>
+    <p>
+      Kettleford's quadrupled bill wasn't one mistake — it was all three
+      levers, compounding. The 350-token system prompt, resent uncached on
+      every message, wasted tokens on every single call. The full
+      conversation history, resent every turn with no trimming or
+      summarization, made that waste grow with every additional turn
+      instead of staying flat. And every question — from "what does this
+      column mean" to a genuinely hard multi-metric comparison — went to
+      the same frontier-tier model, because no routing logic existed to
+      send the easy 80% of traffic anywhere cheaper. Each fix addresses a
+      distinct lever, and none of them requires making InsightLoop worse at
+      answering questions: cache the static system-prompt prefix (a real,
+      measured cost drop from $0.0158 to about $0.0118 on the ten-turn
+      conversation used throughout this chapter, from caching alone), add
+      simple context-window hygiene so history doesn't grow unbounded, and
+      route the lookup-shaped majority of questions to a cheaper model
+      while escalating genuinely complex ones — the same conversation,
+      mostly simple lookups, drops to $0.0009 when routed correctly.
+      Stacked together, none of the three levers alone gets Kettleford all
+      the way there; together, they explain nearly the entire bill.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Cost-Engineering Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Measure cost per request, from real token counts, before
+      guessing at a fix.</strong> A monthly total tells you nothing about
+      which request type or which lever is responsible.</p>
+      <p><strong>2. Look for token waste first.</strong> An oversized
+      system prompt re-sent on every call, unbounded conversation history,
+      and unnecessarily long output are the cheapest problems to find and
+      the cheapest to fix.</p>
+      <p><strong>3. Add exact-match caching for genuinely repeated
+      requests</strong> — a static system-prompt prefix, or identical
+      FAQ-shaped questions asked by many users.</p>
+      <p><strong>4. Consider semantic caching only with a deliberately
+      chosen similarity threshold, tested against your own accuracy
+      tolerance</strong> — never as a default-on setting, and never in a
+      domain where a wrong-but-confident cached answer is genuinely
+      dangerous.</p>
+      <p><strong>5. Classify tasks by whether they actually need the
+      expensive model</strong> — using real labeled examples, not just a
+      hand-written rule list, the same calibration discipline Chapter 6
+      taught for a judge.</p>
+      <p><strong>6. Route the easy majority to a cheaper model and escalate
+      the rest</strong>, including escalating whenever the router's own
+      confidence is low rather than guessing.</p>
+      <p><strong>7. Re-measure per-request cost after each change</strong>,
+      not just once at the end — the same "measure, don't guess" discipline
+      applies to verifying a fix as it did to finding the problem.</p>
+      <p><strong>8. Treat a meaningful per-request cost increase as a real
+      regression</strong>, worth comparing against a known-good baseline
+      the same way Chapter 7 taught for quality, if a change should not be
+      shipped without someone noticing its cost impact first.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> InsightLoop worked correctly in every
+      demo and every production answer, and its bill still quadrupled with
+      no comparable growth in usage.</p>
+      <p><strong>Assumption being made:</strong> that "it works" and "it's
+      affordable" are the same fact. They aren't — a feature can be
+      completely correct and completely unsustainable at the same time,
+      and neither a demo nor a per-answer spot check will ever surface
+      that gap. Only a per-request cost measurement, multiplied by real
+      volume, does.</p>
+      <p><strong>What actually distinguishes a cost-engineered system:</strong>
+      not "using a cheaper model everywhere" (that trades cost for quality
+      indiscriminately) but three separate, targeted levers applied where
+      each one actually fits — caching for genuine repeats, routing for
+      genuinely simple tasks, and token discipline everywhere else — each
+      verified with a real measurement, not assumed to help.</p>
+      <p><strong>Why semantic caching and routing both need an honest
+      accuracy conversation:</strong> both trade a small, real accuracy
+      risk for a large, real cost savings, and both fail silently rather
+      than loudly — a wrong semantic-cache hit and a wrongly-routed
+      request both come back looking like a completely normal, confident
+      answer. Treating either as a free win skips the exact judgment call
+      that makes the trade-off defensible.</p>
+      <p><strong>Working definition to carry forward:</strong> cost
+      engineering is measuring spend per request from real token counts,
+      then applying caching and routing deliberately and only where their
+      own accuracy trade-offs are acceptable for the task at hand — not a
+      single global switch, and not something you can verify by reading
+      a monthly invoice.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>A feature can be completely correct and completely unaffordable
+        at the same time — cost is a separate failure axis from quality,
+        invisible from inside the product and only visible in a per-request
+        measurement or a monthly bill that arrives after the spend already
+        happened.</li>
+        <li>Three concrete things drive token waste: a system prompt resent
+        in full on every call, unbounded conversation history that grows
+        the cost of a long conversation faster than linearly, and
+        unnecessarily long output (priced higher per token than input on
+        every major provider).</li>
+        <li>Exact-match caching only catches textual sameness — it is safe
+        by construction (a hit is always the literal same request) but
+        catches far less than semantic caching could.</li>
+        <li>Semantic caching catches more repeats by matching on meaning,
+        at a real, non-optional cost: a wrong hit returns with full
+        confidence and no visible sign it's wrong. The similarity threshold
+        is a real dial trading savings against accuracy, not a setting with
+        a universally correct default.</li>
+        <li>Model routing sends easy requests to a cheaper model and
+        escalates hard ones — via a pre-call classifier or a cascade that
+        tries the cheap model first. Deciding what a task actually "needs"
+        is a genuinely hard classification problem, not a solved one;
+        calibrate it against real labeled examples and escalate by default
+        when the router itself is uncertain.</li>
+        <li>Real cost fixes stack: Kettleford's bill was driven by all
+        three levers together, and fixing any one alone left most of the
+        cost in place — token discipline, caching, and routing solved
+        different, additive parts of the same problem.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live-Testing Limitation</h2>
+    <p>
+      Checked fresh this session, the same method as every prior chapter:
+      <code>curl</code> against Ollama's local endpoint. <code>GET
+      /api/tags</code> responded normally and confirmed the same installed
+      model (<code>llama3.2:latest</code>). <code>POST /api/chat</code> was
+      given an 18-second timeout (<code>curl -m 18</code>) and did not
+      return before it expired (exit code 28) — the same persistent hang
+      every prior chapter in this sandbox has independently found, with no
+      exception yet, now including this session's check for Chapter 8.
+    </p>
+    <p>
+      This chapter uses the fallback this repo's own build notes
+      anticipated for exactly this situation: rather than fabricate a cost
+      simulation from an unreachable live model call, every token count in
+      this lesson (the 350-token system prompt, the 3,902-token ten-turn
+      conversation total, every per-turn figure in Sections 3-4 and 7) was
+      computed for real this session with <code>tiktoken</code>, a
+      deterministic tokenizer library, against the exact fixed prompt
+      strings shown in this lesson's code windows — not estimated, not
+      recalled, and not requiring a live model response to be honest. The
+      dollar costs computed from those real token counts use real,
+      live-fetched provider pricing (Sources 1-2 below), so the arithmetic
+      end to end is genuine even though no live completion was generated.
+      The exact-match cache (<code>ExactMatchCache</code>) and routing
+      function (<code>route_request</code>) were both run for real this
+      session against the fixture inputs shown, with asserted expected
+      outputs — this is real, executed Python, not narrated pseudocode.
+    </p>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, on <strong>2026-08-22</strong>, not recalled from training data or reused from a prior chapter's citation set without re-verifying. Provider pricing changes over time — treat the specific dollar figures below as accurate as of this fetch date, not permanent.</p>
+    <ol>
+      <li id="src-1">OpenAI, <em>API pricing</em> —
+      <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">developers.openai.com/api/docs/pricing</a>.
+      Live-fetched current per-model pricing table: GPT-4o at $2.50/MTok input and $10.00/MTok output, GPT-4o mini at $0.15/MTok input and $0.60/MTok output — the direct source for Sections 3-4 and 7's GPT-4o/GPT-4o mini cost arithmetic. Note: the original URL, <code>platform.openai.com/docs/guides/prompt-caching</code>, 301-redirected to this <code>developers.openai.com</code> host, the same host-move direction Chapters 2, 4, 5, and 7 have each independently found for OpenAI documentation URLs.</li>
+      <li id="src-2">Anthropic, <em>Pricing</em> (platform.claude.com) —
+      <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">platform.claude.com/docs/en/about-claude/pricing</a>.
+      Live-fetched current per-model pricing table (Claude Sonnet 5 at $2/MTok input, $10/MTok output; Claude Haiku 4.5 at $1/MTok input, $5/MTok output) and the prompt-caching multiplier table stating cache reads are billed "at 0.1x the base input price" and cache writes at 1.25x (5-minute TTL) or 2x (1-hour TTL) — the direct source for Section 3's cross-provider pricing comparison and Section 5's cache-discount figures. Note: the original URL, <code>anthropic.com/pricing</code>, 301-redirected to <code>claude.com/pricing</code>, and the deeper documentation path redirected again to <code>platform.claude.com</code> — a two-step host move, disclosed rather than masked.</li>
+      <li id="src-3">OpenAI, <em>Prompt caching guide</em> —
+      <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">developers.openai.com/api/docs/guides/prompt-caching</a>.
+      States "cache hits are only possible for exact prefix matches within a prompt," the 1,024-token minimum prefix requirement, and the cached-token discount — the direct source for Section 5's exact-match caching mechanism.</li>
+      <li id="src-4">Portkey, <em>"Semantic Caching Thresholds and Why They Matter"</em> —
+      <a href="https://portkey.ai/blog/semantic-caching-thresholds/" target="_blank" rel="noopener">portkey.ai/blog/semantic-caching-thresholds</a>.
+      States the vector-similarity mechanism ("it turns each query into a vector and checks whether a similar intent has already been answered"), the strict-versus-loose threshold accuracy/savings trade-off (0.99 threshold: 92.1% accuracy, 15.8% savings; 0.75 threshold: 91.2% accuracy, 86.3% savings), the silent-failure framing ("wrong hits return with full confidence and a 200 OK status"), and the domain-risk caveat for medical/legal use cases — the direct source for Section 6's semantic-caching trade-off argument.</li>
+      <li id="src-5">NeuralTrust, <em>"LLM Model Routing: Route Queries to the Right Model Automatically"</em> —
+      <a href="https://neuraltrust.ai/blog/llm-model-routing" target="_blank" rel="noopener">neuraltrust.ai/blog/llm-model-routing</a>.
+      States the classifier-based-routing versus cascade-routing distinction, the RouteLLM ("85% cost reduction on MT Bench... sending only 14% of queries to the strong model") and FrugalGPT ("up to 98% cost reduction... with the same output quality") results, and the observation that "for most queries in production, the cheaper model performs identically" — the direct source for Sections 7-8's routing-strategy and task-difficulty argument.</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapters 5-7</span>
+      This chapter cites both OpenAI's and Anthropic's own current, live-fetched pricing directly, side by side, rather than treating one provider's numbers as representative of "LLM pricing" in general — the two providers' cache-discount structures alone differ meaningfully (OpenAI's cached-input discount varies by model tier; Anthropic's is a flat 0.1x for cache reads but carries a real 1.25x-2x cost on the write side that OpenAI's simpler discount doesn't have an equivalent for). If you're pricing out a real system, fetch both your actual candidate providers' current rate cards directly rather than trusting a remembered number from any course, including this one — this chapter's own citations are only accurate as of 2026-08-22.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 8 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

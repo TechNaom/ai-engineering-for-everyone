@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Engineering: Tokens, Caching, and Model Routing Project — AI Engineering for Everyone</title>
+<meta name="description" content="Apply Chapter 8's full cost-engineering method to diagnose and fix Quorum Health Diagnostics Network's PanelBrief.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-08">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 8 Project</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+  <h1>Project: Diagnose and Fix PanelBrief's Cost Problem</h1>
+  <p>
+    Quorum Health Diagnostics Network is a fictional diagnostics-lab
+    operator. Its patient-facing tool "PanelBrief" reads a completed lab
+    panel and drafts a plain-language explanation of the results, then
+    answers follow-up questions in a chat thread — a 900-token clinical
+    glossary resent uncached on every message, a roughly 250-token block
+    of this specific patient's own lab values, and about 180 tokens of
+    output per turn. Finance has flagged a cost increase; the team has
+    never measured a per-request cost before now.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    This is the Chapter 8-specific version of the same shape Chapters 5-7's
+    projects used — not "build a production cost-monitoring pipeline," but
+    "apply this chapter's token-waste diagnosis, caching-plan design,
+    cost-computation, and routing disciplines, correctly, to a system the
+    lesson never showed you the answer for," including the harder judgment
+    call of recognizing when routing genuinely doesn't help, because a
+    workload's traffic already all needs the stronger model.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the caching-plan design, the
+    cost computation and finding, the routing decision, the
+    routing-investment judgment, and the incident classification, then run
+    <code>python3 starter.py</code> to see a structural self-check (Parts
+    1 and 4's reasoning fields are open-ended, so it verifies completeness
+    and the objectively checkable facts about PanelBrief's fixture data
+    and incident history, not one exact wording throughout). Compare
+    against <code>solution.py</code>, then self-grade against
+    <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>Three PanelBrief request components to design a caching plan for, real token counts and live-fetched pricing to compute a per-request cost with and without caching, a routing scenario, a routing-investment judgment call, and 4 real incidents from PanelBrief's own cost history.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A justified per-component caching plan (exact-match versus no-cache); a correct cost computation and finding; a routing decision that correctly applies a category-based escalation rule; an honest judgment about whether building a router is even worth it for this traffic mix; and a correct classification of all 4 incidents, including the same unaddressed-token-waste failure shape the lesson's own hook demonstrated.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference response scoring a full 20/20 — not the only correct response, since Parts 1 and 4's reasoning fields are intentionally open-ended.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>
