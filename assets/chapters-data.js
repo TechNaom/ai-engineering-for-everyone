@@ -6,10 +6,12 @@
   set a placeholder path, or sidebar/home will link to a 404. The same
   rule applies to a module's `examPath`: set it to null until that
   module's written exam actually exists in assessments/written-exams/.
-  Chapters 1-2 (Module 1, complete) and Chapters 3-4 (Module 2, now
-  complete, including its combined written exam) are live as of this
-  build -- see PROJECT_STATE.md for status and why the course stopped
-  there.
+  Chapters 1-2 (Module 1, complete), Chapters 3-4 (Module 2, complete,
+  including its combined written exam), and Chapters 5-6 (Module 3, in
+  progress) are live as of this build -- see PROJECT_STATE.md for status.
+  Chapter 5's `path` was found missing (registered nowhere in this file)
+  during Chapter 6's build session and added here as a disclosed fix,
+  not a content change to Chapter 5 itself.
 */
 
 window.AIEFE_MODULES = [
@@ -64,13 +66,15 @@ window.AIEFE_MODULES = [
         id: "chapter-05",
         num: 5,
         title: "Building an Evaluation Harness",
-        description: "Golden sets, metrics, and a real harness you can run against any pipeline."
+        description: "Golden sets, metrics, and a real harness you can run against any pipeline.",
+        path: "chapters/chapter-05-building-an-evaluation-harness/lesson.html"
       },
       {
         id: "chapter-06",
         num: 6,
         title: "LLM-as-Judge and Human-in-the-Loop Evaluation",
-        description: "When an LLM judge is trustworthy, and when a human has to be in the loop."
+        description: "When an LLM judge is trustworthy, and when a human has to be in the loop.",
+        path: "chapters/chapter-06-llm-as-judge-and-human-in-the-loop-evaluation/lesson.html"
       },
       {
         id: "chapter-07",

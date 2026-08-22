@@ -30,11 +30,11 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-5 are complete — Module 1, Module 2, and Chapter 5 (starting
-Module 3) are all fully shipped**, including Module 2's combined written
-exam. This repo builds one chapter at a time, validated before scaling,
-per the TechNaom master workflow. Chapter 6 and beyond are intentionally
-NOT built yet.
+Chapters 1-6 are complete — Module 1, Module 2, and Chapters 5-6
+(Module 3, in progress) are all fully shipped**, including Module 2's
+combined written exam. This repo builds one chapter at a time, validated
+before scaling, per the TechNaom master workflow. Chapter 7 and beyond
+are intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -104,6 +104,27 @@ NOT built yet.
   persisted run history. Explicitly builds on Chapter 3's before/after
   check and Chapter 4's schema-valid-vs-correct finding rather than
   re-deriving either.
+- **Chapter 6 ("LLM-as-Judge and Human-in-the-Loop Evaluation") is built
+  and live** — continues Module 3, built fresh this session. Hook:
+  Cascadeworks Software's "TicketRecap" — a correctly-built Chapter
+  5-style harness reports a perfect score right after a prompt change,
+  because the free-text summary field it scored had no scoring method
+  at all (not a coverage gap like Chapter 5's Sable Ridge hook — a
+  structural scoring gap), so the change's real quality regression was
+  invisible to it. Explicitly resolves the exact gap Chapter 5's own
+  lesson named and left open. Teaches anchored rubric design, judge-
+  model choice, all four documented judge failure modes (self-
+  preference, position, verbosity, drift), calibrating a judge against
+  real human labels with a stated trust bar, and a cost-aware
+  human-in-the-loop sampling/escalation policy for when a judge still
+  isn't enough — plus an explicit contrast of all four evaluation
+  mechanisms this course now teaches (Chapter 3's before/after check,
+  Chapter 5's harness, this chapter's judge, this chapter's human
+  review) at their real cost/scale trade-offs. Also fixed a real,
+  pre-existing gap found this session: `assets/chapters-data.js` was
+  missing Chapter 5's `path` entirely, leaving it unreachable from site
+  navigation since it shipped — fixed alongside Chapter 6's own
+  registration. See `quality-audits/chapter-06-audit.md`.
 
 ## Naming conventions
 
@@ -166,25 +187,26 @@ NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-5 are
-complete — Module 1, Module 2, and Chapter 5 (starting Module 3) are all
-fully shipped.** Chapter 6, "LLM-as-Judge and Human-in-the-Loop
-Evaluation," is the next chapter to build. See `PROJECT_STATE.md`'s
-"Next Recommended Task" section for detailed, session-specific build
-notes (what Chapter 5 already built that Chapter 6 should reuse rather
-than re-derive, what's genuinely new material for Chapter 6, the current
+**Discovery, curriculum map, repo scaffold, and Chapters 1-6 are
+complete — Module 1, Module 2, and Chapters 5-6 (Module 3, in progress)
+are all fully shipped.** Chapter 7, "Regression Testing LLM Pipelines,"
+is the next chapter to build. See `PROJECT_STATE.md`'s "Next
+Recommended Task" section for detailed, session-specific build notes
+(what Chapters 5-6 already built that Chapter 7 should reuse rather
+than re-derive, what's genuinely new material for Chapter 7, the current
 fictional-org exclusion list, the Module 3 assessment shape to scope or
 honestly defer, and the Ollama/citation re-verification discipline to
 repeat).
 
 ## Next task after that
 
-Once Chapter 6 ships: **Chapter 7, "Regression Testing LLM Pipelines"**
-— completes Module 3 with CI-for-prompts (merge-blocking evaluation
-gates), building on Chapter 5's harness and Chapter 6's judge/human
-review rather than re-deriving either. Likely also where Module 3's
-combined assessment ("build-and-run an evaluation harness against a
-provided pipeline") becomes buildable in full. One chapter at a time,
+Once Chapter 7 ships, Module 3 is complete and its combined assessment
+("build-and-run an evaluation harness against a provided pipeline")
+likely becomes buildable in full — check `CURRICULUM_MAP.md` and decide
+whether to build it in the same session as Chapter 7 or as its own
+follow-up session. After that: **Chapter 8, "Cost Engineering: Tokens,
+Caching, and Model Routing,"** starts Module 4 (Production Engineering:
+Cost, Latency, Reliability). One chapter at a time,
 validated before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)

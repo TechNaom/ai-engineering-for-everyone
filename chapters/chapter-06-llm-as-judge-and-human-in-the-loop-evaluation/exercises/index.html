@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM-as-Judge and Human-in-the-Loop Evaluation Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for LLM-as-Judge and Human-in-the-Loop Evaluation.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-06">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 6 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: LLM-as-Judge and Human-in-the-Loop Evaluation</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from
+    the lesson's Cascadeworks Software/TicketRecap hook:
+    <strong>Alderbrook Restaurant Group</strong>, a fictional
+    multi-location restaurant company. Its internal tool "ReviewSense"
+    reads a public online review and drafts a response for a manager to
+    approve and post. Applying the chapter's discipline to a fresh
+    system, from scratch, is the point; recalling the lesson's answers
+    by heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — judge
+    calibration arithmetic, a trust-bar decision, human-review sampling
+    arithmetic, escalation trigger classification, and method ordering,
+    not just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Scoring-method classification</h3>
+    <p>Classify four checks as deterministic (exact match, length limit, required substring) or non-deterministic (a model-based judge is genuinely needed).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Bias identification</h3>
+    <p>Classify four judge behaviors as self-preference, position, verbosity, or drift bias.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Rubric quality audit</h3>
+    <p>Classify four rubric descriptions as anchored (named, concrete levels) or vague (no fixed reference).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Judge calibration arithmetic</h3>
+    <p>Compute the agreement rate between a judge's scores and real human labels, with a tolerance of one rubric point.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Trust-bar decision</h3>
+    <p>Decide whether a calibrated judge clears the stated trust bar for unsupervised production use.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Human-review sampling arithmetic</h3>
+    <p>Compute the total number of cases a human reviews in a typical week, combining priority sampling with a baseline random sample.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Escalation trigger classification</h3>
+    <p>Decide which of five case attributes should, on their own, trigger mandatory human review.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of this chapter's judge-and-human-loop build method back into the correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

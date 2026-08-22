@@ -1,10 +1,11 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
-Last updated: 2026-08-22 (Chapter 5, "Building an Evaluation Harness,"
-complete — **starts Module 3 (Evaluation-Driven Development)**. Module 1
-and Module 2 were already fully shipped as of 2026-08-15. Stopped here
-per the ecosystem's one-chapter-at-a-time discipline; see "Next
-Recommended Task" below for Chapter 6's build notes.)
+Last updated: 2026-08-22 (Chapter 6, "LLM-as-Judge and Human-in-the-Loop
+Evaluation," complete — **continues Module 3 (Evaluation-Driven
+Development)**. Module 1 and Module 2 were already fully shipped as of
+2026-08-15; Chapter 5 shipped earlier the same day. Stopped here per the
+ecosystem's one-chapter-at-a-time discipline; see "Next Recommended
+Task" below for Chapter 7's build notes.)
 
 ## Course Objective
 
@@ -325,12 +326,72 @@ grade, interview-ready, original content only).
 - [x] **Step 5: Validation (through Chapter 5)** — `scripts/local_check.sh`
       passes all 6 checks clean.
 
+- [x] **Chapter 6 built and live — "LLM-as-Judge and Human-in-the-Loop
+      Evaluation," continuing Module 3.** Hook: Cascadeworks Software's
+      "TicketRecap" — a correctly-built Chapter 5-style golden-set
+      harness reports a perfect 1.0 score right after a prompt change,
+      because the free-text summary field it was scoring had no
+      scoring method at all, deterministic or otherwise, so the change's
+      real degradation (summaries becoming terse, unhelpful boilerplate)
+      was invisible to it. A genuinely different failure shape from
+      Chapter 5's Sable Ridge hook (a coverage gap in a working
+      measurement) — this one is a structural scoring gap. Explicitly
+      resolves the exact gap Chapter 5's own lesson named and left open
+      (the `check_summary_reads_naturally`-shaped field) by teaching
+      anchored rubric design, judge-model choice (a model distinct from
+      the generator, to avoid the most direct self-preference risk), all
+      four documented judge failure modes (self-preference, position,
+      verbosity, drift), calibrating a judge against real human labels
+      with a stated trust bar, and a cost-aware human-in-the-loop
+      sampling and escalation policy (priority triggers plus a random
+      baseline backstop) for when a calibrated judge still isn't
+      sufficient alone. Contrasts all four evaluation mechanisms this
+      course now teaches (Chapter 3's before/after check, Chapter 5's
+      deterministic harness, this chapter's judge, this chapter's
+      human-in-the-loop review) at their real cost/scale trade-offs, per
+      the explicit build instruction to contrast against Chapter 3, not
+      just Chapter 5. 8 exercises (5 production-gear: judge calibration
+      arithmetic, a trust-bar decision, human-review sampling
+      arithmetic, escalation trigger classification, method ordering)
+      on Alderbrook Restaurant Group/ReviewSense, `solution.py` scores
+      21/21; 8 practice scenarios across 8 fresh orgs, `solution.py`
+      scores 8/8; a real, gradeable project — calibrating a judge and
+      designing human-in-the-loop review for a third org, Thornhollow
+      Delivery Co-op/SupportScribe — `solution.py` passes 10/10
+      structural checks, argued 20/20 against `RUBRIC.md`. Grounded in 6
+      sources verified live this session (Deepchecks on judge
+      calibration and bias; an arXiv paper on self-preference bias,
+      whose PDF returned unparseable binary content on first fetch —
+      its abstract page was fetched instead and returned clean text,
+      disclosed rather than silently substituted; Confident AI and
+      Braintrust on human-review sampling; Databricks on the HITL
+      cost/latency trade-off; and AWS Bedrock's judge-evaluation
+      architecture docs). Honest Ollama re-check disclosed directly in
+      the lesson text — same result as every prior chapter (`/api/tags`
+      OK, `/api/chat` timed out at 18s, `curl` exit code 28), with the
+      lesson noting this matters even more for this chapter since a
+      judge needs a real model call twice over.
+- [x] **Registration gap found and fixed**: `assets/chapters-data.js`
+      was missing a `path` entry for Chapter 5 entirely (Chapter 5 was
+      built and live in the file system, but unreachable from the
+      site's homepage, sidebar, or roadmap navigation). Fixed this
+      session alongside registering Chapter 6, since shipping Chapter 6
+      as reachable while leaving its own prerequisite unreachable would
+      have been a worse navigation state, not a neutral one. Chapter 5's
+      `lesson.html` content was not touched — only its registration
+      entry in `chapters-data.js` and its roadmap card in
+      `docs/curriculum/index.html` (previously "Chapter 5 — Soon" with
+      no `href`). See `quality-audits/chapter-06-audit.md` for the full
+      disclosure.
+- [x] **Step 5: Validation (through Chapter 6)** — `scripts/local_check.sh`
+      passes all 6 checks clean.
+
 ## Pending / Not Started
 
-- [ ] **Chapter 6 and beyond** — intentionally NOT built this session.
+- [ ] **Chapter 7 and beyond** — intentionally NOT built this session.
       This course builds one chapter at a time, validated before
-      scaling — Chapter 5 (starting Module 3) is now complete; Chapter 6
-      ("LLM-as-Judge and Human-in-the-Loop Evaluation") is the natural
+      scaling — Chapter 6 (continuing Module 3) is now complete; Chapter 7
+      ("Regression Testing LLM Pipelines") is the natural
       next chapter. See "Next Recommended Task" below.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
       deliberately, per the task's explicit instruction not to push or
@@ -353,7 +414,18 @@ grade, interview-ready, original content only).
   4's citation pass found all 6 sources clean (the same two OpenAI URLs
   moved hosts again, in the same direction Chapter 2 already found —
   followed and disclosed, not masked; no bot-gate or dead-link issues
-  this time). All local checks pass as of this commit.
+  this time). Chapter 5's citation pass found all 5 sources clean (one
+  host-move, same direction as before, disclosed). Chapter 6's citation
+  pass found 6 of 6 sources readable and on-topic; one source's PDF
+  fetch returned unparseable binary content, worked around by fetching
+  the same paper's abstract page instead (disclosed in
+  `quality-audits/chapter-06-audit.md`, a different failure mode than a
+  dead or gated link). A separate, unrelated gap was also found and
+  fixed this session: `assets/chapters-data.js` had never been given a
+  `path` entry for Chapter 5, leaving it built but unreachable from site
+  navigation since it shipped — fixed alongside Chapter 6's own
+  registration, disclosed in the same audit file. All local checks pass
+  as of this commit.
 
 ## Open Decisions
 
@@ -371,8 +443,10 @@ grade, interview-ready, original content only).
   Chapter 4 builds out the output-contract depth Chapter 2 deliberately
   deferred and Chapter 3 explicitly pointed forward to, and explicitly
   scopes itself against Module 3's future evaluation-harness content
-  rather than overlapping it. Chapters 5-13 remain to be built, one at
-  a time.
+  rather than overlapping it. Module 3 is now in progress: Chapter 5
+  (the harness) and Chapter 6 (LLM-as-judge/human-in-the-loop) are both
+  built with no positioning issues surfaced during either build; Chapter
+  7 (regression testing/CI-for-prompts) remains, plus Chapters 8-13.
 
 ## Design Standards
 
@@ -382,77 +456,86 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 6, "LLM-as-Judge and Human-in-the-Loop Evaluation"** —
-continues Module 3 (`docs/curriculum/CURRICULUM_MAP.md`, Chapters 5-7).
-Chapter 5 owns the harness itself (done); Chapter 6 owns LLM-as-judge/
-human-in-the-loop; Chapter 7 owns regression testing/CI-for-prompts.
-Module assessment ("build-and-run an evaluation harness against a
-provided pipeline") likely only makes full sense once Chapter 7 exists —
-Chapter 6 should either scope a chapter-appropriate slice or explicitly
-defer with a stated reason, same honest-deferral discipline as before.
+**Build Chapter 7, "Regression Testing LLM Pipelines"** — completes
+Module 3 (`docs/curriculum/CURRICULUM_MAP.md`, Chapters 5-7). Chapter 5
+owns the harness itself (done); Chapter 6 owns LLM-as-judge/
+human-in-the-loop (done); Chapter 7 owns regression testing and
+CI-for-prompts — wiring Chapters 5-6's harness (now including a
+calibrated judge and a human-review policy) into a gate that blocks a
+bad change before it ships. Module 3's combined assessment
+("build-and-run an evaluation harness against a provided pipeline")
+likely becomes fully buildable once Chapter 7 exists — check whether it
+makes sense to build it this session or whether Chapter 7's own
+lesson/exercises/practice/project are enough for one session, same
+one-chapter-at-a-time discipline as every prior chapter.
 
-Real build notes from this session, so Chapter 6 doesn't re-derive or
-re-litigate what Chapters 1-5 already settled:
+Real build notes from this session, so Chapter 7 doesn't re-derive or
+re-litigate what Chapters 1-6 already settled:
 
-- **Don't re-teach Chapter 5's harness mechanics** (golden sets,
-  deterministic scoring, smoke-vs-real-eval, swappable model interface,
-  run history) — assume a learner who just finished Chapter 5 already
-  has a working harness. Chapter 6's genuinely new material: when
-  deterministic scoring genuinely can't work (open-ended, subjective, or
-  free-text outputs — Chapter 5's own `check_summary_reads_naturally`
-  example is exactly this case, already flagged as non-deterministic but
-  not yet resolved), how to build and calibrate an LLM-judge (rubric
-  design, judge-model choice, judge drift/self-preference bias, scoring
-  a judge against human labels), and when a judge still isn't enough and
-  a human-in-the-loop review step is the right call (cost/latency
-  trade-off, sampling strategy, escalation triggers). Cite back to
-  Chapter 5 by name for the harness plumbing rather than rebuilding it.
+- **Don't re-teach Chapter 5's harness mechanics or Chapter 6's judge/
+  human-loop discipline** — assume a learner who just finished Chapter 6
+  already has a working harness (golden sets, deterministic scoring,
+  smoke-vs-real-eval, swappable model interface, run history) with a
+  calibrated judge scoring the fields deterministic checks can't reach,
+  and a human-review sampling/escalation policy for the rest. Chapter
+  7's genuinely new material: wiring that combined harness into a
+  regression-testing / CI-for-prompts process — a merge-blocking
+  evaluation gate, what "regression" means precisely (a score drop
+  against the last known-good baseline, not just any score below 100%),
+  how to set a pass/fail threshold per field/category, how the gate
+  should treat the judge's score differently from a deterministic
+  check's score (a judge score is a proxy with a trust bar, per Chapter
+  6 — the gate design should account for that, not treat it as
+  equally certain), and how a flagged-but-uncertain case should route
+  to Chapter 6's human-review policy rather than silently blocking or
+  silently passing. Cite back to Chapter 5 and Chapter 6 by name for the
+  harness/judge/human-loop plumbing rather than rebuilding any of it.
 - **New fictional org needed, distinct from every org used so far** —
-  see `quality-audits/chapter-04-audit.md` and (once written)
-  `quality-audits/chapter-05-audit.md` for the running list across this
-  repo and `ai-security-for-everyone`; extend rather than restart it.
-  Chapters 1-4 orgs: Northfield Logistics/Wayfinder, ClearDesk,
-  BillBuddy/Alderwood Utilities, PulseNews, BrightPath Tutoring,
-  Solstice Realty, Anchorline Insurance, Cedarview Bank, Harborline
-  Freight, Meridian Health Records, Fernbrook Municipal Services (Ch1);
-  Thornwell Brokerage/PortfolioPilot, Driftwood Grocers/SubSwap, Amberlea
-  Dental Group/SmileLine, Ashford Parcel, Bellwood Health Clinic,
-  Cranmoor Legal Aid, Windmere Retail, Oakstead Credit Union, Pinehaven
-  Telecom, Rosewick Manufacturing, Talbridge University (Ch2); Larkspur
-  Outfitters/ReplyForge, Hollowridge Media/DraftDesk, Ferncroft
-  Veterinary Clinics, Bramhall Home Services, Coldwater Kayak Co., Instep
-  Footwear, Nettlewood Nonprofit Alliance, Sparrow Ridge Gaming, Vantage
-  Point Automotive, Marrow & Finch Bakery Co., Hazelbourne Insurance
-  Group/ClarityDraft (Ch3); Gladstone Benefits/BenefitsBot, Thornbury
-  Travel/TripCraft, Cattleman's Ridge Veterinary Supply, Ashgrove
-  Property Management, Pinnacle Fitness Studios, Redshaw Auto Parts,
-  Colby Creek Software, Fenwick Legal Services, Openfield Agriculture
-  Co-op, Twin Rivers Grain Cooperative, Wrenfield Data Systems/
-  ExpenseGuard (Ch4). **Chapter 5 orgs, also now taken**: Sable Ridge
-  Insurance/ClaimScribe (lesson), Copperfield Municipal Transit/
-  RiderLine (exercises), Fairhaven Municipal Water Utility, Briarcliff
-  Dental Group, Kestrel Peak Ski Resort, Oldfield Grain Exchange,
-  Thistledown Home Health, Marchbanks Legal Aid Clinic, Corvid Bay
-  Logistics, Elmsworth Community College (practice), Cobalt Ridge
-  Outdoor Gear/ReturnScout (project).
+  see `quality-audits/chapter-06-audit.md` for the full running list
+  across this repo and `ai-security-for-everyone`; extend rather than
+  restart it. Full list through Chapter 6 (44 orgs across this repo,
+  plus `ai-security-for-everyone`'s own list) is reproduced in
+  `quality-audits/chapter-06-audit.md`'s "Fictional-org exclusion check"
+  section — read that section directly rather than this file, so the
+  list doesn't have to be duplicated and kept in sync in two places.
+  **Chapter 6 orgs, now also taken**: Cascadeworks Software/TicketRecap
+  (lesson), Alderbrook Restaurant Group/ReviewSense (exercises),
+  Millbrook Public Library, Sunderland Youth Soccer League, Foxglove
+  Botanical Gardens, Emberton Radio Network, Woodmere Senior Living,
+  Quarrytown Auto Auction, Gantry Freight Brokers, Blythedale Museum of
+  Natural History (practice), Thornhollow Delivery Co-op/SupportScribe
+  (project).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
   source. Every chapter so far has caught at least one host-move,
-  bot-gate, or expired-cert issue — don't assume a sixth session's
-  fetches will all come back clean without testing. One live finding
-  from Chapter 5 worth carrying forward: OpenAI's own Evals *platform*
-  (as opposed to the docs page content) is slated for deprecation
-  (read-only 2026-10-31, shutdown 2026-11-30) — if Chapter 6 cites or
-  recommends OpenAI Evals as a tool (not just a concept source), disclose
-  this directly rather than silently recommending a sunsetting product.
+  bot-gate, expired-cert, or unparseable-fetch issue — don't assume a
+  seventh session's fetches will all come back clean without testing.
+  One live finding from Chapter 5 worth carrying forward: OpenAI's own
+  Evals *platform* (as opposed to the docs page content) is slated for
+  deprecation (read-only 2026-10-31, shutdown 2026-11-30) — if Chapter 7
+  cites or recommends OpenAI Evals, or any specific CI/eval-gate
+  product, as a tool (not just a concept source), disclose deprecation
+  or platform-specific caveats directly rather than silently
+  recommending a sunsetting or vendor-locked product; prefer sourcing
+  the general CI-gate *pattern* over any one vendor's implementation
+  where possible.
 - **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
   `/api/chat` both (bounded timeout, e.g. `curl -m 18`; timeout is exit
-  code 28), disclose honestly. Five sessions in a row have found
-  `/api/tags` OK and `/api/chat` hanging — don't assume a sixth will
-  match without testing. This still matters for Chapter 6 the same way
-  it mattered for Chapter 5 (LLM-as-judge needs actual model calls to
-  demonstrate for real) — if `/api/chat` is still down, use the same
-  honest fixture/pre-recorded-output pattern Chapter 5 should have
-  established, disclosed plainly, not a fabricated live run.
-- Do not build Chapters 7-13 in the same pass — one chapter at a time,
+  code 28), disclose honestly. Six sessions in a row have found
+  `/api/tags` OK and `/api/chat` hanging — don't assume a seventh will
+  match without testing. This matters less directly for Chapter 7 than
+  it did for Chapter 6 (a CI gate's own logic doesn't require a live
+  model call to demonstrate — it operates on already-computed scores
+  from Chapters 5-6's harness), but if Chapter 7 wants to demonstrate an
+  actual pipeline run feeding the gate, use the same honest
+  fixture/pre-recorded-output pattern Chapters 5-6 established,
+  disclosed plainly, not a fabricated live run.
+- **Before registering Chapter 7 in `assets/chapters-data.js` and
+  `docs/curriculum/index.html`, double check Chapters 5-6's entries are
+  still correctly marked "Live" with a working `path`/`href`** — a real
+  gap (Chapter 5 missing its `path` entirely) was found and fixed during
+  Chapter 6's build session; re-verify it wasn't somehow reintroduced,
+  the same "don't assume, verify" discipline this file asks for
+  citations and Ollama.
+- Do not build Chapters 8-13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline.

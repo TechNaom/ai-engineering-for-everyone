@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM-as-Judge and Human-in-the-Loop Evaluation Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for LLM-as-Judge and Human-in-the-Loop Evaluation.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-06">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 6 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: LLM-as-Judge and Human-in-the-Loop Evaluation</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) TicketRecap's Chapter 5 harness reported a perfect score right after a change that made summaries noticeably worse. Was the harness broken?</h2>
+    <p><strong>Strong answer:</strong> No — every structured field still matched its golden label; the harness scored everything it was built to score correctly. The gap was a field with no scoring method at all: the free-text summary has no single correct wording, so nothing deterministic could grade it. That's structurally different from Chapter 5's own Sable Ridge incident, where the golden set was too small — here the golden set was fine, an entire dimension was simply never measured.</p>
+    <p><strong>Red flag:</strong> Treats "the harness said 100%" as proof nothing could have gone wrong, without distinguishing what the harness was built to measure from what it wasn't.</p>
+    <p><strong>Follow-up:</strong> "What's the smallest change to TicketRecap's harness that would have caught this regression?"</p>
+    <p><strong>What this proves:</strong> Understands a correct harness can still have blind spots by design, a different failure shape from a coverage gap.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What does it mean to "calibrate" an LLM-as-judge, concretely?</h2>
+    <p><strong>Strong answer:</strong> Measuring whether the judge's scores agree with a real human's, on a small, human-labeled "gold standard" reference set, before letting it run unsupervised. A human scores 20-30 real cases against the rubric, the judge scores the same cases, and an agreement rate is computed — only above a stated trust bar does the judge get used for real decisions.</p>
+    <p><strong>Red flag:</strong> Describes calibration vaguely as "making sure the judge is good" without naming a reference set or a measured agreement rate.</p>
+    <p><strong>Follow-up:</strong> "What would you do if the judge's agreement rate came back at 60%, below your trust bar?"</p>
+    <p><strong>What this proves:</strong> Knows calibration is a measured process with a real artifact and number, not a one-time vibe check.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) A team scores their judge using the same model that generated the output being judged. What's the risk?</h2>
+    <p><strong>Strong answer:</strong> Self-preference bias — a judge favors outputs written in its own style independent of actual quality, traced to preferring text that's more familiar (lower perplexity) to it, not text that's actually better. Using the same model to both generate and grade invites the most direct version of this. Mitigation: choose a judge model distinct from the model under test where possible.</p>
+    <p><strong>Red flag:</strong> Assumes a judge model is neutral by default.</p>
+    <p><strong>Follow-up:</strong> "Besides changing the judge model, how would you test whether self-preference bias is actually affecting your scores?"</p>
+    <p><strong>What this proves:</strong> Recognizes a specific, documented judge failure mode rather than treating "LLM judge" as an unqualified black box.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) Your judge compares two candidate summaries side by side and picks a winner. What's a design flaw that could make its verdict meaningless?</h2>
+    <p><strong>Strong answer:</strong> Position bias — the verdict can depend on which candidate it saw first, not which is actually better. Mitigation is mechanical: run every pairwise comparison in both orders and treat a flipped verdict as a tie, not a real preference.</p>
+    <p><strong>Red flag:</strong> Doesn't mention testing comparisons in both orders.</p>
+    <p><strong>Follow-up:</strong> "How would you detect verbosity bias in this same judge, separately from position bias?"</p>
+    <p><strong>What this proves:</strong> Understands a judge's output format carries its own specific bias risk that has to be tested for directly.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design a human-in-the-loop review policy for a system processing 50,000 cases a day, where reviewing everything is impossible.</h2>
+    <p><strong>Strong answer:</strong> Every human review step adds real time and money, so reserve it for high-impact, uncertain, or regulated decisions. Build two mechanisms: priority sampling (low-confidence judge scores, high-stakes categories, flagged cases) and a small random baseline sample as a backstop, not the primary mechanism. Size review volume to actual reviewer capacity, weighted toward priority cases.</p>
+    <p><strong>Red flag:</strong> Proposes either "review everything" or "review nothing, trust the judge fully."</p>
+    <p><strong>Follow-up:</strong> "Six months in, your priority triggers haven't caught a real failure the baseline sample did. What do you change?"</p>
+    <p><strong>What this proves:</strong> Can design a real, sized human-review policy balancing cost against risk.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) A judge was calibrated and trusted six months ago. Is it safe to assume it's still trustworthy today?</h2>
+    <p><strong>Strong answer:</strong> No — judges drift. A model update, a shift in the case mix, or accumulated small errors can move a judge away from human judgment gradually. Trustworthy operation requires periodic recalibration — regular human review of a fresh sample, re-measuring agreement — not a one-time calibration treated as permanent.</p>
+    <p><strong>Red flag:</strong> Treats calibration as a one-time gate passed once and never revisited.</p>
+    <p><strong>Follow-up:</strong> "What would trigger an unscheduled recalibration, outside your regular cadence?"</p>
+    <p><strong>What this proves:</strong> Understands judge trustworthiness is actively maintained, not established once and assumed to hold.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're standardizing evaluation practice across an org where several teams already have Chapter 5-style harnesses and want judge-based scoring for free-text fields. What do you require?</h2>
+    <p><strong>Strong answer:</strong> Confirm deterministic scoring genuinely can't work first — a judge is a fallback, not a default. Require an anchored rubric, a judge model distinct from the model under test where feasible, calibration against a human-labeled reference set with a documented trust bar, a recalibration cadence, integration into the existing harness (not a parallel system), and a documented human-review sampling and escalation policy per feature.</p>
+    <p><strong>Red flag:</strong> Treats "add an LLM judge" as sufficient on its own, without calibration evidence or an integration plan.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's judge is still calibrated six months after launch?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment — converts judge adoption into required, auditable infrastructure.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team argues that since their judge reached 92% agreement with human labels at calibration time, they no longer need any human review in production. What's the risk?</h2>
+    <p><strong>Strong answer:</strong> A calibrated judge is a proxy scored against a fixed reference set at one point in time — it doesn't guarantee the same rate holds for future outlier or newly emerging cases, and doesn't account for drift. 92% agreement also means roughly 1 in 12 cases disagreed with a human at calibration time — for high-stakes decisions, that residual gap is exactly why a sampled human-review backstop still belongs in the system.</p>
+    <p><strong>Red flag:</strong> Accepts a single calibration number as permanent proof no ongoing human oversight is needed.</p>
+    <p><strong>Follow-up:</strong> "What calibration number, if any, would justify removing human review entirely for this decision?"</p>
+    <p><strong>What this proves:</strong> Can push back on "the judge is good enough now" with the actual mechanism — residual disagreement, drift, and reference-set coverage gaps.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="project/index.html">&larr; Back to Project</a>
+    <a href="../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

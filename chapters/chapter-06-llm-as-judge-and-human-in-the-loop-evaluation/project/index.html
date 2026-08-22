@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM-as-Judge and Human-in-the-Loop Evaluation Project — AI Engineering for Everyone</title>
+<meta name="description" content="Apply Chapter 6's full judge-calibration and human-in-the-loop design method for Thornhollow Delivery Co-op's SupportScribe.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-06">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 6 Project</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+  <h1>Project: Calibrate a Judge and Design Human-in-the-Loop Review for SupportScribe</h1>
+  <p>
+    Thornhollow Delivery Co-op is a fictional last-mile delivery company.
+    Its internal tool "SupportScribe" reads a support agent's
+    refund-dispute decision and drafts a customer-facing explanation — a
+    decision_code and refund_amount (both deterministic), plus a
+    free-text explanation paragraph with no single correct wording.
+    SupportScribe processes 5,000 disputes a week. A first attempt at an
+    LLM-as-judge for the explanation field has been built but never
+    calibrated, and no human-in-the-loop policy exists yet. Four real
+    incidents involving the judge's behavior have already been logged —
+    your starting material.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this project, not something more open-ended</span>
+    Chapter 5's project had you apply that chapter's golden-set method
+    to a system you hadn't seen before, scoped small enough to
+    self-check in one sitting. This project is the Chapter 6-specific
+    version of that same shape — not "build a production judge-scoring
+    pipeline," but "apply this chapter's rubric-design, judge-choice,
+    calibration, bias-identification, and human-review-design
+    disciplines, correctly, to a system the lesson never showed you the
+    answer for."
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run it</span>
+    Download <code>starter.py</code>, fill in the judge rubric, the
+    judge-model choice, the calibration arithmetic and
+    production-readiness decision, the bias identification, and the
+    human-in-the-loop sampling and escalation design, then run
+    <code>python3 starter.py</code> to see a structural self-check (most
+    of this task is open-ended for its reasoning fields, so it verifies
+    completeness and the objectively checkable facts about
+    SupportScribe's calibration data and incident history, not one exact
+    wording throughout). Compare against <code>solution.py</code>, then
+    self-grade against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>12 paired judge/human calibration scores, 3 candidate judge models, 4 real incidents involving the judge's documented behavior, and the weekly volume plus priority-sampling counts for a human-review policy.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>An anchored 5-level rubric for the explanation-quality field; a justified judge-model choice that avoids the most direct self-preference risk; a calibration agreement rate and a correctly reasoned production-readiness decision; a correct bias-type classification for all 4 real incidents; and a human-in-the-loop sampling and escalation design — the same method as this chapter's own lesson, applied by you, to a fresh system.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>16/20 (80%) or higher on <code>RUBRIC.md</code>'s five criteria, with no single criterion scoring 0. <code>solution.py</code> is one complete, valid reference response scoring a full 20/20 — not the only correct response, since Parts 1 and 2 are intentionally open-ended for their reasoning fields.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>
