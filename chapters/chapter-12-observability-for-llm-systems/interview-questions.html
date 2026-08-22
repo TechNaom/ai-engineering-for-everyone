@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observability for LLM Systems Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Observability for LLM Systems.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-12">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 12 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Observability for LLM Systems</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Thorncastle's TicketFlow logged a flat text line like "reply drafted, 1.2s" per request. What's missing from that as a log entry?</h2>
+    <p><strong>Strong answer:</strong> It has no defined schema — no field a script can group by, filter on, or compare across requests. A useful structured log entry needs the prompt version, model version, latency, cost, status, a bounded output excerpt, and a request ID tying it to every other step of the same request. TicketFlow's line has none of that.</p>
+    <p><strong>Red flag:</strong> Says "just log more stuff" without naming specific fields, or claims any JSON output is automatically "structured" regardless of schema.</p>
+    <p><strong>Follow-up:</strong> "Why include the output itself, or an excerpt of it, and not just a success/failure flag?"</p>
+    <p><strong>What this proves:</strong> Understands the concrete difference between a log line and a structured log entry.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What's the difference between a log and a trace?</h2>
+    <p><strong>Strong answer:</strong> A log entry describes one event. A trace connects multiple related spans that together make up one request's full path through a system, especially a multi-step pipeline. A log tells you what one step did; a trace tells you how the steps relate and where time or failure happened across the whole pipeline.</p>
+    <p><strong>Red flag:</strong> Uses "logging" and "tracing" interchangeably, or calls a trace "just a bigger log file."</p>
+    <p><strong>Follow-up:</strong> "If every step already logs its own latency separately, what does a trace add?"</p>
+    <p><strong>What this proves:</strong> Has the basic vocabulary this chapter's tracing section depends on.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) A pipeline's end-to-end latency is measured at 14.2 seconds. What can and can't you conclude from that single number alone?</h2>
+    <p><strong>Strong answer:</strong> You can conclude the full request took 14.2 seconds. You cannot conclude which step caused most of that time -- in TicketFlow's own live-measured pipeline, one step accounted for 55% of the total, invisible in the aggregate number. A trace with per-step spans turns "the pipeline is slow" into "this step is slow," the only version an engineer can act on.</p>
+    <p><strong>Red flag:</strong> Treats a single end-to-end number as sufficient for diagnosing a slow pipeline.</p>
+    <p><strong>Follow-up:</strong> "How would you tell whether a slow step is slow because of the model call itself, or non-LLM work like a database lookup?"</p>
+    <p><strong>What this proves:</strong> Understands why a single aggregate metric is insufficient for a multi-step system.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) Design a structured log schema for an LLM call in a production support-ticket system. What fields do you require, and why each one?</h2>
+    <p><strong>Strong answer:</strong> Request ID (correlate this call with other steps of the same request), timestamp, prompt version, model version, latency, cost, status, and a bounded output excerpt. Each field answers a specific question an incident investigation will actually ask.</p>
+    <p><strong>Red flag:</strong> Lists generic fields without connecting each one to a specific incident-time question.</p>
+    <p><strong>Follow-up:</strong> "Why truncate the output to an excerpt instead of logging it in full every time?"</p>
+    <p><strong>What this proves:</strong> Can turn "we should log stuff" into an actual, justified schema.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design the observability layer for a new three-step LLM pipeline (extract, enrich, generate) going into production for the first time.</h2>
+    <p><strong>Strong answer:</strong> Structured logs on every step with a shared schema, all correlated by one request ID through every step. Distributed tracing recording each step as its own span under one parent trace. At least one predictive monitor built on a real trend on the signal that actually reflects this pipeline's real failure modes -- not just a simple error rate, since a step can return something technically valid but degraded. All three pieces together, not any one alone.</p>
+    <p><strong>Red flag:</strong> Proposes only logging or only a dashboard, without naming tracing and a trend-based check as separate necessary pieces.</p>
+    <p><strong>Follow-up:</strong> "How would you decide what 'good' output looks like for this pipeline's monitor?"</p>
+    <p><strong>What this proves:</strong> Can design a complete observability layer, not reach for one piece as if it solved the whole problem.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) A live trace showed one step's latency at 7832.5ms out of a 14228.4ms total, with the sum of all three spans exactly matching the total. What does the exact match tell you, and what would a mismatch have told you?</h2>
+    <p><strong>Strong answer:</strong> An exact match confirms the pipeline is genuinely sequential with no gaps -- each step starts right when the previous ends. A mismatch (total greater than the sum of spans) would indicate unaccounted-for time somewhere -- queueing, an uninstrumented step, or overhead between steps -- a real, catchable gap in the trace's own coverage.</p>
+    <p><strong>Red flag:</strong> Doesn't recognize the two numbers should match for a genuinely sequential pipeline, or can't explain what a mismatch would imply.</p>
+    <p><strong>Follow-up:</strong> "How would you extend this trace to also catch idle queue time before a step starts?"</p>
+    <p><strong>What this proves:</strong> Reasons precisely about a trace's own internal arithmetic, not just its biggest number.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're setting observability standards across an organization running dozens of LLM-powered pipelines. What do you require?</h2>
+    <p><strong>Strong answer:</strong> A real, defined logging schema for every LLM call across every pipeline. Every multi-step pipeline propagating one shared request ID and emitting real trace spans. At least one monitor per pipeline built on a real trend in a signal reflecting that pipeline's actual failure modes, not a generic threshold copied from another team -- plus an explicit statement of what "technically successful but actually bad" looks like for that specific system.</p>
+    <p><strong>Red flag:</strong> Proposes a single blanket logging/monitoring template for every pipeline without requiring teams to think about their own real failure modes.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's 'error rate' metric actually catches the failures that matter?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment -- converts ad hoc per-team logging into a governed, correlated, trend-aware practice.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team proposes lowering their alert threshold from 5% error rate to 2%, arguing this will catch problems earlier. Evaluate that plan.</h2>
+    <p><strong>Strong answer:</strong> Lowering a threshold doesn't add prediction -- it moves the same reactive trigger to a smaller number and produces more false alarms on ordinary noise, while still only firing after the (lower) ceiling is crossed. A genuinely earlier warning needs a trend-based check -- is the signal rising in a way that will cross a ceiling soon if unchanged. Propose a trend check alongside the existing threshold (kept as a backstop for fast spikes), not a lower number as a substitute.</p>
+    <p><strong>Red flag:</strong> Agrees a lower threshold alone solves "catching problems earlier" without naming that it's still fundamentally reactive.</p>
+    <p><strong>Follow-up:</strong> "What real production data would you need to set a reasonable rising-trend threshold?"</p>
+    <p><strong>What this proves:</strong> Distinguishes reactive threshold-tuning from genuinely predictive monitoring at the policy level.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

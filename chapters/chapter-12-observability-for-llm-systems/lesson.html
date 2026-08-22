@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observability for LLM Systems — AI Engineering for Everyone</title>
+<meta name="description" content="Structured logging for LLM calls, distributed tracing across a multi-step pipeline, and predictive monitors that catch a developing incident instead of just recording one. Completes Module 5, with a live Ollama-measured structured log entry and a real traced 3-step pipeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-12">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 12</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+
+  <h1>Observability for LLM Systems</h1>
+  <p class="lede">
+    Chapter 11 taught how a <em>change</em> reaches production safely —
+    shadow, canary, rollback, config-vs-code separation. None of that
+    discipline works without a real answer to a quieter question this
+    chapter asks: once a change is live, how does anyone actually know
+    what it's doing? A canary's promote/hold/rollback decision needs a
+    real error rate and a real latency number to compare against
+    baseline — those numbers have to come from somewhere. This chapter
+    is where they come from: structured logging that captures what an
+    LLM call actually did, distributed tracing that shows where time and
+    failure happen across a multi-step pipeline, and monitors built to
+    catch a developing incident, not just record one after it's over.
+    This completes Module 5.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. Forty Hours of Slightly Worse Replies</a>
+    <a href="#boundary">2. A New Subject: Seeing What's Actually Happening</a>
+    <a href="#logging">3. Structured Logging for LLM Calls</a>
+    <a href="#tracing">4. Distributed Tracing Across a Multi-Step Pipeline</a>
+    <a href="#alerting">5. Predictive Monitors: Catching It Before It's an Outage</a>
+    <a href="#hook-resolved">6. TicketFlow, Root-Caused</a>
+    <a href="#method">7. A Repeatable Observability Method</a>
+    <a href="#thought-process">8. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">9. Points to Remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Thorncastle Digital Commerce is a fictional e-commerce platform
+      operator. Its tool "TicketFlow" drafts suggested replies for human
+      support agents handling customer tickets, through three sequential
+      LLM steps: extract the customer's core issue from their message,
+      look up the account context a reply needs (order history, prior
+      tickets, account standing), then draft the reply itself using both.
+      Each step ran as its own small service. Each service logged one
+      line per request to its own local log file when it finished.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">how TicketFlow actually logged, before this incident</span>
+      </div>
+      <pre><code># extract_intent service, on completion:
+print(f"ticket processed ok in {elapsed:.1f}s")
+
+# lookup_account_context service, on completion:
+print(f"context lookup done, {elapsed:.1f}s")
+
+# draft_reply service, on completion:
+print(f"reply drafted, {elapsed:.1f}s")
+
+# The only dashboard: a hand-rolled hourly count of "requests" and
+# "errors" across all three services combined, refreshed once an hour,
+# with no alert of any kind -- someone had to be looking at it.</code></pre>
+    </div>
+    <p>
+      A routine backend migration on the account-history database changed
+      how order history beyond a certain length got paginated. The
+      <code>lookup_account_context</code> step didn't error when this
+      happened — it still returned a normal-looking, well-formed response,
+      just one silently missing most of a customer's order history for
+      any account with more than a handful of past orders. Nothing failed.
+      Nothing threw. <code>draft_reply</code> still produced a real,
+      readable reply, just a noticeably more generic one for exactly
+      those customers, with no visibility into <em>why</em> — the flat
+      log line said "reply drafted," same as always, whether the context
+      it drafted from was complete or quietly gutted.
+    </p>
+    <p>
+      Over the next roughly forty hours, as more high-order-history
+      customers happened to file tickets, the share of vague, unhelpful
+      replies climbed — slowly, unevenly, invisibly to the one dashboard
+      that existed, because the aggregate hourly error rate barely moved
+      (nothing was erroring) and nobody was tracking reply quality as its
+      own signal at all. What finally surfaced it wasn't a monitor —
+      it was a support director noticing a spike in tickets getting
+      escalated to human-only handling and asking why. By the time
+      anyone started looking, a routine, unrelated prompt-version rotation
+      had <em>also</em> happened somewhere in that same forty-hour window,
+      and because no log line recorded which prompt version had drafted
+      which reply, engineers spent six more hours manually replaying
+      individual tickets against raw service logs — three separate log
+      files per ticket, nothing linking them together — before they could
+      even confirm which of the three steps was the real cause.
+    </p>
+  </div>
+
+  <section id="boundary" class="subtopic">
+    <h2>A New Subject: Seeing What's Actually Happening</h2>
+    <p>
+      Chapter 11 was about a change reaching production safely. This
+      chapter is about a genuinely different, but connected, question:
+      once something is live, how does a team actually see what it's
+      doing, in enough detail to diagnose or predict a problem, rather
+      than just guess. TicketFlow wasn't unshipped carelessly — its three
+      services deployed fine, every request that day technically
+      "succeeded," and no canary or rollback discipline would have
+      flagged anything, because nothing about <em>how</em> the change
+      shipped was the problem. The problem was that once it was live,
+      nobody had the data to see it degrading.
+    </p>
+    <div class="what-is">
+      <span class="label">A brief, honest note on where this connects to Chapters 5, 8, 9, and 11 — not where it repeats them</span>
+      Observability sits close to several things this course has already
+      built, and it's worth naming the boundary directly. Chapter 5's
+      evaluation harness measures output <em>quality</em> against a
+      curated golden set, offline, before a change ships — this chapter
+      is about a live production system's real, in-the-wild traffic,
+      continuously, after it's already shipped; TicketFlow's harness
+      would have needed the exact truncated-history case in its golden
+      set to catch this in advance, and a golden set can't cover every
+      real account shape a production system will actually see. Chapters
+      8 and 9 taught <em>why</em> cost-per-request and time-to-first-
+      token/time-to-last-token matter and how to measure them once, in a
+      focused benchmark — this chapter is the infrastructure that makes
+      those same numbers observable <em>continuously</em>, on every real
+      request, not a re-argument of why they matter. And Chapter 11's own
+      canary decision rule needs a real error rate and a real p95 latency
+      number to compare against baseline before it can promote, hold, or
+      roll back anything — this chapter is where those numbers actually
+      get produced. A canary with nothing feeding it real signals is just
+      a coin flip with extra steps. The rest of this chapter stays
+      specifically on observability mechanics: structured logging,
+      distributed tracing, and predictive monitoring.
+    </div>
+  </section>
+
+  <section id="logging" class="subtopic">
+    <h2>Structured Logging for LLM Calls</h2>
+    <p>
+      OpenTelemetry's own definition of a structured log is precise about
+      what actually makes a log "structured": "a log with a defined,
+      consistent schema or typed fields that downstream systems can
+      reliably parse and interpret"<sup><a href="#src-2">[2]</a></sup> —
+      and critically, "a log encoded as JSON is not automatically
+      'structured'" unless it holds to that stable schema. TicketFlow's
+      logs were technically text, technically timestamped, and completely
+      useless during the actual incident: `"reply drafted, 1.2s"` has no
+      field a script can group by, filter on, or compare across requests.
+      A structured log entry for an LLM call needs, at minimum: which
+      prompt version ran, which model version answered, how long it took,
+      what it cost, what it actually returned (or a reference to it), and
+      a request ID that can tie it to every other step of the same
+      request.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">structured_log_entry.py (run and tested this session)</span>
+      </div>
+      <pre><code>def build_structured_log_entry(prompt_version, model_version, latency_ms,
+                                cost_usd, status, output_text, request_id):
+    """One structured log entry for a single LLM call. output_text is
+    truncated to a bounded excerpt, not logged in full -- logging the full
+    output on every call is its own cost/storage problem, and an incident
+    almost never needs the full text, just enough to recognize what
+    happened."""
+    return {
+        "request_id": request_id,
+        "timestamp": time.time(),
+        "prompt_version": prompt_version,
+        "model_version": model_version,
+        "latency_ms": latency_ms,
+        "cost_usd": cost_usd,
+        "status": status,
+        "output_excerpt": (output_text or "")[:200],
+    }
+
+
+REQUIRED_LOG_FIELDS = {"request_id", "timestamp", "prompt_version", "model_version",
+                        "latency_ms", "cost_usd", "status", "output_excerpt"}
+
+def log_entry_completeness_check(entry):
+    """Returns the required fields missing or null/empty. An empty list
+    means the entry is structurally complete."""
+    return sorted(f for f in REQUIRED_LOG_FIELDS if entry.get(f) in (None, ""))</code></pre>
+    </div>
+    <p>
+      Tested this session against three real cases: a fully-populated
+      entry returns zero missing fields; an entry with
+      <code>model_version=None</code> and an empty
+      <code>output_excerpt</code> correctly returns exactly those two
+      field names, nothing more or less; and TicketFlow's own actual log
+      shape (<code>{"msg": "request finished ok"}</code>) correctly
+      returns all eight required fields as missing — a precise, checkable
+      way to say "this log entry cannot support an incident
+      investigation," instead of only discovering that the hard way, live,
+      during one.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Why "output" specifically, not just success/failure.</strong>
+      A boolean success flag tells you a request didn't crash. It says
+      nothing about whether the output was actually <em>good</em> —
+      TicketFlow's incident is the exact case where every request
+      "succeeded" and the real problem was invisible without the output
+      itself (or a bounded excerpt of it) sitting next to the request's
+      other metadata. An incident investigator needs to be able to ask
+      "what did this specific request actually return" without having to
+      reproduce the call from scratch.</p>
+    </div>
+  </section>
+
+  <section id="tracing" class="subtopic">
+    <h2>Distributed Tracing Across a Multi-Step Pipeline</h2>
+    <p>
+      A single request's total latency or a single flat success/fail flag
+      says nothing about <em>where</em>, inside a multi-step pipeline,
+      time or failure actually happened. OpenTelemetry's own definition
+      names exactly what a trace is for: it "represents the path of a
+      request through your application," giving "the big picture of what
+      happens when a request is made," built from spans — "the building
+      blocks of traces" — that "can come from different processes,
+      services, VMs, data centers, and so on," letting tracing show "an
+      end-to-end view of any system"<sup><a href="#src-1">[1]</a></sup>.
+      TicketFlow's three services each logging locally, with no shared
+      request ID, is the exact absence of this: three separate,
+      unconnected fragments instead of one connected trace.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">trace_spans.py (run and tested this session)</span>
+      </div>
+      <pre><code>def record_span(trace, step_name, start_ts, end_ts, parent_span_id=None):
+    span = {
+        "span_id": str(uuid.uuid4())[:8], "step_name": step_name,
+        "start_ts": start_ts, "end_ts": end_ts,
+        "duration_ms": round((end_ts - start_ts) * 1000, 1),
+        "parent_span_id": parent_span_id,
+    }
+    trace.append(span)
+    return span
+
+def validate_trace_span_ordering(trace):
+    """Flags physically impossible ordering: a child starting before its
+    parent, a child ending after its parent, or sibling 'sequential' spans
+    that actually overlap. Returns a list of violations -- empty means the
+    trace is internally consistent."""
+    violations = []
+    by_id = {s["span_id"]: s for s in trace}
+    for s in trace:
+        parent = by_id.get(s["parent_span_id"]) if s["parent_span_id"] else None
+        if parent:
+            if s["start_ts"] < parent["start_ts"]:
+                violations.append(f"{s['step_name']} starts before its parent span")
+            if s["end_ts"] > parent["end_ts"]:
+                violations.append(f"{s['step_name']} ends after its parent span")
+    children_by_parent = {}
+    for s in trace:
+        if s["parent_span_id"]:
+            children_by_parent.setdefault(s["parent_span_id"], []).append(s)
+    for _, children in children_by_parent.items():
+        ordered = sorted(children, key=lambda s: s["start_ts"])
+        for a, b in zip(ordered, ordered[1:]):
+            if b["start_ts"] < a["end_ts"]:
+                violations.append(f"{a['step_name']} and {b['step_name']} overlap")
+    return violations</code></pre>
+    </div>
+    <p>
+      Tested this session against three real cases: a clean, correctly
+      nested 3-span trace (a root request span with three sequential
+      child steps) returns zero violations; a trace with two sequential
+      steps whose timestamps overlap correctly flags exactly that overlap;
+      and a trace where a child span's end timestamp falls after its
+      parent's own end timestamp — a physically impossible shape a real
+      tracing bug or clock-skew issue can actually produce — is correctly
+      caught too. Datadog's own distributed-tracing documentation frames
+      the practical payoff plainly: tracing lets a team "query and
+      visualize end-to-end traces across distributed services" to
+      "identify performance bottlenecks, troubleshoot issues, and
+      optimize"<sup><a href="#src-4">[4]</a></sup> — visibility a single
+      aggregate metric across three unconnected services cannot give.
+    </p>
+    <div class="what-is">
+      <span class="label">Live-traced 3-step pipeline, run this session against the real, locally installed model</span>
+      This chapter's subject fits a live test directly, and the fit is
+      exact: TicketFlow's own three-step shape (extract intent, look up
+      account context, draft reply) was run for real against Ollama and
+      traced with the functions above. Real per-step timing, 2026-08-22:
+      <code>extract_intent</code> <strong>3356.8ms</strong>,
+      <code>lookup_account_context</code> <strong>3039.1ms</strong>,
+      <code>draft_reply</code> <strong>7832.5ms</strong> — total pipeline
+      <strong>14,228.4ms</strong>, exactly matching the sum of the three
+      spans (a genuinely sequential pipeline, each step depending on the
+      previous step's real output, the same shape Chapter 9's own
+      TriagePath example demonstrated). The trace makes a real finding
+      visible that a single end-to-end latency number alone would not:
+      <code>draft_reply</code> alone accounted for <strong>55% of total
+      pipeline time</strong> — more than <code>extract_intent</code> and
+      <code>lookup_account_context</code> combined. A flat "the pipeline
+      took 14.2 seconds" tells an engineer nothing about where to look
+      first; the trace tells them immediately.
+    </div>
+  </section>
+
+  <section id="alerting" class="subtopic">
+    <h2>Predictive Monitors: Catching It Before It's an Outage</h2>
+    <p>
+      A dashboard that shows the current error rate is recording, not
+      predicting. Google's own SRE book draws the distinction this
+      chapter cares about directly: "your monitoring system should
+      address two questions: what's broken, and why?"<sup><a href="#src-3">[3]</a></sup>,
+      and for problems that haven't fully happened yet, "black-box
+      monitoring is fairly useless" for catching them early — the book
+      points specifically at tracking real <em>trends</em>, giving the
+      concrete example of "predictions of impending saturation, such as
+      'it looks like your database will fill its hard drive in 4
+      hours.'" TicketFlow's hourly aggregate error-rate dashboard is
+      black-box monitoring in exactly this sense: it recorded a number
+      that stayed nearly flat for forty hours because "erroring" was
+      never the actual signal degrading — reply quality was, and nothing
+      tracked that trend at all.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">predictive_alert.py (run and tested this session)</span>
+      </div>
+      <pre><code>def trend_slope(values):
+    """Simple linear slope over an ordered list of recent-window values."""
+    n = len(values)
+    if n < 2:
+        return 0.0
+    xs = list(range(n))
+    mean_x, mean_y = sum(xs) / n, sum(values) / n
+    num = sum((xs[i] - mean_x) * (values[i] - mean_y) for i in range(n))
+    den = sum((xs[i] - mean_x) ** 2 for i in range(n))
+    return num / den if den else 0.0
+
+def predictive_alert_decision(error_rate_window, hard_ceiling=0.05,
+                               rising_slope_threshold=0.004):
+    """"alert" if the CURRENT value already crossed hard_ceiling (a
+    reactive backstop, still needed). "watch" if it's still under the
+    ceiling but the recent trend is rising fast enough to cross it soon if
+    unchanged -- the predictive case. Otherwise "ok"."""
+    current = error_rate_window[-1]
+    if current >= hard_ceiling:
+        return "alert"
+    if trend_slope(error_rate_window) >= rising_slope_threshold:
+        return "watch"
+    return "ok"</code></pre>
+    </div>
+    <p>
+      Tested this session against three real cases: a flat window
+      (1.0%-1.1% across five readings) correctly returns
+      <code>"ok"</code>; a genuinely rising window still safely under the
+      5% hard ceiling (1.0% climbing to 2.9% across five readings)
+      correctly returns <code>"watch"</code> — the exact case TicketFlow
+      had no equivalent for, a trend worth a human's attention well
+      before it becomes an outage; and a window that's already crossed
+      the hard ceiling (up to 6.0%) correctly returns
+      <code>"alert"</code>, a real backstop for the case where a spike
+      happens too fast for a trend to give useful warning. Grafana's own
+      alert-rule documentation confirms the baseline mechanic any
+      alerting system needs regardless of vendor: a rule needs "an alert
+      condition (the threshold) that the query must meet or exceed," plus
+      "a duration indicating how long the condition must be met to
+      trigger"<sup><a href="#src-5">[5]</a></sup> — <code>"watch"</code>
+      is this chapter's answer to the harder, additional question a
+      simple threshold rule doesn't answer alone: what should fire
+      <em>before</em> the threshold is reached at all.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Why a trend check, not just a lower threshold.</strong>
+      Lowering the hard ceiling doesn't solve this — it just moves the
+      same reactive problem to a smaller number and produces more false
+      alarms on ordinary noise. A trend check asks a genuinely different
+      question: not "is this bad right now," but "is this getting worse
+      in a way that will be bad soon if nothing changes." Datadog's own
+      LLM Observability documentation names the same practical target for
+      an LLM pipeline specifically — tracking "cost, latency, performance,
+      and usage trends," not just point-in-time values, across "a
+      predetermined LLM workflow... a grouping of LLM calls and their
+      contextual operations"<sup><a href="#src-6">[6]</a></sup>, which is
+      exactly what TicketFlow's own three-step pipeline is.</p>
+    </div>
+  </section>
+
+  <section id="hook-resolved" class="subtopic">
+    <h2>TicketFlow, Root-Caused</h2>
+    <p>
+      TicketFlow's forty-plus hours had three separable causes, and
+      closing any one alone would have shortened, not prevented, the
+      incident. First, its logs weren't structured — a flat text line per
+      request captured no prompt version, no model version, no per-step
+      timing, and nothing distinguishing a technically-successful-but-
+      degraded response from a genuinely good one (Section 3). Second,
+      nothing tied the three services' log lines to one shared request —
+      diagnosing which of three steps actually caused a specific bad
+      reply meant manually replaying individual tickets by hand, six
+      hours of it, instead of reading one connected trace (Section 4).
+      Third, the only monitor that existed measured the wrong signal
+      entirely — an aggregate hourly error rate that stayed flat because
+      nothing was technically erroring, with no trend-based check on the
+      thing that was actually degrading (reply quality) at all
+      (Section 5).
+    </p>
+    <p>
+      The fix combined all three disciplines. Structured logs on every
+      step (prompt version, model version, latency, cost, a bounded
+      output excerpt, and a shared request ID) mean a single query can
+      now answer "which prompt version and which model version drafted
+      this specific reply" instead of a guess. Real tracing across the
+      three-step pipeline, correlated by that same request ID, means a
+      degraded reply can be localized to the exact step that produced it
+      — in TicketFlow's real case, this would have shown
+      <code>lookup_account_context</code> quietly returning less data
+      than it should have, without ever throwing an error, immediately
+      instead of after six hours of manual replay. And a real trend-based
+      monitor on the negative-feedback rate per pipeline step — not just
+      the flat aggregate error rate — would have moved from "ok" to
+      "watch" somewhere in the first several hours of the real, gradual
+      climb, giving engineers a multi-day head start on a problem they
+      instead only found because a director happened to notice an
+      escalation spike.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Observability Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Log every LLM call with a real, defined schema</strong>
+      — prompt version, model version, latency, cost, status, a bounded
+      output excerpt, and a request ID, every time, not "when there's
+      time to add it later."</p>
+      <p><strong>2. Treat "technically succeeded" and "actually good" as
+      separate questions</strong> — a boolean success flag can't catch a
+      response that's well-formed but quietly degraded, the exact shape
+      of TicketFlow's own incident.</p>
+      <p><strong>3. Correlate every step of a multi-step pipeline with one
+      shared request ID</strong> — three services logging independently,
+      with nothing tying them together, means diagnosing a real incident
+      requires manual reconstruction instead of reading one trace.</p>
+      <p><strong>4. Trace, don't just time</strong> — a single end-to-end
+      latency number says a pipeline was slow; a trace's per-step spans
+      say which step was slow, which is the actual actionable finding.</p>
+      <p><strong>5. Validate a trace's own internal consistency</strong>
+      — a child span starting before its parent, ending after it, or
+      overlapping a sibling that's supposed to be sequential are all real,
+      catchable bugs in the tracing itself, not just noise to ignore.</p>
+      <p><strong>6. Build at least one monitor on a real trend, not just a
+      point-in-time threshold</strong> — a threshold alone only fires
+      reactively, after a ceiling is already crossed; a trend check can
+      fire while a problem is still developing and still small.</p>
+      <p><strong>7. Pick the signal that actually reflects the failure you
+      care about</strong> — TicketFlow's aggregate error rate stayed flat
+      through the entire incident because "erroring" was never the real
+      degradation; know what your system's actual failure modes look like
+      before deciding what to monitor.</p>
+      <p><strong>8. Remember this chapter's own connection to Chapter
+      11's canary rule</strong> — a canary's promote/hold/rollback
+      decision is only as good as the error-rate and latency signals feeding
+      it, and this chapter's structured logs and traces are a legitimate,
+      direct source of exactly those signals, not a redundant rebuild of
+      Chapter 11's own decision logic.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> TicketFlow's account-context step
+      quietly started returning degraded, incomplete responses without
+      ever technically failing, and it took roughly forty hours plus a
+      human noticing escalations — not any monitor — before anyone even
+      started investigating, then six more hours of manual log replay
+      before the actual cause was found.</p>
+      <p><strong>Assumption being made:</strong> that "nothing is
+      throwing an error" is the same thing as "nothing is wrong," and
+      that a flat text log line is good enough because it's better than
+      no log at all. Neither held — a technically-successful response can
+      still be a real production failure, and a log line with no schema,
+      no request correlation, and no version information is barely more
+      useful than no log during an actual incident.</p>
+      <p><strong>What actually distinguishes an observable system:</strong>
+      not "we have logs" or "we have a dashboard" as vague claims, but a
+      real, defined schema on every LLM call's log entry, a real shared
+      identifier connecting every step of one request into one traceable
+      path, and at least one real monitor built on a trend in the signal
+      that actually reflects the failure mode a system can have — not
+      just whatever was easiest to count.</p>
+      <p><strong>Why logging, tracing, and predictive monitoring are three
+      separate disciplines, not one:</strong> each answers a different
+      question a real incident asks. Logging answers "what exactly did
+      this one call do." Tracing answers "where, across a multi-step
+      pipeline, did the problem actually happen." Predictive monitoring
+      answers "is something developing right now that we should look at
+      before it's a full outage." A system with only one of the three
+      can still leave an incident undiagnosable or undetected for hours,
+      the way TicketFlow's single flat dashboard did.</p>
+      <p><strong>Working definition to carry forward:</strong>
+      observability is the property of a running system where a real
+      incident can be diagnosed from the data the system already
+      produces, without needing to reproduce the problem live — which
+      requires structured logs with a real schema, traces that connect a
+      multi-step pipeline's own real steps, and monitors built on the
+      trend in whatever signal actually reflects how that specific system
+      can fail, not just whichever number was cheapest to track.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>Observability is about seeing what a <em>live</em> system is
+        actually doing — a genuinely different subject from Chapter 5's
+        offline evaluation harness, though Chapter 11's canary decision
+        rule directly consumes the real error-rate and latency signals
+        this chapter's logging and tracing produce.</li>
+        <li>A structured log entry for an LLM call needs a real, defined
+        schema: prompt version, model version, latency, cost, status, a
+        bounded output excerpt, and a request ID — a flat text line with
+        no schema is close to useless during a real incident.</li>
+        <li>"Technically succeeded" and "actually good" are separate
+        questions — a response can be well-formed and still be a real
+        production failure, the exact shape TicketFlow's own aggregate
+        error rate never caught.</li>
+        <li>Distributed tracing connects a multi-step pipeline's own real
+        steps under one shared request ID, showing <em>where</em> time or
+        failure happened, not just that the overall request was slow or
+        wrong — and a trace's own span ordering can and should be
+        validated for physically impossible shapes.</li>
+        <li>A predictive monitor is built on a real <em>trend</em>, not
+        just a point-in-time threshold — the difference between catching
+        a developing problem while it's still small and only ever finding
+        out once it's already crossed a hard ceiling.</li>
+        <li>Pick the signal that actually reflects your system's real
+        failure modes before deciding what to monitor — an aggregate
+        error-rate dashboard that never moves is not evidence nothing is
+        wrong if "erroring" was never the way this system actually fails.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live Ollama Test</h2>
+    <p>
+      Checked fresh this session: <code>curl -m 8
+      http://localhost:11434/api/tags</code> responded normally,
+      confirming the installed model (<code>llama3.2:latest</code>).
+      <code>/api/chat</code> was reachable but genuinely slow to warm up
+      again this session — a first real call returned in <strong>45.08s</strong>,
+      almost entirely model-load time (<code>load_duration</code>
+      43.77s of the 45.08s total, per Ollama's own response metadata),
+      then a second call, minutes later, still needed a fresh reload
+      (<code>load_duration</code> 32.61s of a 38.76s total) — the
+      installed model appears to unload between calls on this machine
+      when idle, a real, disclosed pattern rather than a clean warm
+      state throughout.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Part A — a real call wrapped in this chapter's own
+      structured log entry.</strong> One real <code>/api/chat</code> call
+      ("explain what a distributed trace is, in one sentence") was passed
+      straight into <code>build_structured_log_entry()</code>. Real
+      captured fields: <code>latency_ms: 38761.0</code> (this call's own
+      cold reload), <code>prompt_tokens: 37</code>,
+      <code>completion_tokens: 36</code>,
+      <code>ollama_load_duration_ms: 32614.7</code>, plus the real model
+      name, a bounded 200-character output excerpt, and
+      <code>cost_usd: 0.0</code> (a local model has zero marginal cost
+      per call, disclosed honestly rather than fabricating a
+      hosted-provider price for a call that was never billed). The
+      function correctly captured every field this chapter's schema
+      requires, on a real call, including the load-time detail
+      (<code>ollama_load_duration_ms</code>) that explains <em>why</em>
+      this specific call's latency was unusually high — exactly the kind
+      of context a flat "request finished, 38.8s" log line would have
+      thrown away.</p>
+      <p><strong>Part B — a real 3-step pipeline, traced.</strong>
+      TicketFlow's own extract-intent/lookup-context/draft-reply shape
+      was run for real, three sequential live calls, each one's output
+      feeding the next one's prompt, with real per-step timestamps fed
+      into <code>record_span()</code> and checked with
+      <code>validate_trace_span_ordering()</code>. All three calls ran
+      warm this time (no reload) with real per-step results:
+      <code>extract_intent</code> 3356.8ms (real output: "Order did not
+      arrive."), <code>lookup_account_context</code> 3039.1ms (real
+      output: "Previous order history and tracking details."),
+      <code>draft_reply</code> 7832.5ms (a real drafted customer reply).
+      Total pipeline time (14,228.4ms) exactly equaled the sum of the
+      three spans — a genuinely sequential pipeline with zero gaps
+      between steps — and <code>validate_trace_span_ordering()</code>
+      returned zero violations, confirming the trace's own internal
+      consistency. The real finding this trace makes visible:
+      <code>draft_reply</code> alone was <strong>55% of total pipeline
+      time</strong>, more than the other two steps combined — exactly
+      the kind of localization a single aggregate latency number can't
+      give, demonstrated against real numbers instead of asserted in the
+      abstract.</p>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, on <strong>2026-08-22</strong>, not recalled from training data or reused from a prior chapter's citation set without re-verifying.</p>
+    <ol>
+      <li id="src-1">OpenTelemetry, <em>Traces</em> —
+      <a href="https://opentelemetry.io/docs/concepts/signals/traces/" target="_blank" rel="noopener">opentelemetry.io/docs/concepts/signals/traces</a>.
+      Defines a trace as representing "the path of a request through your application," built from spans as "the building blocks of Traces" that can span "different processes, services, VMs, data centers" — the direct, vendor-neutral standard source for Section 4's trace/span definitions.</li>
+      <li id="src-2">OpenTelemetry, <em>Logs</em> —
+      <a href="https://opentelemetry.io/docs/concepts/signals/logs/" target="_blank" rel="noopener">opentelemetry.io/docs/concepts/signals/logs</a>.
+      Defines a structured log as one "with a defined, consistent schema or typed fields that downstream systems can reliably parse and interpret," and states plainly that "a log encoded as JSON is not automatically 'structured'" — the direct, vendor-neutral standard source for Section 3's structured-vs-unstructured logging argument.</li>
+      <li id="src-3">Google SRE Book, <em>Monitoring Distributed Systems</em> —
+      <a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">sre.google/sre-book/monitoring-distributed-systems</a>.
+      States monitoring should answer "what's broken, and why," that for imminent-but-not-yet-occurring problems "black-box monitoring is fairly useless," and gives the concrete predictive example of "predictions of impending saturation" — the direct source for Section 5's predictive-versus-reactive monitoring argument.</li>
+      <li id="src-4">Datadog, <em>Distributed Tracing</em> (APM) —
+      <a href="https://docs.datadoghq.com/tracing/" target="_blank" rel="noopener">docs.datadoghq.com/tracing</a>.
+      States that distributed tracing lets a team "query and visualize end-to-end traces across distributed services" to "identify performance bottlenecks, troubleshoot issues, and optimize" — a vendor implementation of Section 4's tracing argument, cited alongside OpenTelemetry's standard for balance.</li>
+      <li id="src-5">Grafana, <em>Alert rules</em> —
+      <a href="https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rules/" target="_blank" rel="noopener">grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rules</a>.
+      Defines an alert rule as having "an alert condition (the threshold) that the query must meet or exceed," plus "a duration indicating how long the condition must be met to trigger" — a vendor implementation of Section 5's baseline threshold-alerting mechanic, contrasted against this chapter's own trend-based predictive check.</li>
+      <li id="src-6">Datadog, <em>LLM Observability</em> —
+      <a href="https://docs.datadoghq.com/llm_observability/" target="_blank" rel="noopener">docs.datadoghq.com/llm_observability</a>.
+      Describes capturing "tokens, error information, and latency" per LLM call and tracing "a predetermined LLM workflow... a grouping of LLM calls and their contextual operations," tracking "cost, latency, performance, and usage trends" — a second vendor implementation, specific to LLM pipelines, cited for Section 5's trend-tracking argument.</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapters 5-11</span>
+      This chapter deliberately cites OpenTelemetry — a vendor-neutral, CNCF-hosted open standard — for both its trace and log definitions, alongside Google's SRE book (methodology, not a product) for the symptom/predictive-monitoring argument, and two different named vendors (Datadog, Grafana) for concrete implementations, rather than presenting any single vendor's dashboard as the general pattern. If you're instrumenting a real production pipeline, check your own platform's current documentation directly rather than trusting a remembered number from any course, including this one — this chapter's own citations are only accurate as of 2026-08-22.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 12 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

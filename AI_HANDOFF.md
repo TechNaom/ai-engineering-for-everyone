@@ -30,13 +30,16 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-11 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
+Chapters 1-12 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
 Module 4 (Chapters 8-10, Production Engineering: Cost, Latency,
-Reliability), and the first half of Module 5 (Chapter 11, Deployment
-Patterns) are all fully shipped**, including Module 2's combined written
-exam and Module 4's own combined applied exercise. This repo builds one
-chapter at a time, validated before scaling, per the TechNaom master
-workflow. Chapter 12 and beyond are intentionally NOT built yet.
+Reliability), and Module 5 (Chapters 11-12, Shipping and Operating LLM
+Systems) are all fully shipped**, including Module 2's combined written
+exam, Module 4's own combined applied exercise, and Module 5's own
+combined deployment-plan-plus-observability-instrumentation-review
+assessment. This repo builds one chapter at a time, validated before
+scaling, per the TechNaom master workflow. Chapter 13 (Module 6: the
+capstone, the final chapter of the course) is intentionally NOT built
+yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -280,6 +283,41 @@ workflow. Chapter 12 and beyond are intentionally NOT built yet.
   registration-staleness locations were checked and found already
   current this session — no fix needed, a genuinely different result
   from Chapter 10's session. See `quality-audits/chapter-11-audit.md`.
+- **Chapter 12 ("Observability for LLM Systems") is built and live —
+  completes Module 5**, built fresh this session. Continues Module 5
+  directly from Chapter 11, not a module boundary: opens by naming
+  observability (seeing what a *live* system is actually doing) as the
+  second half of Module 5's own purpose. Hook: Thorncastle Digital
+  Commerce's "TicketFlow" — a three-step support-ticket pipeline (extract
+  intent, look up account context, draft reply) where a silent backend
+  schema change caused the account-context step to quietly return
+  truncated data without ever erroring, degrading reply quality for
+  roughly forty hours before a human (not any monitor) noticed an
+  escalation spike, then six more hours of manual, unconnected log replay
+  across three services to localize the cause, because logs were flat
+  unstructured text with no schema, no version info, and no request ID
+  tying the steps together. Teaches structured logging (a real schema —
+  prompt version, model version, latency, cost, status, a bounded output
+  excerpt, a request ID), distributed tracing across a multi-step
+  pipeline (per-step spans correlated by request ID, plus a real
+  span-ordering consistency check), and predictive monitors built on a
+  real trend rather than only a point-in-time threshold — explicitly
+  distinguished from Chapter 5's evaluation harness and Chapters 8-9's
+  cost/latency measurement, with one honest connecting note (Chapter 11's
+  canary rule needs the real signals this chapter's logging/tracing
+  produce). Ran a live Ollama test that fit this chapter's subject
+  directly: wrapped one real `/api/chat` call in a structured log entry
+  (every schema field correctly captured, including a genuine cold-reload
+  detail) and traced a real 3-step pipeline (per-step spans summing
+  exactly to the real total pipeline time, `draft_reply` alone 55% of
+  it — a real localization finding). All four registration-staleness
+  locations checked and found already current. **Made the real Module 5
+  combined-assessment decision this session**: built (not deferred) a
+  smaller-than-a-chapter artifact reusing Chapter 11's and Chapter 12's
+  own decision functions plus one new cross-module prioritization task
+  (`assessments/module-assessments/module-5-deployment-plan-and-
+  observability-instrumentation-review/`). See
+  `quality-audits/chapter-12-audit.md`.
 
 ## Naming conventions
 
@@ -308,10 +346,14 @@ workflow. Chapter 12 and beyond are intentionally NOT built yet.
   `load_duration`) and then completing warm in 1.988s. Chapter 11's own
   session found a clean, real ~2.1x latency difference between two
   differently-configured request slices (5 real calls each, no
-  failures) — a genuinely different result again. `/api/tags` has worked
-  every session. Re-check and disclose honestly every session, don't
-  assume any prior session's hang, success, or variability will repeat
-  without testing.
+  failures) — a genuinely different result again. Chapter 12's own
+  session found the installed model needing a fresh reload on two
+  isolated calls (45.08s and 38.76s total, dominated by 32-44s of
+  `load_duration` each) but running fully warm across three consecutive
+  calls of a traced pipeline moments later — yet another distinct
+  pattern. `/api/tags` has worked every session. Re-check and disclose
+  honestly every session, don't assume any prior session's hang,
+  success, or variability will repeat without testing.
 - Every code example — every eval harness, cost tracker, retry wrapper,
   logging shim — must be run for real before being written into a
   lesson. A claimed number that wasn't actually measured is the exact
@@ -338,7 +380,7 @@ workflow. Chapter 12 and beyond are intentionally NOT built yet.
 - **Check every fictional org against the running exclusion list before
   naming a new one** — see the most recently built chapter's own
   `quality-audits/chapter-NN-audit.md` (currently
-  `quality-audits/chapter-11-audit.md`) for the full, current list
+  `quality-audits/chapter-12-audit.md`) for the full, current list
   across this repo and `ai-security-for-everyone`, and extend it (don't
   restart it) for every new chapter. Each new chapter's audit
   reproduces the full list plus its own new orgs, so the next session
@@ -358,21 +400,24 @@ workflow. Chapter 12 and beyond are intentionally NOT built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-11 are
+**Discovery, curriculum map, repo scaffold, and Chapters 1-12 are
 complete — Module 1, Module 2, Module 3 (Chapters 5-7), Module 4
 (Chapters 8-10, Production Engineering: Cost, Latency, Reliability), and
-the first half of Module 5 (Chapter 11, Deployment Patterns) are all
-fully shipped.** Chapter 12, "Observability for LLM Systems," completing
-Module 5 (Shipping and Operating LLM Systems), is the next chapter to
-build. See `PROJECT_STATE.md`'s "Next Recommended Task" section for
-detailed, session-specific build notes (this is NOT a module boundary —
-it continues Module 5 directly from Chapter 11's own deployment-pattern
-work; the current fictional-org exclusion list; a warning against
-conflating observability with Chapter 5's evaluation harness or Chapters
-8-9's cost/latency measurement under a new name, while still naming the
-legitimate connection that Chapter 11's canary decisions need signals
-this chapter is where those get produced; and the Ollama/citation
-re-verification discipline to repeat).
+Module 5 (Chapters 11-12, Shipping and Operating LLM Systems) are all
+fully shipped**, including Module 5's own combined assessment. Chapter
+13, "Capstone: Architecting and Shipping a Production LLM System," is
+the next and **final** chapter to build — it opens and completes Module
+6 (Capstone), a genuine module boundary from Module 5, not a
+continuation. See `PROJECT_STATE.md`'s "Next Recommended Task" section
+for detailed, session-specific build notes: Module 6's assessment shape
+("capstone rubric, architecture challenge, Level 4") is explicitly
+different from every prior module's, the L4 project tier gives a
+business problem only with no scaffold (a genuinely novel artifact
+shape, closer to Chapter 7's own deferred-Module-3 precedent than to the
+`starter.py`/`solution.py` pattern every other project has used); the
+current fictional-org exclusion list; and a warning that the capstone
+should apply Chapters 1-12's own already-built decision methods to one
+new business problem, not re-teach any of them at chapter depth again.
 
 Module 3's combined assessment ("build-and-run an evaluation harness
 against a provided pipeline") was evaluated during Chapter 7's session
@@ -380,7 +425,7 @@ and **explicitly deferred, not built** — see
 `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
 section for the full reasoning and a concrete recommended artifact
 shape for whichever future session picks it up. It does not block
-Chapter 12 or the rest of Module 5's work.
+Chapter 13 or the capstone's own work.
 
 Module 4's combined assessment ("applied cost/latency/reliability
 engineering exercise") was evaluated during Chapter 10's session and
@@ -393,17 +438,29 @@ deliberately smaller, synthesis-focused artifact was built instead) and
 `assessments/module-assessments/module-4-cost-latency-reliability-
 engineering-exercise/` for the artifact itself.
 
+Module 5's combined assessment ("deployment-plan + observability-
+instrumentation review") was evaluated during Chapter 12's session and
+**built, not deferred** — the same call as Module 4's, for the same
+reason (the "plan + review" shape wasn't novel by the time both Chapters
+11 and 12 existed) — see `quality-audits/chapter-12-audit.md`'s "Module 5
+combined-assessment decision" section for the full reasoning and
+`assessments/module-assessments/module-5-deployment-plan-and-
+observability-instrumentation-review/` for the artifact itself.
+
 ## Next task after that
 
-Once Chapter 12 ships, Module 5 (Chapters 11-12) is complete, and its
-own combined assessment ("deployment-plan + observability-instrumentation
-review," per `CURRICULUM_MAP.md`) becomes evaluable for the first time.
-Chapter 12's own session should make that decision explicitly (build it,
-defer it with reasoning, or partially scope it), the same way Chapter
-7's session did for Module 3 and Chapter 10's session did for Module 4,
-rather than silently skipping the decision. After that, Module 6
-(Chapter 13: the capstone) begins. One chapter at a time, validated
-before scaling.
+Chapter 13 is the last chapter of the entire course. Once it ships, run a
+genuine **whole-repo, site-wide validation pass** — not just Chapter 13's
+own local checks — before considering the course complete: every one of
+the four registration-staleness locations checked for all 13 chapters
+together, `scripts/local_check.sh` passing clean across the entire repo,
+and a final, honest confirmation that all 6 modules and all 4 project
+tiers (L1-L4) genuinely match what `docs/curriculum/CURRICULUM_MAP.md`
+promises. See `PROJECT_STATE.md`'s "Next Recommended Task" section for
+the full detail on why this whole-repo pass matters specifically at the
+capstone boundary and shouldn't be skipped just because Chapter 13's own
+files pass their own checks. One chapter at a time, validated before
+scaling — the capstone doesn't get an exception to that discipline.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

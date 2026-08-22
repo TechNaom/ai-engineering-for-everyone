@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observability for LLM Systems Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for Observability for LLM Systems.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-12" data-chapter-id="chapter-12">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 12 Quiz</span>
+  <h1>Observability for LLM Systems</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> A structured log entry for an LLM call needs a defined, consistent ______ -- prompt version, model version, latency, cost, status, and output -- not just any text line.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="schema" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> "Technically succeeded" and "actually ______" are separate questions -- a response can be well-formed and still be a real production failure.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="good" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> A trace connects a multi-step pipeline's own steps under one shared ______, showing where time or failure actually happened.</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="request id,request_id,requestid,id" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> A predictive monitor is built on a real ______, not just a point-in-time threshold -- catching a developing problem while it's still small.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="trend" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> TicketFlow's aggregate error-rate dashboard stayed flat through the whole incident because nothing was technically ______, even though reply quality was degrading.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="erroring,failing" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> A span's ordering can be validated for physically impossible shapes -- for example, a child span ending after its ______ span.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="parent" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> A canary's promote/hold/rollback decision (Chapter 11) needs real error-rate and latency ______ -- this chapter is where those get produced.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="signals,numbers" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> Observability is about seeing what a ______ system is actually doing -- a different subject from Chapter 5's offline evaluation harness.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="live,production" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

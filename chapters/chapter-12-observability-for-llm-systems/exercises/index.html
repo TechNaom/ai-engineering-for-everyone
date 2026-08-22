@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observability for LLM Systems Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for Observability for LLM Systems.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-12">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 12 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Observability for LLM Systems</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from the
+    lesson's Thorncastle Digital Commerce/TicketFlow hook: <strong>Galewood
+    Freight Solutions</strong>, a fictional regional freight brokerage. Its
+    tool "DispatchNote" drafts load-assignment notes for dispatchers from a
+    carrier's real-time capacity feed, and engineering is retrofitting its
+    observability after a near-miss where a degraded output went
+    unnoticed for hours. Applying the chapter's discipline to a fresh
+    system, from scratch, is the point; recalling the lesson's answers by
+    heart won't get you through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — real log-
+    completeness arithmetic, trace-ordering arithmetic, a predictive-alert
+    function call, cost-anomaly threshold arithmetic, and method ordering,
+    not just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Log schema completeness judgment</h3>
+    <p>Decide whether four DispatchNote log entries are complete or incomplete against the 8-field required schema.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> Trace-step ordering validity judgment</h3>
+    <p>Decide whether four trace scenarios have valid or invalid span ordering.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Predictive vs. reactive monitoring judgment</h3>
+    <p>Classify four monitors as predictive (trend-based) or reactive (threshold-only).</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> Log completeness arithmetic</h3>
+    <p>Use <code>log_entry_completeness_check()</code> against a real DispatchNote log entry.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> Trace-ordering arithmetic</h3>
+    <p>Use <code>validate_trace_span_ordering()</code> against a real DispatchNote trace.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Predictive alert decision</h3>
+    <p>Use <code>predictive_alert_decision()</code> against DispatchNote's real error-rate window.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Alert-threshold arithmetic</h3>
+    <p>Use <code>is_cost_anomaly()</code> against DispatchNote's real hourly cost and baseline.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of this chapter's observability method back into the correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

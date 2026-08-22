@@ -94,16 +94,17 @@ ai-engineering-for-everyone/
 
 ## Current status
 
-**Chapters 1-11 are live** — Module 1 (The Engineering Mental Model),
+**Chapters 1-12 are live** — Module 1 (The Engineering Mental Model),
 Module 2 (Prompt Engineering as a Software Discipline, including its
-combined written exam), Module 3 (Evaluation-Driven Development), and
-Module 4 (Production Engineering: Cost, Latency, Reliability) are all
-fully built, and Module 5 (Shipping and Operating LLM Systems) has
-started with Chapter 11 ("Deployment Patterns for LLM Applications").
-Chapter 1 is the reference chapter the rest of the course's structure
-and depth is built to match. Chapter 12 (completing Module 5) and
-Chapter 13 (Module 6: Capstone) are scoped in the curriculum map and
-scaffolded (folders + `.gitkeep`) but not yet built — this course builds
+combined written exam), Module 3 (Evaluation-Driven Development), Module
+4 (Production Engineering: Cost, Latency, Reliability), and Module 5
+(Shipping and Operating LLM Systems — Chapter 11 "Deployment Patterns for
+LLM Applications" and Chapter 12 "Observability for LLM Systems",
+including Module 5's own combined deployment-plan-plus-observability-
+review assessment) are all fully built. Chapter 1 is the reference
+chapter the rest of the course's structure and depth is built to match.
+Chapter 13 (Module 6: Capstone) is scoped in the curriculum map and
+scaffolded (folder + `.gitkeep`) but not yet built — this course builds
 one chapter at a time, validated before scaling. See `PROJECT_STATE.md`
 for the full, current status.
 
