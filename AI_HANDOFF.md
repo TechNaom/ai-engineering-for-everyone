@@ -30,13 +30,13 @@ lesson.
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
 Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-10 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
-and Module 4 (Chapters 8-10, Production Engineering: Cost, Latency,
-Reliability) are all fully shipped**, including Module 2's combined
-written exam and Module 4's own combined applied exercise. This repo
-builds one chapter at a time, validated before scaling, per the
-TechNaom master workflow. Chapter 11 and beyond are intentionally NOT
-built yet.
+Chapters 1-11 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
+Module 4 (Chapters 8-10, Production Engineering: Cost, Latency,
+Reliability), and the first half of Module 5 (Chapter 11, Deployment
+Patterns) are all fully shipped**, including Module 2's combined written
+exam and Module 4's own combined applied exercise. This repo builds one
+chapter at a time, validated before scaling, per the TechNaom master
+workflow. Chapter 12 and beyond are intentionally NOT built yet.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -249,6 +249,37 @@ built yet.
   `docs/curriculum/index.html`'s own lede paragraph and `README.md`'s
   entirely-unchecked "Current status" section. See
   `quality-audits/chapter-10-audit.md`.
+- **Chapter 11 ("Deployment Patterns for LLM Applications") is built and
+  live — starts Module 5 (Shipping and Operating LLM Systems)**, built
+  fresh this session. A genuine module boundary, not a continuation of
+  Module 4: opens by naming how a *change* reaches production as a
+  subject distinct from Chapters 8-10's steady-state cost/latency/
+  reliability concerns, with a brief, honest connecting note (a canary
+  that rolls back on a Chapter-10-style reliability signal) rather than
+  rebuilding Chapter 7's regression-testing or Chapter 10's reliability
+  arguments under a new name. Hook: Hartwell Sports Media's "RecapCast"
+  — a shortened live-broadcast recap template shipped to all twelve
+  regional feeds at once, with no shadow or canary stage, whose new
+  truncation logic broke on team-abbreviation periods and garbled the
+  on-screen overlay for real viewers, then took extra time to fully roll
+  back because the per-region routing map had been quietly consolidated
+  into the same config file as the recap template, so reverting the
+  template alone didn't restore everything that had changed — and the
+  already-aired garbled overlay itself couldn't be undone by any revert.
+  Teaches shadow deployment, canary rollout with a real promotion/
+  rollback decision rule (a minimum sample size, real error-rate and
+  latency-regression ceilings against a baseline, and "hold" as a
+  first-class outcome), rollback design (a real pre-declared trigger,
+  rollback speed, and what state actually restores versus what can
+  never be undone), and config-vs-code separation. Ran a live Ollama
+  test honestly scoped to this chapter's own subject: simulated the
+  canary's promote/rollback decision against real measured latency
+  numbers from two differently-configured request slices (a genuine
+  ~2.1x latency increase, correctly producing a "hold" decision because
+  n=5 real calls per slice is too small a sample to trust). All four
+  registration-staleness locations were checked and found already
+  current this session — no fix needed, a genuinely different result
+  from Chapter 10's session. See `quality-audits/chapter-11-audit.md`.
 
 ## Naming conventions
 
@@ -274,10 +305,13 @@ built yet.
   malformed-body 400 in under 0.001s), plus a valid request that timed
   out repeatedly (0.05s/0.5s/15s/90s across a first process) before
   succeeding at 74.061s in a later process (a fresh cold reload per
-  `load_duration`) and then completing warm in 1.988s. `/api/tags` has
-  worked every session. Re-check and disclose honestly every session,
-  don't assume any prior session's hang, success, or variability will
-  repeat without testing.
+  `load_duration`) and then completing warm in 1.988s. Chapter 11's own
+  session found a clean, real ~2.1x latency difference between two
+  differently-configured request slices (5 real calls each, no
+  failures) — a genuinely different result again. `/api/tags` has worked
+  every session. Re-check and disclose honestly every session, don't
+  assume any prior session's hang, success, or variability will repeat
+  without testing.
 - Every code example — every eval harness, cost tracker, retry wrapper,
   logging shim — must be run for real before being written into a
   lesson. A claimed number that wasn't actually measured is the exact
@@ -304,7 +338,7 @@ built yet.
 - **Check every fictional org against the running exclusion list before
   naming a new one** — see the most recently built chapter's own
   `quality-audits/chapter-NN-audit.md` (currently
-  `quality-audits/chapter-10-audit.md`) for the full, current list
+  `quality-audits/chapter-11-audit.md`) for the full, current list
   across this repo and `ai-security-for-everyone`, and extend it (don't
   restart it) for every new chapter. Each new chapter's audit
   reproduces the full list plus its own new orgs, so the next session
@@ -324,18 +358,20 @@ built yet.
 
 ## Current task
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-10 are
-complete — Module 1, Module 2, Module 3 (Chapters 5-7), and Module 4
-(Chapters 8-10, Production Engineering: Cost, Latency, Reliability) are
-all fully shipped.** Chapter 11, "Deployment Patterns for LLM
-Applications," starting Module 5 (Shipping and Operating LLM Systems),
-is the next chapter to build. See `PROJECT_STATE.md`'s "Next Recommended
-Task" section for detailed, session-specific build notes (this IS a
-module boundary, similar in shape to the Chapter 7-to-8 transition, so
-Chapter 11 does not need to build directly on Chapter 10's framing; the
-current fictional-org exclusion list; a warning against conflating
-deployment rollback with Chapter 10's reliability engineering or Chapter
-7's regression testing under a new name; and the Ollama/citation
+**Discovery, curriculum map, repo scaffold, and Chapters 1-11 are
+complete — Module 1, Module 2, Module 3 (Chapters 5-7), Module 4
+(Chapters 8-10, Production Engineering: Cost, Latency, Reliability), and
+the first half of Module 5 (Chapter 11, Deployment Patterns) are all
+fully shipped.** Chapter 12, "Observability for LLM Systems," completing
+Module 5 (Shipping and Operating LLM Systems), is the next chapter to
+build. See `PROJECT_STATE.md`'s "Next Recommended Task" section for
+detailed, session-specific build notes (this is NOT a module boundary —
+it continues Module 5 directly from Chapter 11's own deployment-pattern
+work; the current fictional-org exclusion list; a warning against
+conflating observability with Chapter 5's evaluation harness or Chapters
+8-9's cost/latency measurement under a new name, while still naming the
+legitimate connection that Chapter 11's canary decisions need signals
+this chapter is where those get produced; and the Ollama/citation
 re-verification discipline to repeat).
 
 Module 3's combined assessment ("build-and-run an evaluation harness
@@ -344,7 +380,7 @@ and **explicitly deferred, not built** — see
 `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
 section for the full reasoning and a concrete recommended artifact
 shape for whichever future session picks it up. It does not block
-Chapter 11 or the rest of Module 5's work.
+Chapter 12 or the rest of Module 5's work.
 
 Module 4's combined assessment ("applied cost/latency/reliability
 engineering exercise") was evaluated during Chapter 10's session and
@@ -359,15 +395,15 @@ engineering-exercise/` for the artifact itself.
 
 ## Next task after that
 
-Once Chapters 11 and 12 both ship, Module 5 is complete, and its own
-combined assessment ("deployment-plan + observability-instrumentation
+Once Chapter 12 ships, Module 5 (Chapters 11-12) is complete, and its
+own combined assessment ("deployment-plan + observability-instrumentation
 review," per `CURRICULUM_MAP.md`) becomes evaluable for the first time.
-Whichever session completes Chapter 12 should make that decision
-explicitly (build it, defer it with reasoning, or partially scope it),
-the same way Chapter 7's session did for Module 3 and Chapter 10's
-session did for Module 4, rather than silently skipping the decision.
-After that, Module 6 (Chapter 13: the capstone) begins. One chapter at a
-time, validated before scaling.
+Chapter 12's own session should make that decision explicitly (build it,
+defer it with reasoning, or partially scope it), the same way Chapter
+7's session did for Module 3 and Chapter 10's session did for Module 4,
+rather than silently skipping the decision. After that, Module 6
+(Chapter 13: the capstone) begins. One chapter at a time, validated
+before scaling.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 

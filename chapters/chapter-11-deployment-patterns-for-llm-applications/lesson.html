@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deployment Patterns for LLM Applications — AI Engineering for Everyone</title>
+<meta name="description" content="Shadow deployment, canary rollout with a real promotion/rollback decision rule, rollback design, and config-vs-code separation for model-backed features. Starts Module 5, with a live Ollama-measured canary decision simulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-11">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 11</span>
+    <span class="badge-difficulty">Advanced</span>
+    <span class="reading-time">~38 min</span>
+  </div>
+
+  <h1>Deployment Patterns for LLM Applications</h1>
+  <p class="lede">
+    Chapters 8 through 10 (Module 4) were about a feature's steady-state
+    behavior: what it costs per request, how long it takes, what it does
+    when a dependency fails. This chapter starts Module 5 with a
+    genuinely different question. A feature that's cheap, fast, and
+    reliable today still has to <em>change</em> — a new prompt, a new
+    model version, a new routing threshold — and every one of those
+    changes is a moment where a working system can become a broken one,
+    in front of real users, in real time. Deployment patterns are the
+    discipline of getting a change into production without betting the
+    whole system on it being right the first time.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. The recap that reached everyone at once</a>
+    <a href="#boundary">2. A New Subject: Shipping a Change, Not Running a System</a>
+    <a href="#shadow">3. Shadow Deployment: Watching Before It Matters</a>
+    <a href="#canary">4. Canary Rollout: A Real Promotion/Rollback Rule</a>
+    <a href="#rollback">5. Rollback Design: Trigger, Speed, and What Restores</a>
+    <a href="#config-vs-code">6. Config-vs-Code Separation</a>
+    <a href="#hook-resolved">7. RecapCast, Root-Caused</a>
+    <a href="#method">8. A Repeatable Deployment-Pattern Method</a>
+    <a href="#thought-process">9. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">10. Points to Remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Hartwell Sports Media is a fictional regional sports broadcaster.
+      Its tool "RecapCast" generates the short recap blurb shown in the
+      on-screen overlay during live game broadcasts — final score, top
+      play, next matchup — refreshed automatically between innings and
+      quarters across a dozen regional feeds. Ahead of a big Saturday
+      slate, engineering shortened the recap template so it would fit a
+      newly redesigned, smaller overlay box, and rolled the change out
+      the same way every prompt tweak had shipped before: edit the
+      template file, push, done. One deploy, to every region, at once.
+      No holdout, no small-traffic test first.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">recapcast_deploy_process.txt (as it actually worked)</span>
+      </div>
+      <pre><code>1. Edit template_config.json (recap prompt template + per-region
+   feed-to-template routing, both live in the same file since a
+   consolidation six months earlier).
+2. git push.
+3. Deploy pipeline applies template_config.json to all 12 regional
+   feeds simultaneously. No canary slice. No shadow run. No holdout
+   region kept on the old template to compare against.</code></pre>
+    </div>
+    <p>
+      The new, shorter template worked fine in the handful of examples
+      engineering had eyeballed before shipping. What nobody had tested
+      was a team whose official abbreviation contains a period — "St.
+      Louis," "L.A." — against the new template's tighter
+      character-count truncation logic, which cut the recap string at
+      the character limit without checking whether it was mid-abbreviation.
+      For any recap mentioning one of those teams, viewers on all twelve
+      regional feeds saw a garbled, truncated fragment on their screens
+      live, during the broadcast — not a test environment, not a preview,
+      the actual overlay millions of people were watching.
+    </p>
+    <p>
+      It took about twelve minutes for a broadcast producer watching one
+      of the feeds to flag it and page engineering. The fix looked
+      simple: revert <code>template_config.json</code> to the
+      previous commit. It wasn't that simple. The same file also held the
+      per-region routing that decided which template ID fed which
+      region's overlay renderer, and that mapping had been restructured
+      as part of the same change — the previous per-region routing values
+      didn't exist anywhere to revert <em>to</em>. Engineering spent
+      another six minutes manually reconstructing the routing by hand
+      before every feed was actually back on safe output. Eighteen
+      minutes, total, of a known-bad overlay reaching a live broadcast
+      audience — and the eighteen minutes of garbled text that had
+      already aired were, by then, simply something that had happened.
+      No revert un-shows a broadcast.
+    </p>
+  </div>
+
+  <section id="boundary" class="subtopic">
+    <h2>A New Subject: Shipping a Change, Not Running a System</h2>
+    <p>
+      Module 4 asked what a feature does while it's running: how much
+      each request costs (Chapter 8), how long each request takes
+      (Chapter 9), and what happens when a request fails (Chapter 10).
+      This chapter asks a different question: how does a <em>change</em>
+      to that feature — a new prompt, a new model version, a new
+      threshold — get from "an engineer wrote it" to "it's serving every
+      user," without the moment of transition itself becoming the
+      incident. RecapCast wasn't unusually expensive, unusually slow, or
+      even unreliable in Chapter 10's sense — every request it served
+      that day got a response. The failure was entirely in the mechanics
+      of the change itself: how much of the audience got the new,
+      untested behavior, how fast, and whether the way back actually led
+      anywhere.
+    </p>
+    <div class="what-is">
+      <span class="label">A brief, honest note on where this connects to Chapters 7 and 10 — not where it repeats them</span>
+      Deployment patterns are adjacent to two things this course already
+      built, and it's worth naming the boundary plainly rather than
+      quietly re-deriving either one under a new name. Chapter 7's
+      regression gate catches a bad change <em>before</em> it ships at
+      all, by comparing a candidate's evaluation score against a real
+      baseline in CI — this chapter is about what happens
+      <em>after</em> something has already passed whatever pre-ship gate
+      exists (or hasn't been caught by one) and is now live. Chapter 10's
+      circuit breaker protects a system from an already-unhealthy
+      <em>dependency</em> that it doesn't control; this chapter is about
+      containing the blast radius of a change the team itself just
+      shipped, which it fully controls, and — a real, legitimate
+      connection, not a repeat — a canary that automatically rolls back
+      on a Chapter-10-style reliability signal (its own error rate
+      spiking) is exactly the kind of thing a mature deployment pipeline
+      does. The rest of this chapter stays specifically on deployment
+      mechanics: shadow deployment, canary rollout with a real decision
+      rule, rollback design, and config-vs-code separation.
+    </div>
+  </section>
+
+  <section id="shadow" class="subtopic">
+    <h2>Shadow Deployment: Watching Before It Matters</h2>
+    <p>
+      The most conservative way to learn how a new version actually
+      behaves in production is to run it against real production
+      traffic and never let its output reach anyone. This is shadow
+      deployment (also called traffic mirroring or a dark launch): every
+      real request is sent to both the current, serving version and the
+      new, candidate version at once; only the current version's response
+      is ever returned to the caller. Istio's own documentation for this
+      exact mechanism states it plainly: mirrored requests are "fire and
+      forget," meaning "the responses are discarded" — the caller never
+      sees anything the shadow path produced<sup><a href="#src-1">[1]</a></sup>.
+      Google Cloud's deployment-strategy guidance frames the same idea
+      from the risk-reduction side: a canary-style rollout exists to
+      "ensure the new version of your application is reliable before you
+      deliver it to all users"<sup><a href="#src-2">[2]</a></sup> — and
+      shadowing is the version of that idea with the risk turned down to
+      zero, since a shadow version's mistakes never reach a single real
+      user at all.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">shadow_compare.py (run and tested this session)</span>
+      </div>
+      <pre><code>def shadow_compare(primary_fn, shadow_fn, request):
+    """Runs both primary and shadow against the same real request. Only
+    primary's result is ever returned to the caller; shadow's result and
+    any shadow-side error are captured for offline comparison only."""
+    primary_result = primary_fn(request)
+    shadow_error = None
+    shadow_result = None
+    try:
+        shadow_result = shadow_fn(request)
+    except Exception as e:
+        shadow_error = str(e)
+    return {
+        "served": primary_result,
+        "shadow_result": shadow_result,
+        "shadow_error": shadow_error,
+        "shadow_matched": (shadow_result == primary_result) if shadow_error is None else False,
+    }</code></pre>
+    </div>
+    <p>
+      Tested this session with three real scenarios: shadow agrees with
+      primary (<code>shadow_matched: True</code>, caller still only ever
+      sees primary's output); shadow silently disagrees, a real behavior
+      difference caught with zero user impact (<code>shadow_matched:
+      False</code>, <code>shadow_error: None</code> — the candidate
+      didn't crash, it just answered differently, exactly the class of
+      regression a four-sample eyeball check misses and a shadow run
+      against real traffic volume catches); and shadow crashes outright
+      (<code>shadow_error</code> populated, <code>served</code> still
+      unaffected — the caller's response never depended on the shadow
+      path succeeding). RecapCast's incident is precisely the gap a
+      shadow run would have closed for free: the new template's
+      period-in-abbreviation bug would have shown up as a real,
+      observable mismatch against the old template's output, on real
+      game broadcasts, with zero viewers ever seeing the broken text.
+    </p>
+    <div class="what-is">
+      <span class="label">What shadow deployment doesn't do</span>
+      Shadowing tells you how a new version behaves against real traffic
+      — it does not tell you how <em>users</em> react to it, because
+      users never see it. A shadow run is the right tool for catching a
+      correctness or formatting regression before anyone is exposed to
+      it; it can't answer a question that depends on real user response
+      (does a shorter recap format actually read better?), which is
+      exactly the gap a canary rollout — real users, a small slice,
+      real exposure — exists to close next.
+    </div>
+  </section>
+
+  <section id="canary" class="subtopic">
+    <h2>Canary Rollout: A Real Promotion/Rollback Rule</h2>
+    <p>
+      Once shadowing has ruled out an obvious correctness break, the next
+      step is exposing the new version to a small slice of real traffic
+      that actually receives its output — a canary rollout. Martin
+      Fowler's description of the pattern is exact: canary release
+      reduces risk "by slowly rolling out the change to a small subset of
+      users before rolling it out to the entire infrastructure," and if
+      problems surface, "users can simply be rerouted back to the stable
+      version"<sup><a href="#src-3">[3]</a></sup>. AWS CodeDeploy's own
+      predefined canary configurations make the "small slice first" idea
+      concrete with real numbers: a configuration might shift "10 percent
+      of traffic in the first increment," with "the remaining 90 percent
+      deployed five minutes later" once that first slice looks
+      good<sup><a href="#src-4">[4]</a></sup>; Google Cloud Deploy's
+      canary strategy describes staged percentage phases the same way —
+      25%, then 50%, then 75%, then 100% — each phase a checkpoint, not
+      an all-at-once event<sup><a href="#src-2">[2]</a></sup>.
+    </p>
+    <p>
+      "Watch it and see" is not a decision rule — it's the same vague
+      judgment call that let RecapCast's broken template through in the
+      first place, just applied one step later. A real canary needs a
+      real, stated rule: how much traffic before a decision is even
+      trustworthy, what error rate or latency change triggers a rollback,
+      and what counts as clean enough to promote to the next slice.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">canary_decision.py (run and tested this session)</span>
+      </div>
+      <pre><code>def canary_decision(sample_size, min_sample_size, error_count, baseline_error_rate,
+                     canary_p95_ms, baseline_p95_ms,
+                     error_rate_multiplier=2.0, latency_regression_ratio=1.3):
+    """Decides promote / hold / rollback for a canary slice against a real
+    baseline. Needs a minimum sample before deciding anything -- an
+    under-powered sample can't tell signal from noise. Rolls back if the
+    canary's error rate is more than error_rate_multiplier times the
+    known-good baseline error rate, OR if canary p95 latency has regressed
+    past latency_regression_ratio times the baseline p95. Otherwise
+    promotes if it's comfortably within bounds, or holds (stay at current
+    traffic, keep collecting) if borderline."""
+    if sample_size < min_sample_size:
+        return "hold"
+    canary_error_rate = error_count / sample_size
+    error_ceiling = baseline_error_rate * error_rate_multiplier
+    latency_ceiling = baseline_p95_ms * latency_regression_ratio
+    if canary_error_rate > error_ceiling or canary_p95_ms > latency_ceiling:
+        return "rollback"
+    if canary_error_rate <= baseline_error_rate and canary_p95_ms <= baseline_p95_ms * 1.1:
+        return "promote"
+    return "hold"</code></pre>
+    </div>
+    <p>
+      Tested this session against five real scenarios: an under-powered
+      sample (50 requests against a required 200) correctly returns
+      <code>"hold"</code> regardless of how good or bad the numbers look
+      — a sample too small to trust yet; a clean canary matching baseline
+      error rate and latency returns <code>"promote"</code>; an error
+      rate three times the 1% baseline (3%, over the 2x ceiling) returns
+      <code>"rollback"</code>; latency at 700ms against a 500ms baseline
+      (1.4x, past the 1.3x ceiling) also returns <code>"rollback"</code>;
+      and a borderline case — 1.2% error rate (under the 2% rollback
+      ceiling) with 540ms latency (under the 650ms rollback ceiling but
+      over the 550ms promote bar) — correctly returns <code>"hold"</code>
+      rather than forcing a premature promote-or-rollback call either way.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Why three outcomes, not two.</strong> A rule with only
+      "promote" and "rollback" forces a decision on data that may not
+      support one yet — exactly the failure this function's
+      <code>min_sample_size</code> gate and the borderline-hold branch
+      both guard against. "Hold" means: keep the canary running at its
+      current slice, collect more data, decide again — it is not a
+      shrug, it's a real, distinct outcome a canary policy has to support
+      as a first-class option, not just a delay before an eventual
+      promote or rollback.</p>
+    </div>
+
+    <div class="what-is">
+      <span class="label">Live-measured canary simulation, run this session against the real, locally installed model</span>
+      This chapter's own subject is routing and decision logic more than
+      a single call's raw timing, so a live Ollama test doesn't fit as
+      directly as it did for Chapters 9-10's latency and reliability
+      subjects — but a genuine live test still fit naturally here:
+      simulating a canary's promote/rollback decision against real
+      measured latency numbers from actual calls, instead of inventing
+      plausible-looking fixture numbers. Since only one real local model
+      is available, two real, differently-configured request slices stood
+      in for "primary" and "canary" (a genuine limitation, disclosed
+      honestly, not a true two-version A/B): a "primary" slice
+      (<code>num_predict=20</code>, 5 real calls) and a "canary" slice
+      (<code>num_predict=120</code>, 5 real calls, allowing longer
+      generations). Real measured latencies: primary
+      <strong>2891, 3158, 3283, 3709, 4577 ms</strong> (max 4577ms, mean
+      3524ms); canary <strong>4041, 5569, 7935, 8309, 9485 ms</strong>
+      (max 9485ms, mean 7068ms) — a real, roughly 2.1x latency increase,
+      driven honestly by longer real generations, not a simulated
+      failure. Fed into <code>canary_decision()</code> with
+      <code>min_sample_size=200</code>: the function correctly returned
+      <code>"hold"</code>, because <strong>n=5 real calls is genuinely
+      not enough to decide anything</strong> — exactly the discipline the
+      function's sample-size gate exists to enforce, demonstrated against
+      real numbers rather than asserted in the abstract. Disclosed
+      honestly: had this same ~2.1x latency ratio held at a real
+      production sample size, it would have exceeded the 1.3x rollback
+      ceiling and triggered a real rollback — but this session's n=5 is
+      correctly too small to make that call with any confidence, which is
+      the point.
+    </div>
+  </section>
+
+  <section id="rollback" class="subtopic">
+    <h2>Rollback Design: Trigger, Speed, and What Restores</h2>
+    <p>
+      A rollback is only as good as three things decided in advance: what
+      real signal triggers it, how fast it has to happen once triggered,
+      and whether the thing it restores is actually everything that
+      changed. AWS CodeDeploy's own rollback documentation is direct
+      about the trigger question: an automatic rollback fires "when a
+      deployment fails or when a monitoring threshold you specify is
+      met"<sup><a href="#src-5">[5]</a></sup> — a real, pre-declared
+      condition, not a judgment call made live during an incident. "It
+      feels wrong" is not a trigger; "error rate exceeded 2x baseline" or
+      "p95 latency exceeded 1.3x baseline" (Section 4's own canary rule)
+      are.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">rollback_should_trigger.py (run and tested this session)</span>
+      </div>
+      <pre><code>def rollback_should_trigger(signal_kind, magnitude, threshold):
+    """signal_kind in {'error_rate_spike', 'latency_regression', 'manual_override'}.
+    magnitude/threshold share units appropriate to signal_kind (a ratio for
+    error_rate_spike/latency_regression, ignored for manual_override)."""
+    if signal_kind == "manual_override":
+        return True
+    if signal_kind in {"error_rate_spike", "latency_regression"}:
+        return magnitude >= threshold
+    raise ValueError(f"unrecognized rollback signal kind: {signal_kind}")</code></pre>
+    </div>
+    <p>
+      Tested this session against four real scenarios: an error-rate
+      spike of 3.5x against a 2.0x threshold correctly returns
+      <code>True</code>; a mild 1.2x spike against the same 2.0x
+      threshold correctly returns <code>False</code> (a real but
+      insufficient signal, not yet a trigger); a latency regression
+      exactly at its 1.3x threshold correctly returns <code>True</code>
+      (a threshold is a real boundary, not an approximate one); and a
+      manual override always returns <code>True</code> regardless of
+      magnitude — a human who has decided to roll back doesn't need to
+      justify it against an automated formula first, the override exists
+      precisely so a human can act faster than any automated signal
+      when they have information the automated check doesn't.
+    </p>
+    <p>
+      Speed matters independently of the trigger being correct: AWS's own
+      rollback mechanics describe simply "redeploying" the last known
+      good revision<sup><a href="#src-5">[5]</a></sup> — the faster that
+      redeploy executes once triggered, the smaller the exposure window.
+      RecapCast's eighteen minutes were not one uniform delay; they were
+      twelve minutes to <em>notice</em> (no automated trigger existed at
+      all — a human watching a broadcast feed was the entire detection
+      mechanism) plus six more minutes because the "rollback" didn't
+      actually restore everything that had changed.
+    </p>
+    <div class="thinking-box">
+      <p><strong>What a rollback needs to restore, and what it genuinely
+      can't.</strong> A real rollback plan names, in advance, every piece
+      of state a change can touch: prompt/template text, model version
+      pointer, routing/threshold config, and (per Section 6) whether any
+      of those are bundled together in a way that makes a partial revert
+      impossible. RecapCast's rollback failed exactly this test — the
+      per-region routing map had been restructured in the same commit as
+      the template text, so reverting the template alone left the routing
+      in an unrecoverable state, and reconstructing it by hand was real,
+      slow, unplanned work in the middle of a live incident. Separately,
+      and just as important to say plainly: a rollback restores a
+      system's <em>future</em> behavior, not the past. RecapCast's
+      already-aired garbled overlay text was not something any revert
+      could undo — a rollback is damage control for what happens next,
+      never a rewrite of what a user already saw, heard, or acted on.</p>
+    </div>
+  </section>
+
+  <section id="config-vs-code" class="subtopic">
+    <h2>Config-vs-Code Separation</h2>
+    <p>
+      A prompt edit, a model-version pointer, or a routing threshold are
+      all, in principle, just data — values a running system reads, not
+      logic it executes. Treating them that way, as config rather than
+      code, buys real operational properties a code deploy doesn't have.
+      LaunchDarkly's framing of feature flags names the core mechanism
+      directly: flags "decouple deploy from release, letting new code
+      exist in production without executing," and critically, "if a
+      feature causes problems in production, disabling the flag stops
+      execution immediately: no rollback, redeploy, or waiting"<sup><a href="#src-6">[6]</a></sup>.
+      A config change that's genuinely isolated from code can revert in
+      the time it takes to flip a value — not a build, not a CI run, not
+      a redeploy pipeline.
+    </p>
+    <div class="thinking-box">
+      <p><strong>What real config-vs-code separation buys, concretely.</strong>
+      <strong>Faster rollback</strong> — flipping a config value is
+      close to instant; redeploying code carries a build-and-release
+      pipeline's own latency on top. <strong>Smaller blast radius per
+      change</strong> — a threshold tweak that's genuinely isolated in
+      its own config can be changed, tested, and reverted without
+      touching (or risking) anything else the system does.
+      <strong>Proportionate review</strong> — a routing-weight or
+      threshold value doesn't need the same code-review-and-CI weight a
+      new dispatcher method does; forcing every config tweak through a
+      full code-review cycle is its own kind of waste, and quietly
+      skipping review on a change that's <em>actually</em> code-shaped is
+      the opposite mistake.</p>
+    </div>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">is_config_deployable.py (run and tested this session)</span>
+      </div>
+      <pre><code>def is_config_deployable(change_kind):
+    """Classifies a proposed change as a config-only deploy (fast path, no
+    code review/build/CI needed) or a code deploy (needs the full pipeline)."""
+    CONFIG_ONLY = {"prompt_text_edit", "model_version_pointer", "threshold_value",
+                    "feature_flag_percentage", "routing_weight"}
+    CODE_REQUIRED = {"new_tool_schema", "new_dispatcher_logic", "new_endpoint",
+                      "dependency_upgrade"}
+    if change_kind in CONFIG_ONLY:
+        return "config_deploy"
+    if change_kind in CODE_REQUIRED:
+        return "code_deploy"
+    raise ValueError(f"unclassified change kind: {change_kind}")</code></pre>
+    </div>
+    <p>
+      Tested this session against four real cases: a threshold value and
+      a routing weight both correctly classify as
+      <code>"config_deploy"</code>; a new tool schema (Chapter 4's own
+      contract-shaped change) and a dependency upgrade both correctly
+      classify as <code>"code_deploy"</code>. The line this function
+      draws is exactly the line RecapCast's own incident crossed without
+      naming it: the recap prompt template genuinely was a config-shaped
+      change (text, no new logic) — but the per-region routing map that
+      got bundled into the <em>same file and the same deploy</em> was a
+      structural change to how requests were dispatched, closer to
+      dispatcher logic than a simple value tweak. Consolidating both into
+      one config file six months earlier made a real, load-bearing
+      routing change <em>look</em> config-shaped when it wasn't, and the
+      deploy pipeline treated it accordingly — instant, all-regions,
+      no review gate, no canary — because nothing in the file's own
+      structure distinguished "text I can change freely" from "logic that
+      needs the same care as code."
+    </p>
+  </section>
+
+  <section id="hook-resolved" class="subtopic">
+    <h2>RecapCast, Root-Caused</h2>
+    <p>
+      RecapCast's eighteen minutes had two separable causes, and closing
+      either one alone would have shortened, but not prevented, the
+      incident. First, there was no shadow or canary stage of any kind —
+      the new template went from "an engineer edited a file" to "on every
+      regional broadcast feed" in one step, with no observation window
+      and no small-traffic test where a period-in-abbreviation bug could
+      have surfaced against zero real viewers (Section 3) or a small,
+      recoverable slice of them (Section 4). Second, the rollback plan
+      that existed — "revert the file" — silently assumed the file held
+      only the kind of thing a fast, low-risk revert can cleanly restore,
+      when six months of unexamined consolidation had quietly made it
+      hold a structural routing decision too (Sections 5 and 6).
+    </p>
+    <p>
+      The fix combined both disciplines, not either alone. Reintroducing
+      a shadow stage for template changes means a broken truncation rule
+      now shows up as a real, observable mismatch against the live
+      template, before a single viewer sees it. A small canary slice —
+      one regional feed first, with Section 4's real promote/rollback
+      rule applied against that feed's own real error and complaint
+      signals — means a bug that a shadow run somehow missed still only
+      reaches one region, for one short measured window, before the rest
+      of the audience is exposed. And separating the recap template
+      (genuinely config: text, no structural logic) from the per-region
+      routing map (genuinely code-adjacent: it decides which system
+      component handles which region's requests) back into two distinct
+      files means a future rollback of the template alone is exactly
+      that — a template-only revert, restoring exactly what changed and
+      nothing more, with a real routing history to fall back to instead
+      of a hand reconstruction under incident pressure.
+    </p>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable Deployment-Pattern Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Shadow a change against real traffic before it's ever
+      user-facing.</strong> Run the candidate alongside the current
+      version, discard its output, and compare — a correctness or
+      formatting break shows up with zero real impact.</p>
+      <p><strong>2. Canary the change to a small, real slice next, with a
+      stated decision rule.</strong> Not "watch and see" — a real minimum
+      sample size, a real error-rate ceiling relative to baseline, and a
+      real latency-regression ceiling relative to baseline, each with a
+      named promote/hold/rollback outcome.</p>
+      <p><strong>3. Treat "not enough data yet" as a real, first-class
+      outcome</strong>, not a delay on the way to an inevitable promote —
+      an under-powered sample forced into a decision is a guess wearing a
+      decision's clothes.</p>
+      <p><strong>4. Define the rollback trigger in advance, as a real
+      signal</strong> (an error-rate multiple, a latency-regression
+      ratio, or an explicit manual override) — never a judgment call
+      improvised live, under incident pressure.</p>
+      <p><strong>5. Know exactly what a rollback restores, before you
+      need it</strong> — every piece of state a change can touch (prompt/
+      template text, model version, routing/threshold config) needs a
+      real path back, and anything bundled together in a way that
+      prevents a clean partial revert is a rollback gap waiting to
+      surface during a real incident, not a hypothetical one.</p>
+      <p><strong>6. Accept plainly what a rollback can never restore</strong>
+      — output a user already saw, heard, or acted on. A rollback is
+      control over what happens next, not a rewrite of what already
+      happened.</p>
+      <p><strong>7. Separate config from code deliberately, and keep
+      structural logic out of files that look like simple config</strong>
+      — a prompt/threshold/routing-weight change that's genuinely config
+      can revert in the time it takes to flip a value; a change that's
+      actually code-shaped (new dispatch logic, a new schema) needs the
+      full review-and-deploy pipeline, and quietly consolidating the two
+      together defeats the whole reason the separation exists.</p>
+      <p><strong>8. Note a canary's real, honest connection to Chapter
+      10's reliability signals without rebuilding that chapter here</strong>
+      — a canary that automatically rolls back on its own error-rate
+      spike is a legitimate use of Chapter 10's circuit-breaker thinking
+      applied to a deploy decision, not a redundant re-derivation of it.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> RecapCast's new recap template reached
+      every regional broadcast feed at once, and when it broke, the
+      revert that should have fixed it in minutes instead took eighteen,
+      because the rollback plan didn't match what had actually changed.</p>
+      <p><strong>Assumption being made:</strong> that a prompt-text edit
+      is inherently low-risk, and that "just push it" is a safe default
+      for any change that doesn't look like code. Neither assumption held
+      — the edit's own blast radius (instant, every region) was a real
+      design choice with real consequences, and the file's actual
+      contents (template text plus structural routing) had quietly
+      stopped being simple config months before anyone treated it as
+      risky again.</p>
+      <p><strong>What actually distinguishes a deployment-engineered
+      change:</strong> not "ship carefully" as a vague intention, but a
+      real observation stage before any user is exposed (shadow), a
+      real, bounded exposure stage with a stated decision rule before
+      full exposure (canary), a rollback plan that's been checked against
+      everything the change can actually touch, and honest separation
+      between what's genuinely config and what's actually code wearing a
+      config file's clothes.</p>
+      <p><strong>Why shadow has to come before canary, and canary before
+      full rollout:</strong> each stage answers a question the previous
+      one can't. Shadowing catches a correctness break with zero user
+      risk, but can't tell you how real users respond to a real change,
+      since no real user ever sees it. Canary answers that question, at
+      bounded and recoverable exposure. Full rollout is the only stage
+      that answers "does this hold up at total real scale" — which is
+      exactly why it should be the last question asked, not the first
+      and only one, the way RecapCast's original process treated it.</p>
+      <p><strong>Working definition to carry forward:</strong> a
+      deployment pattern is a staged, decision-ruled path from "a change
+      exists" to "a change is fully live," where each stage bounds how
+      much of the real audience is exposed before the next stage's
+      questions get answered, and where the rollback plan has been
+      checked, in advance, against everything the change can actually
+      touch — not assumed to cleanly undo it just because reverting a
+      file sounds simple.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>Deployment patterns are about how a <em>change</em> reaches
+        production safely — a genuinely different subject from Module
+        4's steady-state cost/latency/reliability concerns, though a
+        canary that rolls back on a Chapter-10-style reliability signal
+        is a real, legitimate connection between the two.</li>
+        <li>Shadow deployment runs a candidate against real traffic and
+        discards its output — a correctness or formatting regression
+        shows up as a real, observable mismatch with zero user exposure,
+        but it can't measure how real users respond to a real change.</li>
+        <li>A canary rollout needs a real, stated promotion/rollback
+        rule, not "watch it and see" — a minimum sample size before any
+        decision is trustworthy, a real error-rate ceiling and latency-
+        regression ceiling relative to a known baseline, and "hold" as a
+        first-class outcome for data that isn't decisive yet.</li>
+        <li>A rollback needs a real trigger (an error-rate multiple, a
+        latency-regression ratio, or an explicit manual override), needs
+        to be fast once triggered, and needs a rollback plan checked in
+        advance against everything a change can actually touch — a
+        config value bundled together with structural logic in the same
+        file is a rollback gap waiting to surface during a real incident.</li>
+        <li>A rollback restores a system's future behavior, never the
+        past — output a user already saw, heard, or acted on isn't
+        something any revert can undo.</li>
+        <li>Genuine config-vs-code separation (a prompt, a model-version
+        pointer, a threshold, a routing weight, kept isolated from actual
+        dispatch logic) buys faster rollback, a smaller blast radius per
+        change, and proportionate review — consolidating structural logic
+        into a file that still <em>looks</em> like simple config defeats
+        all three at once, which is exactly what happened to RecapCast's
+        routing map.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live Ollama Test</h2>
+    <p>
+      Checked fresh this session: <code>curl -m 10
+      http://localhost:11434/api/tags</code> responded normally,
+      confirming the installed model (<code>llama3.2:latest</code>,
+      Ollama <code>0.30.11</code>). This chapter's subject — routing and
+      decision logic around a change, more than a single call's own
+      timing or error shape — doesn't fit a live test as directly as
+      Chapters 9's and 10's own subjects did, and it's worth saying that
+      honestly rather than forcing an artificial one in. A genuine fit
+      did exist, though: simulating Section 4's canary promote/rollback
+      decision against real measured latency numbers from actual calls,
+      rather than inventing plausible-looking fixture numbers for the
+      decision function to run against.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The real limitation, disclosed directly:</strong> only
+      one local model is installed, so this session could not run a true
+      two-version A/B (a real "primary" model version against a real
+      "canary" model version). Instead, two real, differently-configured
+      request slices against the same model stood in for a canary's two
+      traffic populations: a "primary" slice (<code>num_predict=20</code>,
+      capping generation length) and a "canary" slice
+      (<code>num_predict=120</code>, allowing longer real generations) —
+      5 real live calls each, on 2026-08-22.</p>
+      <p><strong>Real measured results:</strong> primary latencies
+      <strong>2891ms, 3158ms, 3283ms, 3709ms, 4577ms</strong> (mean
+      3524ms, max/small-n-proxy-p95 4577ms); canary latencies
+      <strong>4041ms, 5569ms, 7935ms, 8309ms, 9485ms</strong> (mean
+      7068ms, max/small-n-proxy-p95 9485ms) — a real ~2.1x latency
+      increase, fully explained by longer real generations (canary
+      <code>eval_count</code> ranged 23-67 tokens versus primary's fixed
+      20), not a fabricated regression.</p>
+      <p><strong>Fed into this session's real <code>canary_decision()</code>
+      function</strong> with <code>min_sample_size=200</code>: the
+      function correctly returned <code>"hold"</code>, because five real
+      calls per slice is genuinely too small a sample to trust — exactly
+      the discipline Section 4's sample-size gate exists to enforce,
+      demonstrated against real numbers instead of just asserted.
+      Disclosed honestly: if this same ~2.1x latency ratio held at a real
+      production sample size, it would clear the 1.3x rollback ceiling
+      and trigger a real rollback — this session's own n=5 is correctly
+      too small to make that call yet, which is itself the finding worth
+      keeping, not a limitation to smooth over.</p>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, on <strong>2026-08-22</strong>, not recalled from training data or reused from a prior chapter's citation set without re-verifying.</p>
+    <ol>
+      <li id="src-1">Istio, <em>Traffic Mirroring</em> —
+      <a href="https://istio.io/latest/docs/tasks/traffic-management/mirroring/" target="_blank" rel="noopener">istio.io/latest/docs/tasks/traffic-management/mirroring</a>.
+      States that mirrored ("shadowed") requests are "fire and forget," meaning "the responses are discarded" — the direct source for Section 3's shadow-deployment definition and its core "caller never sees shadow output" guarantee.</li>
+      <li id="src-2">Google Cloud, <em>Canary deployment strategy</em> (Cloud Deploy) —
+      <a href="https://docs.cloud.google.com/deploy/docs/deployment-strategies/canary" target="_blank" rel="noopener">docs.cloud.google.com/deploy/docs/deployment-strategies/canary</a>.
+      Describes a canary as "a progressive rollout... that splits traffic between an already-deployed version and a new version," staged across percentage phases (25%, 50%, 75%, 100%) to "ensure the new version of your application is reliable before you deliver it to all users" — the direct source for Section 3's risk-reduction framing and Section 4's staged-percentage description, cited alongside AWS for vendor-neutrality.</li>
+      <li id="src-3">Martin Fowler, <em>CanaryRelease</em> —
+      <a href="https://martinfowler.com/bliki/CanaryRelease.html" target="_blank" rel="noopener">martinfowler.com/bliki/CanaryRelease.html</a>.
+      Defines canary release as reducing risk "by slowly rolling out the change to a small subset of users before rolling it out to the entire infrastructure," with problem cases "rerouted back to the stable version" — the direct, original-pattern source for Section 4's canary definition and rollback framing.</li>
+      <li id="src-4">AWS, <em>Working with deployment configurations in CodeDeploy</em> —
+      <a href="https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html" target="_blank" rel="noopener">docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html</a>.
+      Documents real predefined canary configurations that "shift 10 percent of traffic in the first increment," with the remaining 90 percent deployed 5-30 minutes later — the direct source for Section 4's concrete percentage-and-time canary example, cited alongside Google Cloud's for vendor-neutrality.</li>
+      <li id="src-5">AWS, <em>Redeploy and roll back a deployment with CodeDeploy</em> —
+      <a href="https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html" target="_blank" rel="noopener">docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html</a>.
+      States that an automatic rollback fires "when a deployment fails or when a monitoring threshold you specify is met," and that a rollback works by "redeploying a previously deployed revision" — the direct source for Section 5's rollback-trigger and rollback-mechanics argument.</li>
+      <li id="src-6">LaunchDarkly, <em>Feature Flags: Deploy vs. Release</em> —
+      <a href="https://launchdarkly.com/blog/what-are-feature-flags/" target="_blank" rel="noopener">launchdarkly.com/blog/what-are-feature-flags</a>.
+      States that feature flags "decouple deploy from release," and that disabling a flag "stops execution immediately: no rollback, redeploy, or waiting" — the direct source for Section 6's config-vs-code separation argument and its concrete operational payoff (near-instant reversibility).</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapters 5-10</span>
+      This chapter deliberately cites Martin Fowler's original, vendor-independent canary-release description alongside both AWS CodeDeploy's and Google Cloud Deploy's own current canary implementations (two major cloud vendors, not one), Istio's (a CNCF project, not a single cloud vendor's product) traffic-mirroring mechanics for shadow deployment, and LaunchDarkly's feature-flag framing for config-vs-code separation — rather than presenting any single vendor's tooling as the general pattern. If you're building a real deployment pipeline, check your own platform's current documentation directly rather than trusting a remembered number from any course, including this one — this chapter's own citations are only accurate as of 2026-08-22.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 11 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

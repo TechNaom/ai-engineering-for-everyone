@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deployment Patterns for LLM Applications Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for Deployment Patterns for LLM Applications.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-11">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 11 Interview Questions</span>
+    <span class="reading-time">~18 min</span>
+  </div>
+  <h1>Interview Questions: Deployment Patterns for LLM Applications</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Each includes a strong answer, a red flag, a follow-up, and what the question actually proves.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) Hartwell's RecapCast rolled a new prompt template to all twelve regional feeds at once, with no observation stage first. What went wrong with that policy?</h2>
+    <p><strong>Strong answer:</strong> The change went straight from "an engineer wrote it" to "every real viewer sees it," with no stage in between to check its real behavior first. A shadow run would have caught the truncation bug against real data with zero viewers exposed; even a small canary slice would have limited a bug that slipped past shadowing to a fraction of the audience instead of all of it.</p>
+    <p><strong>Red flag:</strong> Treats the incident as bad luck rather than a missing process step that exists specifically to catch edge cases before they're user-facing.</p>
+    <p><strong>Follow-up:</strong> "What's the difference between what a shadow stage would have caught here versus what a canary stage would have caught?"</p>
+    <p><strong>What this proves:</strong> Understands that exposure to real users is a real, controllable dial, not an all-or-nothing switch.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) What's the difference between shadow deployment and a canary rollout?</h2>
+    <p><strong>Strong answer:</strong> Shadow deployment sends real traffic to a new version but never returns its output to anyone — pure observation, zero user risk. A canary rollout actually serves the new version's real output to a small slice of real users, riskier than shadowing but able to answer a question shadowing can't: how do real users actually respond to this change.</p>
+    <p><strong>Red flag:</strong> Uses "shadow" and "canary" interchangeably, or describes either without mentioning whether real users ever see the new version's output.</p>
+    <p><strong>Follow-up:</strong> "If a shadow run has been completely clean for two weeks, is a canary stage still necessary? Why?"</p>
+    <p><strong>What this proves:</strong> Has the basic vocabulary this chapter's deployment-staging logic depends on.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) Design a real promotion/rollback rule for a canary rollout, instead of "watch it and see."</h2>
+    <p><strong>Strong answer:</strong> A real rule needs a minimum sample size before any decision is trusted (an under-powered sample returns "hold"), a rollback condition stated as a real ratio against a known baseline (error rate more than 2x baseline, latency more than 1.3x baseline), and a promote condition for the comfortably good case — with anything in between staying at "hold" instead of a forced binary choice.</p>
+    <p><strong>Red flag:</strong> Describes only "watch the metrics and decide," with no stated sample-size floor or numeric ceiling relative to a baseline.</p>
+    <p><strong>Follow-up:</strong> "Why does the rule need a min_sample_size gate at all -- what goes wrong without one?"</p>
+    <p><strong>What this proves:</strong> Can turn a vague monitoring intention into an actual, statable decision rule.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A team's canary decision function only outputs promote or rollback. What's the problem with that design?</h2>
+    <p><strong>Strong answer:</strong> It forces a decision on data that may not be decisive yet. A small or still-accumulating sample can look clean by chance or bad by noise. "Hold" is a real, necessary third state — collapsing it into a forced binary choice means the function will eventually act on genuinely insufficient evidence.</p>
+    <p><strong>Red flag:</strong> Argues a slightly-too-small sample is "probably fine to decide on anyway," without naming what could go wrong.</p>
+    <p><strong>Follow-up:</strong> "How would you decide what a reasonable min_sample_size is for a specific feature?"</p>
+    <p><strong>What this proves:</strong> Understands that a decision rule's job includes recognizing when it doesn't yet have enough information to decide.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) Design the deployment process for a new prompt template shipping to a live, real-time, user-facing LLM feature with a single model provider.</h2>
+    <p><strong>Strong answer:</strong> Shadow first (real traffic, discarded output, catches formatting/correctness breaks with zero user risk). Then canary at a small real slice with a stated decision rule (min sample size, real error-rate and latency ceilings relative to baseline, "hold" as a valid outcome). Promote to full rollout only once the canary clears cleanly. Keep the template isolated in a config surface separate from routing/dispatch logic, so a rollback (triggered by a pre-declared signal) can revert it alone without hand-reconstructing anything else.</p>
+    <p><strong>Red flag:</strong> Proposes only a canary stage without shadowing first, or shipping straight to 100% "since it's a low-risk prompt change."</p>
+    <p><strong>Follow-up:</strong> "How would you decide the canary's minimum sample size and its error-rate and latency ceilings for this specific feature?"</p>
+    <p><strong>What this proves:</strong> Can design a complete, staged deployment process rather than reaching for one stage alone.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) A live-measured comparison of two request configurations against the same local model showed ~2.1x higher latency for the "canary" configuration, but the sample was only 5 real calls per side. How should that affect a real canary decision?</h2>
+    <p><strong>Strong answer:</strong> The 2.1x ratio is real, and if it held at production sample size it would clearly exceed a typical 1.3x rollback ceiling. But 5 calls per side isn't enough to trust that ratio as representative -- a well-designed canary function should return "hold," not act on an under-powered result as conclusive. The honest takeaway is "suggestive, but the sample needs to grow," not an immediate promote or rollback.</p>
+    <p><strong>Red flag:</strong> Treats a 5-sample result as immediately actionable in either direction -- dismissing it as pure noise, or triggering a rollback on 5 data points as if it were a production-scale finding.</p>
+    <p><strong>Follow-up:</strong> "What real production sample size would you want before trusting a canary's latency comparison, and why that number?"</p>
+    <p><strong>What this proves:</strong> Reasons correctly about statistical confidence at small sample sizes, and respects a decision rule's own sample-size gate rather than overriding it with intuition.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) You're setting deployment standards across an organization running dozens of LLM-powered features. What do you require?</h2>
+    <p><strong>Strong answer:</strong> Require a shadow stage before any real user exposure, followed by a canary with a stated numeric promotion/rollback rule -- no "watch it and see." Require every rollback trigger to be a real, pre-declared signal, never an improvised live judgment call. Require every team to document exactly what state a change can touch and confirm a clean revert path exists, with a standing audit for config surfaces that have quietly accumulated structural logic over time. Require genuinely config-shaped changes to be deployable independently of code, with review scaled to match.</p>
+    <p><strong>Red flag:</strong> Proposes a single blanket policy instead of per-change judgment about whether staging is proportionate to the actual risk involved.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's config files have quietly started holding real routing or dispatch logic?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment -- converts ad hoc deploy scripts into a governed, staged, measured deployment practice.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team proposes running every single change, including a reviewed, one-character, non-behavioral text correction, through the same shadow-then-canary staging used for a brand-new model version. How do you respond?</h2>
+    <p><strong>Strong answer:</strong> Push back on applying full staging universally. Shadow and canary stages exist to answer a specific question: how does a genuine behavior change perform against real traffic before full exposure. A reviewed, non-behavioral text correction has no new behavior for either stage to observe -- running it through the full pipeline anyway wastes real engineering time for a risk that doesn't exist there. Require a real justification (genuine behavior change) before mandating full staging, not a blanket policy in either direction.</p>
+    <p><strong>Red flag:</strong> Either approves staging everything uniformly without asking whether there's any new behavior to observe, or argues staging should be skipped broadly.</p>
+    <p><strong>Follow-up:</strong> "What's the real cost of forcing every change through full staging, beyond just extra pipeline time?"</p>
+    <p><strong>What this proves:</strong> Applies the staging-fit judgment at the organizational level, not just within one project.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

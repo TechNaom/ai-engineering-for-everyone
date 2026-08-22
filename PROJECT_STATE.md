@@ -1,12 +1,11 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
-Last updated: 2026-08-22 (Chapter 7, "Regression Testing LLM
-Pipelines," complete — **completes Module 3 (Evaluation-Driven
-Development)**. Module 1 and Module 2 were already fully shipped as of
-2026-08-15; Chapters 5 and 6 shipped earlier the same day as this
-update. Stopped here per the ecosystem's one-chapter-at-a-time
-discipline; see "Next Recommended Task" below for Chapter 8's build
-notes.)
+Last updated: 2026-08-22 (Chapter 11, "Deployment Patterns for LLM
+Applications," complete — **starts Module 5 (Shipping and Operating LLM
+Systems)**, a genuine module boundary following the fully-shipped Module
+4 (Chapters 8-10, Production Engineering: Cost, Latency, Reliability).
+Stopped here per the ecosystem's one-chapter-at-a-time discipline; see
+"Next Recommended Task" below for Chapter 12's build notes.)
 
 ## Course Objective
 
@@ -651,16 +650,96 @@ grade, interview-ready, original content only).
       `quality-audits/chapter-10-audit.md`. `scripts/local_check.sh`
       passes all 6 checks clean through Chapter 10. See
       `quality-audits/chapter-10-audit.md`.
+- [x] **Chapter 11, "Deployment Patterns for LLM Applications," built
+      fresh this session — starts Module 5 (Shipping and Operating LLM
+      Systems)**, a genuine module boundary, not a continuation of Module
+      4: opens by naming how a *change* reaches production as a
+      genuinely different subject from Chapters 8-10's steady-state
+      cost/latency/reliability concerns, with a brief, honest connecting
+      note (a canary that rolls back on a Chapter-10-style reliability
+      signal) rather than rebuilding Chapter 7's regression-testing or
+      Chapter 10's reliability arguments under a new name. Hook: Hartwell
+      Sports Media's "RecapCast" — a shortened live-broadcast recap
+      template shipped to all twelve regional feeds at once, with no
+      shadow or canary stage, whose new truncation logic broke on
+      team-abbreviation periods and garbled the on-screen overlay for
+      real viewers for twelve minutes before anyone noticed, then took
+      six more minutes to fully roll back because the per-region routing
+      map had been quietly consolidated into the same config file as the
+      recap template six months earlier, so reverting the template alone
+      didn't restore the routing state that had also changed — and the
+      already-aired garbled overlay itself was, by then, simply something
+      that had happened, not something any revert could undo. Teaches
+      shadow deployment (observing a candidate against real traffic with
+      output discarded), canary rollout with a real, stated
+      promotion/rollback decision rule (a minimum sample size, a real
+      error-rate ceiling and latency-regression ceiling relative to a
+      known baseline, and "hold" as a first-class outcome, not just
+      promote-or-rollback), rollback design (a real pre-declared trigger,
+      rollback speed, what state actually restores, and the honest point
+      that already-delivered user-facing output can never be undone), and
+      config-vs-code separation (why a prompt/threshold/routing-weight
+      change should be deployable independently of code, and what that
+      buys operationally). All four core code examples
+      (`shadow_compare()`, `canary_decision()`,
+      `rollback_should_trigger()`, `is_config_deployable()`) were written
+      as real, dependency-free Python and exercised against multiple real
+      test scenarios each before being written into the lesson — full
+      results disclosed in-lesson and in the audit. **Ran a live Ollama
+      test honestly scoped to this chapter's own subject**, per the
+      handoff brief's own framing that routing/decision logic fits this
+      chapter's live test less directly than Chapters 9-10's raw-timing
+      and induced-failure tests did: rather than forcing an artificial
+      fit, this session simulated the canary's own promote/rollback
+      decision against real measured latency numbers from actual live
+      calls (two differently-configured request slices against the one
+      locally available model, disclosed honestly as a limitation, not a
+      true two-version A/B) — a real ~2.1x latency increase (canary mean
+      7068ms vs. primary mean 3524ms across 5 real calls each), correctly
+      producing a `"hold"` decision from `canary_decision()` because n=5
+      is genuinely too small a sample to trust, demonstrating the
+      function's own sample-size gate against real numbers rather than
+      asserting it in the abstract. Eleven new fictional orgs (Hartwell
+      Sports Media/RecapCast; Cobblestone Grocers/AisleAssist; eight
+      practice-bank orgs — Widmore Freight Exchange, Applecross Dental
+      Group, Fintry Credit Union, Duskgrove Regional Airport Authority,
+      Rutherglen Water Authority, Kellbrook Public Library, Winterholt
+      Senior Living, Norwynn Auto Auction; Vellcross Pharmacy
+      Network/RefillNote for the project), all checked against the full
+      exclusion list with zero collisions, verified programmatically.
+      Grounded in 6 sources verified live this session, deliberately
+      vendor-neutral across four independent origins (Martin Fowler's
+      original canary-release description; the CNCF's Istio project for
+      shadow/traffic-mirroring mechanics; both AWS CodeDeploy's and
+      Google Cloud Deploy's own current canary implementations; AWS
+      CodeDeploy's rollback-mechanics docs; LaunchDarkly's feature-flag
+      framing for config-vs-code separation). Two other candidate fetches
+      (an AWS whitepaper page and Google Cloud's general
+      architecture-strategies landing page, both returning only
+      navigation/title content with no extractable body text) were
+      replaced with more specific, directly relevant pages that returned
+      full readable content, disclosed in
+      `quality-audits/chapter-11-audit.md` rather than masked. **All four
+      registration-staleness locations were checked independently this
+      session and found already current** — a genuinely different result
+      from Chapter 10's own session, which found two real gaps; this
+      does not mean the check can be skipped in a future session, since
+      gaps have appeared in different locations across different
+      sessions with no consistent pattern. Module 5's own combined
+      assessment was correctly NOT scoped or built this session, per the
+      explicit instruction that it's a Chapter 12 (or later) decision.
+      `scripts/local_check.sh` passes all 6 checks clean through Chapter
+      11. See `quality-audits/chapter-11-audit.md`.
 
 ## Pending / Not Started
 
-- [ ] **Chapter 11 and beyond** — intentionally NOT built this session.
+- [ ] **Chapter 12 and beyond** — intentionally NOT built this session.
       This course builds one chapter at a time, validated before
-      scaling — Module 4 (Chapters 8-10) is now fully complete; Chapter
-      11 ("Deployment Patterns for LLM Applications") starts Module 5
-      (Shipping and Operating LLM Systems) and is the natural next
-      chapter — a module boundary, similar in shape to the Chapter 7-to-8
-      transition. See "Next Recommended Task" below.
+      scaling — Module 5 (Chapters 11-12) is now one-half complete;
+      Chapter 12 ("Observability for LLM Systems") completes Module 5 and
+      is the natural next chapter — not a module boundary, continuing
+      directly from Chapter 11's own deployment-pattern discipline. See
+      "Next Recommended Task" below.
 - [ ] **Module 3's combined "build-and-run" assessment** — evaluated
       during Chapter 7's session and explicitly deferred, not built. See
       `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
@@ -749,7 +828,19 @@ grade, interview-ready, original content only).
   discipline's own point: two consecutive clean `chapters-data.js`
   checks (Chapters 8 and 9) did not mean every registration surface was
   clean — `README.md`'s status section, specifically, had never been
-  checked by any prior session. All local checks pass as of this commit.
+  checked by any prior session. Chapter 11's citation pass found 6 of 6
+  sources clean on final fetch, after two candidate fetches (an AWS
+  whitepaper page and Google Cloud's general architecture-strategies
+  landing page, both returning only navigation/title content with no
+  extractable body text) were replaced with more specific pages that
+  returned full, directly relevant content, disclosed in
+  `quality-audits/chapter-11-audit.md`. No staleness gap was found in any
+  of the four registration-staleness locations this session (`assets/
+  chapters-data.js`, `index.html`'s hero-stats/intro, `docs/curriculum/
+  index.html`'s chapter cards and its separate lede paragraph, and
+  `README.md`'s status section) — a genuinely different result from
+  Chapter 10's own session, which found two real gaps in two of these
+  same four locations. All local checks pass as of this commit.
 
 ## Open Decisions
 
@@ -786,8 +877,18 @@ grade, interview-ready, original content only).
   measurable failure axes rather than re-deriving Chapter 8's argument,
   and it names the same baseline-comparison regression concept as
   optional context for a future latency-regression check, mirroring
-  Chapter 8's own forward-pointer rather than building it. Chapter 10
-  remains, and will complete Module 4. Chapters 10-13 remain overall.
+  Chapter 8's own forward-pointer rather than building it. **Module 4
+  (Chapters 8-10) is now fully built**, and **Module 5 (Chapters 11-12)
+  is now one-half built** — Chapter 11 (deployment patterns: shadow,
+  canary, rollback, config-vs-code) opens Module 5 as a genuine module
+  boundary from Module 4, the same relationship Chapter 8's own session
+  identified for the Chapter 7-to-8 transition, naming how a *change*
+  reaches production as a subject genuinely distinct from Module 4's
+  steady-state cost/latency/reliability concerns, with one honest,
+  explicit connecting note (a canary rolling back on a Chapter-10-style
+  reliability signal) rather than re-deriving either Chapter 7's or
+  Chapter 10's argument under a new name. Chapter 12 remains, and will
+  complete Module 5. Chapter 13 (Module 6, the capstone) remains overall.
 
 ## Design Standards
 
@@ -797,138 +898,137 @@ practice scenarios/8 interview questions, tested code before writing).
 
 ## Next Recommended Task
 
-**Build Chapter 11, "Deployment Patterns for LLM Applications"** —
-starts Module 5 (Shipping and Operating LLM Systems), per
-`docs/curriculum/CURRICULUM_MAP.md`. This is a real **module boundary**,
-similar in shape to the Chapter 7-to-8 transition: Module 5's stated
-purpose is "get a feature into production and keep it observable once
-it's there," prerequisite Module 4 (now fully complete), outcomes
-"choose and implement a deployment/rollout pattern for an LLM feature;
-instrument a pipeline for real observability," spread across Chapters 11
-(deployment) and 12 (observability). Chapter 11's own planned scope per
-the roadmap/chapters-data.js description: "shadow, canary, rollback, and
-config-vs-code separation for model-backed features." Module 5's own
-assessment ("deployment-plan + observability-instrumentation review,"
-per `CURRICULUM_MAP.md`) becomes evaluable once both Chapters 11 and 12
-exist — not yet, this session; that decision belongs to whichever
-session completes Chapter 12, the same way Chapter 10's own session made
-Module 4's decision once Chapters 8-10 all existed.
+**Build Chapter 12, "Observability for LLM Systems"** — completes Module
+5 (Shipping and Operating LLM Systems), per
+`docs/curriculum/CURRICULUM_MAP.md`. This is **not a module boundary** —
+it continues Module 5 directly from Chapter 11's deployment-pattern
+discipline. Module 5's stated purpose is "get a feature into production
+and keep it observable once it's there"; Chapter 11 covered the first
+half (getting a change in safely), and Chapter 12 covers the second
+half: "instrument a pipeline for real observability." Chapter 12's own
+planned scope per the roadmap/chapters-data.js description: "Logging,
+tracing, and monitoring that predicts an incident, not just records
+one." With Chapter 12 built, Module 5 (Chapters 11-12) will be fully
+complete, and **its own combined assessment
+("deployment-plan + observability-instrumentation review," per
+`CURRICULUM_MAP.md`) becomes evaluable for the first time** — that
+decision belongs to Chapter 12's own session, the same way Chapter 10's
+session made Module 4's decision once Chapters 8-10 all existed, and
+Chapter 7's session made (and deferred) Module 3's decision. Don't
+silently skip making that call; make it explicitly, with real reasoning,
+one way or another.
 
-Real build notes from this session, so Chapter 11 doesn't re-derive or
-re-litigate what Chapters 1-10 already settled:
+Real build notes from this session, so Chapter 12 doesn't re-derive or
+re-litigate what Chapters 1-11 already settled:
 
-- **Chapter 11 is a genuine module boundary, not a continuation of
-  Module 4** — the same relationship Chapter 8's session correctly
-  identified for the Chapter 7-to-8 transition. Cost, latency, and
-  reliability engineering (Chapters 8-10) are about a feature's steady-
-  state runtime behavior; deployment patterns are about how a *change*
-  to that feature reaches production safely — a genuinely different
-  subject, the same way Module 4 didn't depend on Module 3's evaluation-
-  harness content directly. It's fine, and likely correct, for Chapter
-  11 to open on its own terms rather than forcing a "builds directly on
-  Chapter 10" frame that doesn't fit — though noting Chapter 7's
-  regression-gate concept and Chapters 8-10's own baseline-comparison
-  side-notes as optional, non-required context for a deployment
-  rollback's own detection trigger would be a reasonable, Chapter
-  8-9-10-style forward-pointer, not a requirement.
+- **Chapter 12 continues Module 5, it does not open a new module** —
+  Chapter 11 already opened Module 5's own frame (getting a change into
+  production safely); Chapter 12's job is the second half of that same
+  module's stated purpose (staying able to see what's happening once
+  it's there). It's reasonable, and likely correct, for Chapter 12 to
+  open by naming observability as what a team needs *after* a change has
+  shipped safely (Chapter 11's job) — logging, tracing, and monitoring
+  that let a team see and diagnose what a live system is actually doing,
+  not just whether the last deploy went well.
 - **Watch for the analogous trap this chapter's own subject invites**:
-  deployment patterns (shadow, canary, rollback) exist specifically to
-  contain the blast radius of a bad change — which is directly adjacent
-  to, but distinct from, Chapter 10's reliability engineering (containing
-  the blast radius of a bad *dependency* failure) and Chapter 7's
-  regression testing (catching a bad change *before* it ships at all,
-  in CI, rather than after it's live). A brief, honest note connecting
-  deployment rollback to Chapter 10's own fallback/circuit-breaker
-  concepts (a canary rollout that automatically rolls back on a
-  reliability signal is a real, legitimate connection) is fine; rebuilding
-  Chapter 7's regression-testing argument or Chapter 10's reliability
-  argument under a new name is not. Chapter 11's own depth should stay
-  on deployment mechanics specifically: shadow deployment (running a new
-  version alongside the old one without serving its output, to observe
-  behavior safely), canary rollout (serving a new version to a small
-  traffic slice first, with a real promotion/rollback decision rule),
-  rollback design (what triggers one, how fast, and what state it needs
-  to restore), and config-vs-code separation (why a prompt/model/
-  threshold change should be a config change, not a code deploy, and
-  what that buys operationally).
+  observability (logging, tracing, monitoring) is directly adjacent to,
+  but distinct from, several things this course has already built:
+  Chapter 5's evaluation harness (measuring output *quality* against a
+  golden set, offline, not what a live production system is doing right
+  now), Chapter 8's cost tracking and Chapter 9's latency measurement
+  (Module 4 already taught measuring cost-per-request and TTFT/TTLT —
+  Chapter 12's job is building the logging/tracing infrastructure that
+  makes those numbers observable continuously in production, not
+  re-deriving why cost or latency matter), and Chapter 11's own canary
+  decision rule (which already consumes real error-rate and latency
+  *signals* — Chapter 12 is likely where those signals actually get
+  produced and instrumented, a legitimate forward-connection to name,
+  not a redundant rebuild). A brief, honest note connecting Chapter 12's
+  monitoring to Chapter 11's canary/rollback triggers (the observability
+  a canary's decision rule depends on has to come from somewhere — this
+  chapter is where it comes from) is a strong, legitimate frame; rebuilding
+  Chapter 5's evaluation-harness argument or Chapters 8-9's cost/latency-
+  measurement arguments under a new name is not. Chapter 12's own depth
+  should stay on observability mechanics specifically: structured
+  logging for LLM calls (what a real log entry needs to capture — prompt
+  version, model version, latency, cost, and output — to be useful during
+  an incident), distributed tracing across a multi-step pipeline (Chapter
+  9's own sequential-pipeline example is a natural candidate to trace),
+  and monitors/alerts designed to predict or catch an incident early
+  rather than just record that one happened after the fact (per the
+  roadmap description's own "predicts an incident, not just records
+  one").
 - **New fictional org(s) needed, distinct from every org used so far** —
-  see `quality-audits/chapter-10-audit.md` for the full running list
+  see `quality-audits/chapter-11-audit.md` for the full running list
   across this repo and `ai-security-for-everyone`; extend rather than
-  restart it. Full list through Chapter 10 (89 orgs across this repo,
+  restart it. Full list through Chapter 11 (100 orgs across this repo,
   plus `ai-security-for-everyone`'s own list) is reproduced in
-  `quality-audits/chapter-10-audit.md`'s "Fictional-org exclusion check"
+  `quality-audits/chapter-11-audit.md`'s "Fictional-org exclusion check"
   section — read that section directly rather than this file, so the
   list doesn't have to be duplicated and kept in sync in two places.
-  **Chapter 10 orgs, now also taken**: Pikeman Freight Underwriters/
-  BindLine (lesson), Loxley Community Bank/LedgerAssist (exercises),
-  Wetherby Textile Mills, Farleigh Orchards, Duncliffe Media Group,
-  Crowmarsh Analytics, Stonecrop Veterinary Labs, Halcombe Ferry Lines,
-  Wickmoor Underwriters, Barrowfield Machine Works (practice), Corrigan
-  Steelworks/LineWatch (project), Pellham Shipping/RouteBrief (Module 4
-  combined assessment).
+  **Chapter 11 orgs, now also taken**: Hartwell Sports Media/RecapCast
+  (lesson), Cobblestone Grocers/AisleAssist (exercises), Widmore Freight
+  Exchange, Applecross Dental Group, Fintry Credit Union, Duskgrove
+  Regional Airport Authority, Rutherglen Water Authority, Kellbrook
+  Public Library, Winterholt Senior Living, Norwynn Auto Auction
+  (practice), Vellcross Pharmacy Network/RefillNote (project).
 - **Re-verify every citation live, every session** — do not reuse any
   prior chapter's citations without re-fetching, even to the same real
   source. Every chapter so far has caught at least one host-move,
-  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 10's own
-  session hit one JS-rendered page (AWS's backoff-with-jitter article)
-  that returned no extractable body text, replaced with Google's own SRE
-  book chapter — don't assume an eleventh session's fetches will all come
-  back clean without testing. Deployment patterns have strong,
-  well-documented vendor and platform material (canary/blue-green/
-  shadow deployment, feature flags) — apply the same vendor-neutrality
-  discipline Chapters 5-10 used, citing more than one provider's or
-  framework's approach where practical rather than presenting one
-  vendor's implementation as the general pattern.
+  bot-gate, dead-URL, or unparseable-fetch issue — Chapter 11's own
+  session hit two pages (an AWS whitepaper page and Google Cloud's
+  general architecture-strategies landing page) that returned only
+  navigation/title content with no extractable body text, replaced with
+  more specific pages that returned full readable content — don't assume
+  a twelfth session's fetches will all come back clean without testing.
+  Observability has strong, well-documented vendor and standards
+  material (OpenTelemetry as a vendor-neutral standard; Datadog, Grafana/
+  Prometheus, and cloud-vendor logging/tracing/APM docs) — apply the same
+  vendor-neutrality discipline Chapters 5-11 used, citing OpenTelemetry
+  or a similar standard alongside vendor implementations where practical
+  rather than presenting one vendor's dashboard as the general pattern.
 - **Re-check Ollama fresh** — `curl http://localhost:11434/api/tags` and
-  `/api/chat` both (bounded timeout, disclose honestly). Chapter 10's own
+  `/api/chat` both (bounded timeout, disclose honestly). Chapter 10's
   session found real, genuine variability within a single session (two
-  fast deterministic failures; one valid-request case that timed out
-  four times across a range of budgets up to 90s before succeeding at
-  74.061s in a separate process, then a 1.988s warm call) — don't assume
-  an eleventh session will see either consistent hangs, consistent fast
-  success, or the same variability; test fresh and disclose honestly.
-  Chapter 11's own subject (deployment patterns) doesn't obviously need a
-  live-model test the way Chapters 9-10's did — a shadow-deployment or
-  canary-rollout code example is more naturally about routing/decision
-  logic than a single model call's timing or error shape — but if a live
-  test does fit naturally (for example, simulating a canary's
-  promote/rollback decision against real measured latency or error-rate
-  numbers from a live call), it's still worth attempting for real rather
-  than fabricating fixture numbers that look plausible.
-- **Before registering Chapter 11 in `assets/chapters-data.js`,
+  fast deterministic failures; a valid-request case that timed out
+  repeatedly before succeeding at 74.061s, then a 1.988s warm call);
+  Chapter 11's session found a clean, real ~2.1x latency difference
+  between two differently-configured request slices (5 calls each, no
+  failures) — don't assume a twelfth session will see any particular
+  pattern; test fresh and disclose honestly. Chapter 12's own subject
+  (observability: logging, tracing, monitoring) is a natural fit for a
+  live test — for example, wrapping a real Ollama call in a structured
+  log entry and confirming what it actually captures (latency, token
+  counts, model name), or tracing a real multi-step pipeline call the
+  way Chapter 9's own sequential example did — worth attempting for real
+  rather than describing a logging schema in the abstract only.
+- **Before registering Chapter 12 in `assets/chapters-data.js`,
   `docs/curriculum/index.html`, and `index.html`, double check Chapter
-  10's entry is still correctly marked "Live" with a working `path`/
-  `href`, and double check `index.html`'s hero-stats block, `index.html`'s
+  11's entry is still correctly marked "Live" with a working `path`/
+  `href`, and independently check all four locations named in Chapter
+  11's own handoff brief: `index.html`'s hero-stats block, `index.html`'s
   "All Chapters" intro paragraph, `docs/curriculum/index.html`'s own
   `<p class="lede">` summary paragraph (a genuinely separate location
-  from the chapter cards above it — found stale here specifically during
-  Chapter 10's own session, a location no prior session's audit had
-  flagged as checked), AND `README.md`'s "Current status" section (found
-  stale here for the first time in this repo's history, unchanged since
-  before Module 1 was even completed) are all current.** This exact
-  check has now found and fixed a real gap in four separate prior
-  sessions (Chapter 5's missing `path`, found during Chapter 6's
-  session; `index.html`'s stale hero stats, found during Chapter 7's
-  session; `docs/curriculum/index.html`'s stale lede paragraph and
-  `README.md`'s entirely-unchecked stale status section, both found
-  during Chapter 10's session) and found no staleness in only two
-  sessions total (Chapters 8 and 9's own sessions each re-verified the
-  prior chapter's `chapters-data.js` registration specifically and found
-  it already correct) — don't treat any number of clean
-  `chapters-data.js` checks in a row as proof every registration surface
-  is clean; check all four locations (`chapters-data.js`, `index.html`,
-  `docs/curriculum/index.html`'s lede text specifically not just its
-  chapter cards, and `README.md`'s status section specifically) every
-  session, independently.
+  from the chapter cards above it), AND `README.md`'s "Current status"
+  section.** This exact check has now found and fixed a real gap in four
+  separate prior sessions (Chapter 5's missing `path`, found during
+  Chapter 6's session; `index.html`'s stale hero stats, found during
+  Chapter 7's session; `docs/curriculum/index.html`'s stale lede
+  paragraph and `README.md`'s entirely-unchecked stale status section,
+  both found during Chapter 10's session) and found **no** staleness in
+  three sessions total (Chapters 8 and 9's own sessions each re-verified
+  the prior chapter's `chapters-data.js` registration and found it
+  already correct; Chapter 11's own session found all four locations
+  already current) — don't treat any number of clean checks in a row as
+  proof every registration surface is clean going forward; check all
+  four locations independently, every session, regardless of how many
+  consecutive prior sessions found them clean.
 - **Module 4's combined assessment
   (`assessments/module-assessments/module-4-cost-latency-reliability-
-  engineering-exercise/`) was built this session, not deferred** — see
-  `quality-audits/chapter-10-audit.md`'s "Module 4 combined-assessment
-  decision" section for the full reasoning (the artifact shape wasn't
-  novel, unlike Module 3's, since it reuses Chapters 8/9/10's own
-  decision functions on one new fictional system plus one genuinely new
-  cross-axis prioritization task). This does not need any follow-up from
-  Chapter 11's session; noted here only so Chapter 11 doesn't
-  accidentally re-open or duplicate it.
-- Do not build Chapters 12-13 in the same pass — one chapter at a time,
+  engineering-exercise/`) remains built from Chapter 10's session, not
+  Chapter 12's concern** — noted here only so Chapter 12 doesn't
+  accidentally re-open or duplicate it. **Module 5's own combined
+  assessment is Chapter 12's session's decision to make** (see above),
+  once Chapter 12 itself is built and both Chapters 11 and 12 exist.
+- Do not build Chapter 13 in the same pass — one chapter at a time,
   validated before scaling, is this course's own standing discipline.

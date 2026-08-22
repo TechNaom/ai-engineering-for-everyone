@@ -8,10 +8,11 @@
   module's written exam actually exists in assessments/written-exams/.
   Chapters 1-2 (Module 1, complete), Chapters 3-4 (Module 2, complete,
   including its combined written exam), Chapters 5-7 (Module 3, complete),
-  and Chapter 8 (Module 4, in progress) are live as of this build -- see
-  PROJECT_STATE.md for status. Chapter 5's `path` was found missing
-  (registered nowhere in this file) during Chapter 6's build session and
-  added here as a disclosed fix, not a content change to Chapter 5 itself.
+  Chapters 8-10 (Module 4, complete), and Chapter 11 (Module 5, in
+  progress) are live as of this build -- see PROJECT_STATE.md for status.
+  Chapter 5's `path` was found missing (registered nowhere in this file)
+  during Chapter 6's build session and added here as a disclosed fix, not
+  a content change to Chapter 5 itself.
 */
 
 window.AIEFE_MODULES = [
@@ -122,7 +123,8 @@ window.AIEFE_MODULES = [
         id: "chapter-11",
         num: 11,
         title: "Deployment Patterns for LLM Applications",
-        description: "Shadow, canary, rollback, and config-vs-code separation for model-backed features."
+        description: "Shadow, canary, rollback, and config-vs-code separation for model-backed features.",
+        path: "chapters/chapter-11-deployment-patterns-for-llm-applications/lesson.html"
       },
       {
         id: "chapter-12",
