@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capstone: Architecting and Shipping a Production LLM System Quiz — AI Engineering for Everyone</title>
+<meta name="description" content="Interactive quiz for the Capstone chapter.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-13" data-chapter-id="chapter-13">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="lesson.html">&larr; Back to the lesson</a></p>
+
+  <span class="chapter-badge">Chapter 13 Quiz</span>
+  <h1>Capstone: Architecting and Shipping a Production LLM System</h1>
+  <p>Fill in each blank, then check your answers. A perfect score marks this chapter complete.</p>
+
+  <div class="quiz-progress-wrap" aria-hidden="true">
+    <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+  </div>
+
+  <form onsubmit="return false;">
+
+    <div class="quiz-question">
+      <label for="q1"><span class="q-num">1</span> Chapter 2's Design-Review Method has no depth ______ -- it applies in full to every system, always, regardless of scale.</label>
+      <div class="fib-row">
+        <input type="text" id="q1" class="fib-blank" data-answers="dial" aria-label="Answer for question 1">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q2"><span class="q-num">2</span> A "light" depth decision for Chapters 5, 8, 9, 10, 11, or 12 never means "skip entirely" -- it means a real, smaller version of that chapter's own ______.</label>
+      <div class="fib-row">
+        <input type="text" id="q2" class="fib-blank" data-answers="method,discipline" aria-label="Answer for question 2">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q3"><span class="q-num">3</span> Reliability-engineering depth is decided from whether a live ______ is directly exposed to a failing dependency right now -- not raw traffic volume alone.</label>
+      <div class="fib-row">
+        <input type="text" id="q3" class="fib-blank" data-answers="customer,user" aria-label="Answer for question 3">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q4"><span class="q-num">4</span> Observability's bar to reach "full" is the widest ______ of the six rows, because the asymmetry between cheap-to-instrument and expensive-to-be-blind argues for erring toward full instrumentation more readily.</label>
+      <div class="fib-row">
+        <input type="text" id="q4" class="fib-blank" data-answers="or" aria-label="Answer for question 4">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q5"><span class="q-num">5</span> "Internal" and "customer-facing" are convenient ______, not the actual decision inputs -- an internal, high-volume, hard-to-reverse batch job can still need full evaluation, cost engineering, and observability.</label>
+      <div class="fib-row">
+        <input type="text" id="q5" class="fib-blank" data-answers="shorthand,labels" aria-label="Answer for question 5">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q6"><span class="q-num">6</span> In this chapter's live test, QueueNote's measured latency (32.3s) was worse than StatusLine's (7.6s), yet the composition method still correctly returns "light" for QueueNote's latency row -- because the decision was never about the raw ______.</label>
+      <div class="fib-row">
+        <input type="text" id="q6" class="fib-blank" data-answers="number,latency,measurement" aria-label="Answer for question 6">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q7"><span class="q-num">7</span> The composition pass should be re-run whenever a system's real ______ changes -- a "light" decision made under an old profile doesn't survive a system graduating to a new one.</label>
+      <div class="fib-row">
+        <input type="text" id="q7" class="fib-blank" data-answers="shape,profile" aria-label="Answer for question 7">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="quiz-question">
+      <label for="q8"><span class="q-num">8</span> This chapter does not teach a thirteenth ______ -- it teaches which of Chapters 2, 5, 8, 9, 10, 11, and 12's own already-built methods a specific system needs, and how they compose.</label>
+      <div class="fib-row">
+        <input type="text" id="q8" class="fib-blank" data-answers="mechanism,discipline" aria-label="Answer for question 8">
+        <button type="button" class="check-btn">Check</button>
+        <span class="fib-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="check-all-wrap">
+      <button type="button" id="check-all-btn" class="check-btn">Check All Answers</button>
+      <span id="quiz-score"></span>
+    </div>
+
+    <div class="quiz-celebration" id="quiz-celebration" aria-live="polite">
+      Perfect score. Chapter complete.
+    </div>
+  </form>
+
+  <div class="chapter-nav">
+    <a href="lesson.html">&larr; Back to Lesson</a>
+    <a href="exercises/index.html">Exercises &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/quiz-engine.js"></script>
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capstone Project — AI Engineering for Everyone</title>
+<meta name="description" content="The L4 Architecture Challenge: design and defend Emberlyn Regional Transit Authority's complete production LLM system, business problem only, no scaffold.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-13">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../interview-questions.html">&larr; Back to interview questions</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 13 Project — L4 Architecture Challenge</span>
+    <span class="reading-time">~2-3 hours</span>
+  </div>
+  <h1>Project: Emberlyn Regional Transit Authority's Production LLM System Design</h1>
+  <p>
+    This is the course's Level 4 "Architecture Challenge" — the final
+    project, and a genuinely different shape from every project before
+    it. Emberlyn Regional Transit Authority is a fictional public transit
+    authority with two LLM feature requests: <strong>CommuteNote</strong>,
+    a rider-facing real-time trip-planning and disruption-alert
+    assistant used by tens of thousands of riders a day, and
+    <strong>MaintainNote</strong>, an internal tool that turns a
+    maintenance engineer's field notes into a compliance-ready
+    maintenance-report entry, reviewed by the engineer before filing.
+    Business problem only — no scaffold, no provided pipeline.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Why this artifact shape, not a starter.py</span>
+    A business problem with no provided pipeline has no fixture data for
+    a Python script to grade against. This project's real deliverable is
+    a written design document — closer to a real architecture-decision
+    record than a filled-in exercise file — though it still includes
+    real, mechanically-checkable arithmetic (whether your declared
+    composition depths actually follow from your declared system
+    profile). See <code>../quality-audits/chapter-13-audit.md</code>'s
+    "L4 artifact-shape decision" section for the full reasoning.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to do this project</span>
+    Copy <code>DESIGN_DOCUMENT_TEMPLATE.md</code> to your own file and
+    fill in every section for both components, keeping the
+    <code>python</code> code blocks' structure intact. Run
+    <code>python3 self_check.py your_file.md</code> to confirm every
+    section is present and your depths arithmetic is correct. Compare
+    against <code>solution/SOLUTION_DESIGN_DOCUMENT.md</code>, then
+    self-grade against <code>RUBRIC.md</code>.
+  </div>
+
+  <div class="download-links">
+    <a href="DESIGN_DOCUMENT_TEMPLATE.md">DESIGN_DOCUMENT_TEMPLATE.md</a>
+    <a href="self_check.py">self_check.py</a>
+    <a href="solution/SOLUTION_DESIGN_DOCUMENT.md">solution/SOLUTION_DESIGN_DOCUMENT.md (reference)</a>
+    <a href="RUBRIC.md">RUBRIC.md</a>
+    <a href="README.md">README.md</a>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you're given</h3>
+    <p>One business problem, two components with genuinely different real profiles, a required design-document structure, and a mechanical structural self-check for the objectively-checkable parts (section completeness, and whether your declared composition depths actually follow from your declared system profile).</p>
+  </div>
+
+  <div class="lesson-card">
+    <h3>What you produce</h3>
+    <p>A complete, defended design document: real architecture decisions for both components, a real system profile and composition-depth decision for each, and real Chapter 5/8/9/10/11/12-level plans at the depth each component's own profile implies — plus a cross-component synthesis naming why the two diverge, what would change each profile, and a real shared-infrastructure risk.</p>
+  </div>
+
+  <div class="points-to-remember">
+    <h2>Passing bar</h2>
+    <p>24/30 (80%) or higher on <code>RUBRIC.md</code>'s six criteria, with no single criterion scoring 0. <code>solution/SOLUTION_DESIGN_DOCUMENT.md</code> is one complete, valid reference response scoring a full 30/30 — not the only correct response, since most of this document's reasoning is intentionally open-ended.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../interview-questions.html">&larr; Interview Questions</a>
+    <a href="../../../index.html">All Chapters &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

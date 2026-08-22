@@ -1,11 +1,15 @@
 # PROJECT_STATE.md — AI Engineering for Everyone
 
-Last updated: 2026-08-22 (Chapter 11, "Deployment Patterns for LLM
-Applications," complete — **starts Module 5 (Shipping and Operating LLM
-Systems)**, a genuine module boundary following the fully-shipped Module
-4 (Chapters 8-10, Production Engineering: Cost, Latency, Reliability).
-Stopped here per the ecosystem's one-chapter-at-a-time discipline; see
-"Next Recommended Task" below for Chapter 12's build notes.)
+Last updated: 2026-08-22 (Chapter 13, "Capstone: Architecting and
+Shipping a Production LLM System," complete — **opens and completes
+Module 6 (Capstone)**, a genuine module boundary following the
+fully-shipped Module 5 (Chapters 11-12, Shipping and Operating LLM
+Systems). **This is the course's final chapter — all 13 of 13 chapters
+and all 6 of 6 modules are now complete.** A whole-repo "course complete"
+validation pass was run this same session; see
+`quality-audits/chapter-13-audit.md`'s "Part 2" section for the full
+results, and "Course Status: Complete" below in place of the
+"Next Recommended Task" section every prior session's update carried.)
 
 ## Course Objective
 
@@ -815,33 +819,125 @@ grade, interview-ready, original content only).
   on real computed frequency-times-severity impact). `scripts/
   local_check.sh` passes all 6 checks clean through Chapter 12 and the
   new Module 5 assessment. See `quality-audits/chapter-12-audit.md`.
+- **Chapter 13, "Capstone: Architecting and Shipping a Production LLM
+  System" — opens and completes Module 6 (Capstone), the course's final
+  chapter.** A synthesis chapter, not a new-mechanism chapter: teaches
+  the composition judgment for deciding which of Chapters 2, 5, 8, 9, 10,
+  11, and 12's own already-built methods a specific system needs, at
+  what depth, via a real, tested `compose_production_methods()` function
+  (five real profile facts in, a "full"/"light" depth decision for each
+  of six chapters out), applied to Ombervale Freight & Logistics'
+  QueueNote (all-light) and StatusLine (all-full), plus a deliberately
+  mixed third case to guard against an "internal versus customer-facing"
+  false binary. Exercises use Larchgate Payments Network
+  (DisputeNote/FraudReview); the practice bank uses 8 fresh orgs
+  (Milbrandt Genomics Labs, Copperlark Home Energy Cooperative,
+  Vesperfield Talent Recruiting, Thrumley Regional Utilities Commission,
+  Kestwick Agricultural Exchange, Pellucid Cloud Storage, Nordkeep
+  Fisheries Cooperative, Ashenvale Home Warranty) — 11 new orgs total
+  this session, deliberately fewer than Chapter 12's 12, since the L4
+  project needed one substantial business problem, not eleven-plus small
+  scenarios. **Made a real, deliberate L4 artifact-shape decision**: a
+  hybrid, not a full deferral and not an unmodified scaffold reuse — the
+  core deliverable is a written, defended design document
+  (`DESIGN_DOCUMENT_TEMPLATE.md` against
+  `solution/SOLUTION_DESIGN_DOCUMENT.md`), closer to Module 2's own
+  written-exam precedent, with one genuinely mechanical piece
+  (`self_check.py`, verifying declared composition depths are
+  arithmetically consistent with a declared system profile) grading the
+  one part of an L4 response that has an objectively correct answer —
+  see `quality-audits/chapter-13-audit.md`'s "L4 artifact-shape decision"
+  section for the full reasoning. The project's business problem is
+  Emberlyn Regional Transit Authority (CommuteNote, all-full; MaintainNote,
+  a genuinely mixed result driven by its own `multi_step` fact alone —
+  not a rubber-stamped "internal tool, everything light"). Grounded in 5
+  sources verified live this session, deliberately architectural/
+  synthesis-level rather than narrowly technical (an independent ADR
+  origin, two different cloud vendors, and Martin Fowler's own
+  architecture guide), with one host-move (Google Cloud's own
+  `cloud.google.com` → `docs.cloud.google.com` redirect) followed and
+  disclosed. Live Ollama test: genuinely different fit from Chapters 8-12
+  (no new mechanism of its own to test) — two of the lesson's own
+  QueueNote/StatusLine calls were run for real, producing an honest,
+  slightly counterintuitive finding (QueueNote's own measured latency was
+  actually worse than StatusLine's, due to a cold model reload, yet the
+  composition decision doesn't change, because it was never about the
+  raw number). All four registration-staleness locations had a real,
+  genuine gap this session (the expected state for a module-opening
+  chapter's scaffolded-but-unbuilt entry) — fixed. `scripts/
+  local_check.sh` passes all 6 checks clean across the entire repo. See
+  `quality-audits/chapter-13-audit.md`, including its "Part 2" whole-repo
+  "course complete" validation pass.
+
+## Course Status: Complete
+
+**All 13 of 13 chapters and all 6 of 6 modules are built, registered,
+and passing every local check.** This replaces the "Next Recommended
+Task" section every prior session's update carried — there is no
+Chapter 14, and this course does not grow beyond the 13-chapter,
+6-module scope `docs/curriculum/CURRICULUM_MAP.md` always specified.
+
+What remains, honestly, per `quality-audits/chapter-13-audit.md`'s Part
+2 validation pass and the "Pending / Not Started" section below:
+
+- Module 3's own combined "build-and-run" assessment remains the one
+  deliberately deferred item in the entire course (see
+  `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
+  section) — not a gap discovered this session, not blocking course
+  completion, and not resolved this session either. Picking it up is
+  legitimate future work if a maintainer chooses to, but the course does
+  not require it to be considered complete, since every module's own
+  curriculum-map-promised assessment shape was independently evaluated
+  and deliberately, honestly decided (deferred for Module 3; built for
+  Modules 2, 4, 5, and 6) rather than uniformly defaulted into one
+  pattern.
+- Publishing to GitHub (creating the remote repo, enabling Pages) is
+  **not done, deliberately** — this course was built entirely locally,
+  per every session's explicit instruction not to add a remote or push.
+  That remains a human decision, not an AI one, for whenever the
+  maintainer is ready to publish.
+- Everything else — all 13 chapters' lessons, quizzes, exercises,
+  practice banks, interview questions, projects, and quality audits; all
+  6 modules' own assessments (5 of 6 built, 1 of 6 deliberately deferred
+  per above); all 4 project tiers (L1-L4); all four registration
+  surfaces; and a clean `scripts/local_check.sh` run across the whole
+  repo — is genuinely done.
 
 ## Pending / Not Started
 
-- [ ] **Chapter 12 and beyond** — intentionally NOT built this session.
-      This course builds one chapter at a time, validated before
-      scaling — Module 5 (Chapters 11-12) is now one-half complete;
-      Chapter 12 ("Observability for LLM Systems") completes Module 5 and
-      is the natural next chapter — not a module boundary, continuing
-      directly from Chapter 11's own deployment-pattern discipline. See
-      "Next Recommended Task" below.
+- [x] **Chapters 1-13, all 6 modules** — complete. The course's own
+      "one chapter at a time, validated before scaling" discipline ran
+      through all 13 chapters; Chapter 13 (Module 6: Capstone) was the
+      final one, and the course does not grow beyond this scope.
 - [ ] **Module 3's combined "build-and-run" assessment** — evaluated
       during Chapter 7's session and explicitly deferred, not built. See
       `quality-audits/chapter-07-audit.md`'s "Module 3 assessment
       decision" section for the full reasoning and a concrete
-      recommendation for the artifact shape the next session that picks
-      this up should build. Still not picked up as of Chapter 10's
-      session; not blocking.
+      recommendation for the artifact shape a future maintainer session
+      that picks this up should build. Still not picked up as of Chapter
+      13's own session; not blocking course completion — see "Course
+      Status: Complete" above for why.
 - [x] **Module 4's combined "applied cost/latency/reliability
-      engineering exercise" assessment** — built this session (not
-      deferred), deliberately scoped smaller than a full chapter. See
+      engineering exercise" assessment** — built during Chapter 10's
+      session, deliberately scoped smaller than a full chapter. See
       `quality-audits/chapter-10-audit.md`'s "Module 4 combined-
       assessment decision" section and
       `assessments/module-assessments/module-4-cost-latency-reliability-
       engineering-exercise/`.
+- [x] **Module 5's combined "deployment-plan + observability-
+      instrumentation review" assessment** — built during Chapter 12's
+      session. See `quality-audits/chapter-12-audit.md`'s "Module 5
+      combined-assessment decision" section and
+      `assessments/module-assessments/module-5-deployment-plan-and-
+      observability-instrumentation-review/`.
+- [x] **Module 6's own "capstone rubric (architecture challenge, Level
+      4)" assessment** — built during Chapter 13's session, as Chapter
+      13's own `project/`. See `quality-audits/chapter-13-audit.md`'s
+      "L4 artifact-shape decision" section.
 - [ ] Push to GitHub, create the repo, enable Pages — **not done**,
-      deliberately, per the task's explicit instruction not to push or
-      add a remote this session. Local commit only.
+      deliberately, per every session's explicit instruction not to push
+      or add a remote. Local commits only. This remains a human decision
+      for whenever the maintainer chooses to publish.
 
 ## Known Issues
 
@@ -981,8 +1077,15 @@ grade, interview-ready, original content only).
   note (Chapter 11's canary decision rule consumes the real error-rate
   and latency signals Chapter 12's logging and tracing produce) rather
   than re-deriving Chapter 5's evaluation-harness or Chapters 8-9's
-  cost/latency-measurement arguments under a new name. Chapter 13
-  (Module 6, the capstone) remains — the final chapter of the course.
+  cost/latency-measurement arguments under a new name. **Module 6
+  (Chapter 13, the capstone) is now built** — the course's final chapter,
+  a genuine module boundary from Module 5, framed as a composition/
+  synthesis exercise across Chapters 2, 5, 8, 9, 10, 11, and 12's own
+  already-built methods rather than an eleventh new production-failure
+  chapter, with one honest, explicit connecting note per prior-chapter
+  method (each named by its own chapter's title, not re-explained) rather
+  than re-teaching any one of them a second time. All 13 chapters and all
+  6 modules are complete; no further chapters are planned.
 
 ## Design Standards
 

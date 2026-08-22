@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capstone Exercises — AI Engineering for Everyone</title>
+<meta name="description" content="Hands-on exercises for the Capstone chapter.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-13">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../../index.html">All Chapters</a>
+      <a href="../../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../quiz.html">&larr; Back to the quiz</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 13 Exercises</span>
+    <span class="reading-time">~45 min, hands-on</span>
+  </div>
+  <h1>Exercises: Capstone: Architecting and Shipping a Production LLM System</h1>
+  <p>
+    These exercises use a second scenario, deliberately different from the
+    lesson's Ombervale Freight & Logistics/QueueNote/StatusLine hook:
+    <strong>Larchgate Payments Network</strong>, a fictional card-payments
+    processor. Two of its teams each want an LLM feature: "DisputeNote"
+    drafts the explanation letter sent directly to a cardholder after their
+    transaction dispute is decided; "FraudReview" is a small internal tool
+    three fraud analysts use while actively investigating a single case.
+    Applying the composition method to two fresh systems, from scratch, is
+    the point; recalling the lesson's answers by heart won't get you
+    through these.
+  </p>
+
+  <div class="what-is">
+    <span class="label">Exercise standard</span>
+    Eight tasks total. Five are marked production-gear — real
+    composition-function calls, traffic-tier arithmetic, and full-depth-row
+    arithmetic, not just concept recall.
+  </div>
+
+  <div class="what-is">
+    <span class="label">How to run these</span>
+    Download <code>starter.py</code>, fill in every <code>&#35; TODO</code>,
+    then run <code>python3 starter.py</code> to see an automated score
+    report. Compare against <code>solution.py</code>, which scores a
+    perfect total.
+  </div>
+
+  <div class="download-links">
+    <a href="starter.py">starter.py</a>
+    <a href="solution.py">solution.py (reference)</a>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">1</span> Multi-step classification judgment</h3>
+    <p>Decide whether four features chain more than one LLM call or tool step.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">2</span> User-facing classification judgment</h3>
+    <p>Decide whether four features are consumed directly by an external end user with no human review.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">3</span> Reversibility classification judgment</h3>
+    <p>Decide whether four bad outputs are "instant" or "slow" to undo once acted on.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">4</span> <span class="badge-coming-soon">Production-gear</span> DisputeNote composition</h3>
+    <p>Use <code>compose_production_methods()</code> against DisputeNote's real profile.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">5</span> <span class="badge-coming-soon">Production-gear</span> FraudReview composition</h3>
+    <p>Use <code>compose_production_methods()</code> against FraudReview's real profile.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">6</span> <span class="badge-coming-soon">Production-gear</span> Traffic-tier arithmetic</h3>
+    <p>Use <code>classify_traffic()</code> against three of Larchgate's real daily-volume numbers.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">7</span> <span class="badge-coming-soon">Production-gear</span> Full-depth rows arithmetic</h3>
+    <p>Use <code>depths_requiring_full()</code> against DisputeNote's own computed depths.</p>
+  </div>
+
+  <div class="task-card">
+    <h3><span class="task-num">8</span> <span class="badge-coming-soon">Production-gear</span> Method ordering</h3>
+    <p>Put four steps of this chapter's composition method back into the correct order.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../quiz.html">&larr; Back to Quiz</a>
+    <a href="../practice/index.html">Practice Bank &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../../assets/progress.js"></script>
+<script src="../../../assets/chapters-data.js"></script>
+<script src="../../../assets/sidebar.js"></script>
+</body>
+</html>

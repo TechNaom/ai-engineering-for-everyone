@@ -144,7 +144,8 @@ window.AIEFE_MODULES = [
         id: "chapter-13",
         num: 13,
         title: "Capstone: Architecting and Shipping a Production LLM System",
-        description: "A Level 4 architecture challenge closing the course."
+        description: "A Level 4 architecture challenge closing the course.",
+        path: "chapters/chapter-13-capstone-architecting-and-shipping-a-production-llm-system/lesson.html"
       }
     ]
   }

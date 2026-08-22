@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capstone: Architecting and Shipping a Production LLM System — AI Engineering for Everyone</title>
+<meta name="description" content="The course's final chapter: a repeatable method for composing Chapters 2, 5, 8, 9, 10, 11, and 12's own decision methods onto one new business problem, judging which each system genuinely needs and at what depth, closing with the Level 4 Architecture Challenge capstone project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-13">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="../../index.html">&larr; Back to all chapters</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 13</span>
+    <span class="badge-difficulty">Architect</span>
+    <span class="reading-time">~40 min</span>
+  </div>
+
+  <h1>Capstone: Architecting and Shipping a Production LLM System</h1>
+  <p class="lede">
+    Chapters 1 through 12 each taught one production discipline in real
+    depth: the six-layer stack and the architecture decision (Chapter 2),
+    a real golden-set evaluation harness (Chapter 5), cost engineering
+    (Chapter 8), latency engineering (Chapter 9), reliability engineering
+    (Chapter 10), deployment patterns (Chapter 11), and observability
+    (Chapter 12). This chapter does not teach a thirteenth discipline.
+    It teaches the judgment call that sits above all twelve: given one
+    real business problem, which of these methods does the system
+    actually need, at what depth, and how do they compose into one
+    coherent design — not eleven checkboxes ticked out of habit, and not
+    an excuse to skip the ones that are inconvenient. This is the
+    difference between someone who has taken twelve classes and someone
+    who can walk into a room with an unscoped business problem and ship a
+    defensible system design. It closes Module 6 and the course.
+  </p>
+
+  <nav class="page-toc" aria-label="On this page">
+    <span class="toc-label">On this page</span>
+    <a href="#hook">1. Two Requests, One Afternoon</a>
+    <a href="#boundary">2. A Different Kind of Chapter: Composing, Not Learning</a>
+    <a href="#composition">3. The Composition Question, Made Concrete</a>
+    <a href="#queuenote">4. QueueNote, Composed</a>
+    <a href="#statusline">5. StatusLine, Composed</a>
+    <a href="#third-case">6. A Third, Mixed Case: Why This Isn't Just a Binary Switch</a>
+    <a href="#method">7. A Repeatable System-Composition Method</a>
+    <a href="#thought-process">8. AI Engineering Builder Thought Process</a>
+    <a href="#recap-points">9. Points to Remember</a>
+  </nav>
+
+  <div class="hook" id="hook">
+    <p>
+      Ombervale Freight &amp; Logistics is a fictional regional freight and
+      delivery company. On the same Tuesday afternoon, two different teams
+      bring the same staff architect two LLM feature requests.
+    </p>
+    <p>
+      The first, from the dispatch floor: dispatchers keep a driver roster
+      spreadsheet open in a second monitor and manually cross-reference it
+      against a live capacity feed to answer questions like "which drivers
+      are free in the north zone right now." They want a small internal
+      tool, <strong>QueueNote</strong>, that answers that question in
+      plain language instead. Maybe forty dispatchers, company-wide, ask it
+      a question a handful of times per shift. If it's wrong, a dispatcher
+      just looks at the spreadsheet instead, the way they do today.
+    </p>
+    <p>
+      The second, from product: customers calling support to ask "where's
+      my package" account for a third of call volume, and it's the single
+      most common ticket type. They want <strong>StatusLine</strong>, a
+      customer-facing chat assistant embedded in the delivery-tracking
+      page that answers the question directly, live, for every customer
+      who opens that page — tens of thousands of real conversations a
+      day, no human dispatcher standing between a wrong answer and a
+      customer who now believes something false about their own package.
+    </p>
+    <div class="what-is">
+      <span class="label">The actual question this chapter is about</span>
+      Both requests are "an LLM feature that answers a question about
+      logistics data." A junior engineer handed only that one-sentence
+      summary might reasonably build both the same way, using whichever
+      pattern is freshest in memory. An experienced architect looks at
+      these two requests and immediately knows they need almost
+      completely different amounts of Chapter 8's cost engineering,
+      Chapter 9's latency engineering, Chapter 10's reliability
+      engineering, Chapter 11's deployment discipline, and Chapter 12's
+      observability depth — while both need Chapter 2's design method and
+      some form of Chapter 5's evaluation discipline, in full, no
+      exceptions. Knowing which is which, for a system nobody has
+      pre-labeled for you, is what this chapter teaches.
+    </div>
+  </div>
+
+  <section id="boundary" class="subtopic">
+    <h2>A Different Kind of Chapter: Composing, Not Learning</h2>
+    <p>
+      Every chapter from 2 through 12 ended with its own named, repeatable
+      method — Chapter 2's Design-Review Method, Chapter 5's Eval-Harness
+      Build Method, Chapter 8's Cost-Engineering Method, Chapter 9's
+      Latency-Engineering Method, Chapter 10's Reliability-Engineering
+      Method, Chapter 11's Deployment-Pattern Method, and Chapter 12's
+      Observability Method. Each one is a real, already-tested checklist.
+      None of them gets re-explained here. If any of those seven names
+      isn't concretely familiar, the fix is to go back to that chapter,
+      not to keep reading this one hoping it re-teaches the same ground —
+      it deliberately won't.
+    </p>
+    <p>
+      What none of the twelve prior chapters taught, because it wasn't
+      their job, is the step that comes <em>before</em> any of those seven
+      methods run: deciding which of them a specific system actually
+      needs, and at what depth. Chapter 8 assumed you already knew cost
+      engineering mattered enough to be worth reading a whole chapter
+      about. Chapter 11 assumed the same about deployment risk. In real
+      work, nobody hands you that assumption pre-made. A business problem
+      arrives as a sentence, the way QueueNote and StatusLine both did,
+      and the first real skill is scoping — deciding, before writing a
+      line of prompt or code, which of the seven methods this specific
+      system earns in full, which it needs only lightly, and which
+      would be wasted effort here. Get the scoping wrong and everything
+      downstream inherits the mistake: over-build QueueNote and you've
+      spent a sprint on canary infrastructure forty dispatchers will never
+      stress; under-build StatusLine and you've shipped a customer-facing
+      system with no real reliability or observability plan, the same
+      failure shape Chapters 10 and 12's own incidents were built from.
+    </p>
+  </section>
+
+  <section id="composition" class="subtopic">
+    <h2>The Composition Question, Made Concrete</h2>
+    <p>
+      "It depends on the system" is true and useless without a real way to
+      decide. The composition question turns into a checkable decision
+      once it's broken into a small number of real, answerable facts about
+      a system — not vague impressions, but facts a requirements
+      conversation can actually establish in the first ten minutes:
+    </p>
+    <ul>
+      <li><strong>user_facing</strong> — does an external customer consume
+      the output directly, with nobody reviewing it first?</li>
+      <li><strong>traffic</strong> — realistically, is real-world volume
+      low (dozens to low hundreds of calls a day) or high (thousands or
+      more)?</li>
+      <li><strong>real_time</strong> — is anyone, internal or external,
+      actively waiting on a screen for this specific answer, right now?</li>
+      <li><strong>reversibility</strong> — once a human or downstream
+      system acts on a bad output, is that action easy to undo
+      ("instant" — they just ask again) or hard to undo ("slow" — trust
+      is spent, a wrong belief has already formed, a downstream process
+      has already moved)?</li>
+      <li><strong>multi_step</strong> — does the feature chain more than
+      one LLM call or tool step, where an earlier step's error can
+      compound into a later one?</li>
+    </ul>
+    <p>
+      Chapter 2's Design-Review Method already asks for some of these
+      facts as part of its own six-layer pass — the request-path question
+      (step 2) overlaps directly with <code>real_time</code> here. This
+      chapter doesn't introduce a rival framework; it takes the same kind
+      of facts Chapter 2 already collects and uses them to make one
+      additional decision Chapter 2 itself doesn't make: not "what's the
+      architecture" but "how much of Chapters 5, 8, 9, 10, 11, and 12 does
+      this specific architecture actually need."
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">compose_production_methods.py (run and tested this session)</span>
+      </div>
+      <pre><code>def compose_production_methods(profile):
+    """Given a system profile, decide the required depth ("full" or
+    "light") for each of Chapters 5, 8, 9, 10, 11, and 12's own methods.
+    Chapter 2's Design-Review Method has no depth dial here -- it applies
+    in full to every system, always, so it is not one of this function's
+    outputs.
+
+    profile keys (all required, all real facts a requirements
+    conversation can establish):
+      user_facing   bool  -- does an external end user consume the output
+                    directly, with nobody reviewing it first?
+      traffic       "low" | "high"
+      real_time     bool  -- is anyone actively waiting synchronously?
+      reversibility "instant" | "slow" -- once a human or downstream
+                    system acts on a bad output, how easily can that
+                    real-world effect be undone?
+      multi_step    bool  -- does this feature chain more than one LLM
+                    call or tool step?
+    """
+    depths = {}
+
+    # Chapter 5 -- every system gets at least the smoke-test half of
+    # Chapter 5's own smoke-test/real-eval split; user-facing, hard-to-
+    # reverse, or multi-step (compounding-error) systems need the full
+    # golden-set harness, not the smoke test alone.
+    depths["evaluation"] = "full" if (
+        profile["user_facing"] or profile["reversibility"] == "slow"
+        or profile["multi_step"]
+    ) else "light"
+
+    # Chapter 8 -- caching/routing machinery earns its own complexity
+    # only once real volume makes the savings real.
+    depths["cost_engineering"] = "full" if profile["traffic"] == "high" else "light"
+
+    # Chapter 9 -- streaming and parallelism matter when someone is
+    # actually watching a screen wait on THIS answer.
+    depths["latency_engineering"] = "full" if (
+        profile["real_time"] and profile["user_facing"]
+    ) else "light"
+
+    # Chapter 10 -- retries/fallbacks/circuit breakers earn their own
+    # complexity when a live customer is directly exposed to a failing
+    # dependency, not just when volume is high.
+    depths["reliability_engineering"] = "full" if (
+        profile["user_facing"] and profile["real_time"]
+    ) else "light"
+
+    # Chapter 11 -- shadow/canary/rollback machinery is worth its
+    # overhead once a bad change's real blast radius is large.
+    depths["deployment_pattern"] = "full" if (
+        profile["user_facing"] and profile["traffic"] == "high"
+    ) else "light"
+
+    # Chapter 12 -- the widest OR of any row here, deliberately: being
+    # blind to a live problem is cheap to prevent and expensive to miss,
+    # so observability's bar to reach "full" is the lowest of the six.
+    depths["observability"] = "full" if (
+        profile["multi_step"] or profile["traffic"] == "high"
+        or profile["user_facing"]
+    ) else "light"
+
+    return depths</code></pre>
+    </div>
+    <p>
+      Every row uses a different, deliberately narrow pair (or single
+      condition) from the same five facts — not one blanket "is this
+      important" switch. That's the actual content of architect-level
+      judgment: knowing that reliability engineering cares about live
+      customer exposure specifically, that cost engineering cares about
+      raw volume specifically, and that observability's bar is
+      deliberately the widest OR of the six because the asymmetry between
+      "cheap to log" and "expensive to be blind" argues for erring toward
+      "full" more often than any other row.
+    </p>
+  </section>
+
+  <section id="queuenote" class="subtopic">
+    <h2>QueueNote, Composed</h2>
+    <p>
+      QueueNote's real profile: not user-facing (only Ombervale's own
+      dispatchers see it), low traffic (a few dozen questions per shift
+      across the whole company), real-time in a loose sense (a dispatcher
+      is looking at the screen, but tolerates a few seconds without
+      complaint the way any internal tool's users do), instantly
+      reversible (a wrong answer just gets a dispatcher to glance at the
+      spreadsheet, exactly like today), and single-step (one query, one
+      answer, no chained calls).
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">queuenote_composition.py (run and tested this session)</span>
+      </div>
+      <pre><code>QUEUENOTE_PROFILE = {
+    "user_facing": False, "traffic": "low", "real_time": True,
+    "reversibility": "instant", "multi_step": False,
+}
+
+compose_production_methods(QUEUENOTE_PROFILE)
+# {'evaluation': 'light', 'cost_engineering': 'light',
+#  'latency_engineering': 'light', 'reliability_engineering': 'light',
+#  'deployment_pattern': 'light', 'observability': 'light'}</code></pre>
+    </div>
+    <p>
+      Every row comes back "light" — and "light" does not mean "skip."
+      QueueNote still gets Chapter 5's smoke-test discipline (a handful of
+      real dispatcher questions checked before every prompt change ships,
+      the same "did I break something obvious" check every chapter since
+      5 has used), a basic retry on a failed call (Chapter 10's cheapest
+      control, still worth having), a staged rollout to one team before
+      the rest of dispatch (a lighter cousin of Chapter 11's canary, not
+      the full shadow-then-canary-then-rollback machinery), and structured
+      logging (Chapter 12's schema, without a dedicated tracing-plus-
+      predictive-alert build-out for a system with no chained steps to
+      trace and no volume for a trend to be statistically meaningful
+      over). What QueueNote does <em>not</em> get: Chapter 8's caching and
+      model-routing machinery (a few dozen calls a day costs pennies
+      regardless), Chapter 9's streaming (nobody's trust breaks over a
+      few extra seconds on an internal tool), or Chapter 11's full canary
+      decision rule with a stated minimum sample size (a system this low-
+      traffic would sit in "not enough data yet" for weeks).
+    </p>
+  </section>
+
+  <section id="statusline" class="subtopic">
+    <h2>StatusLine, Composed</h2>
+    <p>
+      StatusLine's real profile: user-facing (a real customer, directly,
+      with nobody reviewing the reply first), high traffic (tens of
+      thousands of real conversations a day), real-time (a customer is
+      staring at the tracking page waiting for the reply to appear),
+      slowly reversible (a customer who's told something false about
+      their own package has already formed a belief, maybe already called
+      someone or rearranged their day around it — the trust and the
+      downstream action are both hard to take back), and multi-step (a
+      real StatusLine reply needs a tracking-data lookup step feeding a
+      draft-reply step, so an error in the first step compounds into the
+      second).
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">statusline_composition.py (run and tested this session)</span>
+      </div>
+      <pre><code>STATUSLINE_PROFILE = {
+    "user_facing": True, "traffic": "high", "real_time": True,
+    "reversibility": "slow", "multi_step": True,
+}
+
+compose_production_methods(STATUSLINE_PROFILE)
+# {'evaluation': 'full', 'cost_engineering': 'full',
+#  'latency_engineering': 'full', 'reliability_engineering': 'full',
+#  'deployment_pattern': 'full', 'observability': 'full'}</code></pre>
+    </div>
+    <p>
+      Every row comes back "full" — the full golden-set evaluation harness
+      covering the real distribution of tracking-data shapes (in transit,
+      delayed, delivered, lost, address exception), real caching and
+      model-routing on the shared parts of every prompt, real streaming so
+      a customer sees something within the first second rather than
+      staring at a blank page, real retries with backoff plus a fallback
+      for when the tracking-data lookup itself is degraded, a real
+      shadow-then-canary rollout with a stated promote/hold/rollback rule
+      before any prompt change reaches all customers, and full structured
+      logging, distributed tracing across the two real steps, and at
+      least one predictive monitor on a signal that actually reflects
+      StatusLine's real failure mode — not just an aggregate error rate,
+      the exact gap Chapter 12's own TicketFlow incident showed can stay
+      flat through forty hours of a real, live degradation.
+    </p>
+  </section>
+
+  <section id="third-case" class="subtopic">
+    <h2>A Third, Mixed Case: Why This Isn't Just a Binary Switch</h2>
+    <p>
+      QueueNote landing all-"light" and StatusLine landing all-"full" is a
+      real result, not a coincidence built into the function — but two
+      examples that land at opposite extremes risk looking like the
+      composition question just reduces to "internal versus customer-
+      facing, pick a side." It doesn't. Consider a genuinely different
+      third shape: an internal, high-volume overnight batch job that
+      flags suspicious transaction patterns for a fraud-review queue
+      — nobody customer-facing sees it directly, but it runs against tens
+      of thousands of transactions a night, chains a pattern-extraction
+      step into a risk-scoring step, and a missed or wrong flag can mean a
+      real fraud case goes uninvestigated for weeks before anyone notices.
+    </p>
+    <div class="code-window">
+      <div class="code-window-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="filename">mixed_case_composition.py (run and tested this session)</span>
+      </div>
+      <pre><code>FRAUD_QUEUE_PROFILE = {
+    "user_facing": False, "traffic": "high", "real_time": False,
+    "reversibility": "slow", "multi_step": True,
+}
+
+compose_production_methods(FRAUD_QUEUE_PROFILE)
+# {'evaluation': 'full', 'cost_engineering': 'full',
+#  'latency_engineering': 'light', 'reliability_engineering': 'light',
+#  'deployment_pattern': 'light', 'observability': 'full'}</code></pre>
+    </div>
+    <p>
+      A genuinely mixed result: full evaluation (multi-step, slow to
+      reverse — a missed fraud flag is exactly the kind of error that
+      compounds and is hard to undo once weeks have passed) and full cost
+      engineering (real volume, real spend) sitting next to light latency
+      and light reliability engineering (nobody is watching a screen wait
+      on this specific answer — a queued overnight job that finishes ten
+      minutes late causes no customer-visible harm the way StatusLine's
+      would) and light deployment pattern (not user-facing, so a bad
+      change's blast radius is contained to an internal review queue,
+      catchable before it reaches a customer). Observability still lands
+      "full," on the same "widest OR" logic as StatusLine's — high traffic
+      alone is enough to trigger it here, independent of the other two
+      "light" rows. This is what real architect-level judgment produces:
+      not a single dial turned up or down together, but six independent,
+      individually-justified decisions that can land anywhere on the
+      grid depending on which of the five real facts actually apply.
+    </p>
+    <div class="thinking-box">
+      <p><strong>The trap this guards against.</strong> It would be easy
+      to shortcut this into "customer-facing systems need everything,
+      internal systems need nothing" — a rule that's wrong in both
+      directions. The fraud-review case is internal and still needs full
+      evaluation, full cost engineering, and full observability. A
+      customer-facing system that's genuinely low-traffic and instantly
+      reversible (imagine a beta feature shown to fifty pilot customers
+      who all know it's experimental) could reasonably land several rows
+      at "light" too. The five underlying facts, not the label "internal"
+      or "customer-facing," are what actually drive each decision — the
+      label is just a convenient shorthand that happens to correlate with
+      the real facts often enough to be a dangerous simplification if
+      you stop checking them individually.</p>
+    </div>
+  </section>
+
+  <section id="method" class="subtopic">
+    <h2>A Repeatable System-Composition Method</h2>
+    <div class="thinking-box">
+      <p><strong>1. Always run Chapter 2's Design-Review Method first, in
+      full, regardless of scale.</strong> It is the one method in this
+      course with no depth dial — every system, from a forty-dispatcher
+      internal tool to a tens-of-thousands-of-conversations-a-day customer
+      assistant, needs a real job-to-be-done sentence, a real request-path
+      decision, a real deterministic/nondeterministic split, and an
+      explicit architecture decision before anything else is worth
+      deciding.</p>
+      <p><strong>2. Establish the real profile before choosing anything
+      else</strong> — is the output user-facing, what's the real traffic
+      volume, is anyone waiting synchronously, how reversible is a bad
+      output once acted on, does the pipeline chain more than one step.
+      Guessing any of these instead of asking is where a scoping mistake
+      actually starts.</p>
+      <p><strong>3. Decide evaluation depth from the profile, never
+      skip it entirely.</strong> Every system gets at least Chapter 5's
+      smoke-test discipline; a user-facing, hard-to-reverse, or multi-step
+      system needs the full golden-set harness, not the smoke test alone.</p>
+      <p><strong>4. Decide cost-engineering depth from traffic, on its
+      own.</strong> Chapter 8's caching and routing machinery is real
+      engineering effort that earns itself back only once real volume
+      makes the savings real — forcing it onto a low-traffic system is
+      wasted work, not extra safety.</p>
+      <p><strong>5. Decide latency-engineering depth from real-time
+      exposure combined with being user-facing, not traffic alone.</strong>
+      A high-traffic overnight batch job and a low-traffic live customer
+      chat can each need the opposite latency-engineering answer from what
+      their traffic numbers alone would suggest.</p>
+      <p><strong>6. Decide reliability-engineering depth from the same
+      user-facing-plus-real-time pair reliability actually cares about
+      — not the same pair every other row uses.</strong> What matters is
+      whether a live customer is directly exposed to a failing dependency
+      right now, not raw volume and not whether the system is internal.</p>
+      <p><strong>7. Decide deployment-pattern and observability depth
+      last, and let observability's bar stay the widest of the six.</strong>
+      A large blast radius (user-facing and high-traffic together) earns
+      full shadow/canary/rollback machinery; multi-step pipelines, high
+      volume, or direct customer exposure — any one of the three alone —
+      earns full observability, because the asymmetry between "cheap to
+      instrument" and "expensive to be blind" argues for erring toward
+      "full" more readily here than on any other row.</p>
+      <p><strong>8. Re-run the whole pass whenever the system's real shape
+      changes, not just when it's first built.</strong> A feature that
+      starts internal and low-traffic can graduate to customer-facing
+      practically overnight; every "light" decision made under the old
+      profile needs re-justifying against the new one, not grandfathered
+      in because it passed review once.</p>
+    </div>
+  </section>
+
+  <section id="thought-process" class="subtopic">
+    <h2>AI Engineering Builder Thought Process</h2>
+    <div class="thinking-box">
+      <p><strong>Problem:</strong> handed a one-sentence business problem
+      with no scaffold, no provided pipeline, and no pre-labeled answer
+      key, most engineers do one of two things wrong: reflexively invoke
+      every mechanism from Chapters 2 through 12 because that's what
+      "doing it right" felt like in each chapter's own exercises, or
+      apply yesterday's low-stakes internal-tool judgment to today's
+      high-stakes customer-facing system out of habit.</p>
+      <p><strong>Assumption being made:</strong> that "production-ready"
+      is one fixed checklist, applied uniformly to every system regardless
+      of its real shape. It isn't — QueueNote and StatusLine both count as
+      genuinely production-ready systems, and they need almost none of
+      the same machinery to get there. Treating "production-ready" as a
+      single bar either wastes real engineering effort on a system that
+      never needed it, or ships a system that's missing exactly the
+      controls its real exposure demands.</p>
+      <p><strong>What actually distinguishes a well-scoped system
+      design:</strong> not the number of Chapters 2 through 12's own
+      mechanisms invoked, but whether every "light" decision and every
+      "full" decision can be individually justified against a real fact
+      about the system — its real user exposure, its real traffic, its
+      real reversibility, its real pipeline shape — rather than a label,
+      a habit, or what shipped last time.</p>
+      <p><strong>Why this composition step is architect-level judgment,
+      not a thirteenth mechanism:</strong> every one of Chapters 2 through
+      12's own methods is a closed, already-solved procedure — run it
+      correctly and you get a right answer. This step has no closed
+      procedure to run; it's a set of real, defensible trade-off
+      decisions made under a business problem that arrived as one
+      sentence, the same shape a real business requirement almost always
+      takes. That's the actual job description of an AI systems
+      architect, and it's the only chapter in this course built to be
+      practiced that way, on purpose.</p>
+      <p><strong>Working definition to carry forward:</strong> a
+      production-grade LLM system is not one that has every mechanism this
+      course has taught. It's one whose owner can name, for each of
+      Chapters 5, 8, 9, 10, 11, and 12, a specific, real fact about the
+      system that justifies exactly how much of that chapter's discipline
+      it received — and can re-justify that decision the moment the
+      system's real shape changes.</p>
+    </div>
+  </section>
+
+  <section id="recap-points" class="subtopic">
+    <div class="points-to-remember">
+      <h2>Points To Remember</h2>
+      <ul>
+        <li>This chapter doesn't teach a thirteenth mechanism — it teaches
+        which of Chapters 2, 5, 8, 9, 10, 11, and 12's own already-built
+        methods a specific system needs, at what depth, and how they
+        compose.</li>
+        <li>Chapter 2's Design-Review Method has no depth dial — it runs
+        in full on every system, always. Chapters 5, 8, 9, 10, 11, and 12
+        each have a real "light" tier that still means something (a smoke
+        test, a basic retry, structured logging), never "skip entirely."</li>
+        <li>Five real, askable facts drive every depth decision:
+        user-facing, traffic, real-time exposure, reversibility, and
+        multi-step. Each of the six chapters' depth decisions uses a
+        deliberately different pair (or single condition) from those five
+        — not one blanket "is this important" switch.</li>
+        <li>Observability's bar to reach "full" is the widest OR of the
+        six, on purpose — the asymmetry between cheap-to-instrument and
+        expensive-to-be-blind argues for erring toward full instrumentation
+        more readily than any other row.</li>
+        <li>"Internal" and "customer-facing" are convenient shorthand, not
+        the actual decision inputs — an internal, high-volume,
+        hard-to-reverse batch job can need full evaluation, full cost
+        engineering, and full observability despite having no external
+        user in sight.</li>
+        <li>Re-run the composition pass whenever a system's real shape
+        changes — a "light" decision made under an old profile doesn't
+        survive a system graduating to a new one.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="ollama-disclosure">
+    <h2 id="ollama-disclosure">A Note on This Chapter's Live Ollama Test</h2>
+    <p>
+      Checked fresh this session: <code>curl -m 8
+      http://localhost:11434/api/tags</code> responded normally, confirming
+      the installed model (<code>llama3.2:latest</code>). This chapter
+      isn't teaching a new runnable mechanism of its own — there's no new
+      logging function, tracing function, or alert function to build and
+      test the way Chapters 8 through 12 each did. What genuinely fits a
+      live test here is one small piece of the capstone's own worked
+      example: QueueNote's and StatusLine's real requests, run for real
+      against the locally installed model, to check whether the
+      composition method's decisions actually track the system's real
+      shape rather than its raw measured latency.
+    </p>
+    <div class="thinking-box">
+      <p><strong>Two real calls, on 2026-08-22.</strong> QueueNote's
+      real question ("which drivers are currently free in the north
+      zone," given a small driver-status list) returned in
+      <strong>32,341.9ms</strong>, almost entirely a cold model reload
+      (<code>load_duration</code> 26,226.8ms of that total, per Ollama's
+      own response metadata) — the model had unloaded since a prior call
+      this session. StatusLine's real question ("where's my package,
+      order #48213," given real tracking data) returned in
+      <strong>7,582.8ms</strong>, running warm this time
+      (<code>load_duration</code> only 332.2ms). Real outputs: QueueNote
+      correctly answered "The current available drivers in the North Zone
+      are Alvarez" from the given roster; StatusLine drafted a real,
+      customer-ready one-sentence reply naming the correct depot, elapsed
+      time, and delivery window.</p>
+      <p><strong>The honest, slightly counterintuitive finding.</strong>
+      QueueNote's own measured latency (32.3s) was actually <em>worse</em>
+      than StatusLine's (7.6s) in this real run — and the composition
+      method's decision doesn't change because of it.
+      <code>compose_production_methods()</code> still correctly returns
+      <code>"light"</code> for QueueNote's latency-engineering row and
+      <code>"full"</code> for StatusLine's, because the decision was never
+      about the raw number. It's about whether a live customer, with no
+      dispatcher's tolerance for "the internal tool is being slow again
+      today," is the one staring at the blank screen while it loads. A
+      cold-reload internal tool that's occasionally slow is a real,
+      separate operational annoyance worth fixing on its own terms — it
+      is not evidence that QueueNote needs Chapter 9's streaming
+      machinery, and conflating "measured slow" with "needs latency
+      engineering" is exactly the kind of shortcut this chapter's method
+      is built to prevent.</p>
+    </div>
+  </section>
+
+  <section class="subtopic" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <p>Every claim above attributed to an external source was fetched and read live this session, on <strong>2026-08-22</strong>, not recalled from training data or reused from a prior chapter's citation set without re-verifying.</p>
+    <ol>
+      <li id="src-1">Michael Nygard / Cognitect, <em>Documenting Architecture Decisions</em> —
+      <a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" target="_blank" rel="noopener">cognitect.com/blog/2011/11/15/documenting-architecture-decisions</a>.
+      States that "one of the hardest things to track during the life of a project is the motivation behind certain decisions," and that architecture decision records exist so "nobody is left scratching their heads to understand, 'what were they thinking?'" — the original source for treating an architecture decision, and its reasoning, as a durable artifact worth writing down, directly relevant to this chapter's own emphasis on justifying each composition decision against a real fact rather than a label.</li>
+      <li id="src-2">AWS Prescriptive Guidance, <em>Architectural decision record process</em> —
+      <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html" target="_blank" rel="noopener">docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process</a>.
+      States that "at a minimum, each ADR should define the context of the decision, the decision itself, and the consequences of the decision," and that this structure "focuses on the reason for the decision rather than how the team implemented it" — the direct precedent for this chapter's own project requiring a written, defended design document rather than only a working pipeline.</li>
+      <li id="src-3">Google Cloud Architecture Framework, <em>Reliability</em> —
+      <a href="https://docs.cloud.google.com/architecture/framework/reliability" target="_blank" rel="noopener">docs.cloud.google.com/architecture/framework/reliability</a> (the original <code>cloud.google.com</code> URL redirected here, a 301 followed and disclosed, not masked).
+      States that "resilient architectures require upfront investment, but resiliency can help to reduce costs over time," and that reliability decisions should stem from real "user-experience goals" and "realistic targets" rather than pursuing maximum reliability regardless of cost — the direct source for this chapter's own argument that a system's real exposure, not a uniform bar, should set how much reliability engineering it receives.</li>
+      <li id="src-4">Martin Fowler, <em>Software Architecture Guide</em> —
+      <a href="https://martinfowler.com/architecture/" target="_blank" rel="noopener">martinfowler.com/architecture</a>.
+      Cites Ralph Johnson's definition of architecture as "the shared understanding that the expert developers have of the system design," and that architecture is fundamentally "about the important stuff, whatever that is" — grounding this chapter's own claim that composition is a judgment call about what matters for a specific system, not a fixed checklist applied the same way to every one.</li>
+      <li id="src-5">AWS Well-Architected Framework, <em>The pillars of the framework</em> —
+      <a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/the-pillars-of-the-framework.html" target="_blank" rel="noopener">docs.aws.amazon.com/wellarchitected/latest/framework/the-pillars-of-the-framework</a>.
+      Names six independent pillars (operational excellence, security, reliability, performance efficiency, cost optimization, sustainability) that a real system architecture has to weigh against each other, not satisfy identically — a vendor implementation of the same multi-axis composition idea this chapter's own six-row decision function applies to Chapters 5 through 12.</li>
+    </ol>
+    <div class="what-is">
+      <span class="label">A vendor-neutrality note, carried forward from Chapters 2-12</span>
+      This chapter cites an independent, vendor-neutral origin (Cognitect/Michael Nygard's original ADR post) alongside two different major cloud vendors (AWS, Google Cloud) and one independent consultancy source (Martin Fowler), rather than presenting any single vendor's own architecture framework as the general pattern. If you're setting architecture standards for a real organization, check your own platform's current documentation directly rather than trusting a remembered number from any course, including this one — this chapter's own citations are only accurate as of 2026-08-22.
+    </div>
+  </section>
+
+  <div class="what-is">
+    <span class="label">Interview questions (4 levels)</span>
+    Practice explaining this discipline out loud — see
+    <a href="interview-questions.html">Chapter 13 interview questions</a>,
+    covering beginner through architect level.
+  </div>
+
+  <div class="chapter-nav">
+    <a href="../../index.html">&larr; All Chapters</a>
+    <a href="quiz.html">Take the Quiz &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+    <span><a href="https://github.com/TechNaom/ai-engineering-for-everyone">github.com/TechNaom/ai-engineering-for-everyone</a></span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capstone Interview Questions — AI Engineering for Everyone</title>
+<meta name="description" content="Interview questions for the Capstone chapter.">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-active-chapter="chapter-13">
+<button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle chapter list" aria-expanded="false">Chapters</button>
+<aside id="chapter-sidebar" class="sidebar" data-root="../../" aria-label="Chapter navigation"></aside>
+<div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+<header class="top-bar">
+  <div class="page">
+    <a href="../../index.html" class="brand">AI Engineering for Everyone</a>
+    <nav>
+      <a href="../../index.html">All Chapters</a>
+      <a href="../../docs/curriculum/index.html">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <p><a href="practice/index.html">&larr; Back to practice bank</a></p>
+
+  <div class="page-meta">
+    <span class="chapter-badge">Chapter 13 Interview Questions</span>
+    <span class="reading-time">~20 min</span>
+  </div>
+  <h1>Interview Questions: Capstone: Architecting and Shipping a Production LLM System</h1>
+  <p>Grouped by level — beginner, intermediate, senior, architect. Every question here is a composition/judgment call across Chapters 2-12's own methods, not a mechanism-recall question about any one of them alone.</p>
+
+  <div class="lesson-card">
+    <h2>1. (Beginner) A teammate says a new internal tool used by five employees, twice a week, "doesn't need any of the production engineering chapters, since it's not customer-facing." What's wrong with that reasoning?</h2>
+    <p><strong>Strong answer:</strong> "Not customer-facing" only sets the `user_facing` fact to false -- it doesn't answer the other four facts that drive each depth decision. This system would likely land "light" on most rows, but it should still get Chapter 2's Design-Review Method in full (no depth dial at all) and at least Chapter 5's smoke-test-level evaluation. "Needs none of it" and "needs the light tier of most of it" are different claims.</p>
+    <p><strong>Red flag:</strong> Agrees the system needs literally zero engineering discipline.</p>
+    <p><strong>Follow-up:</strong> "What's the one thing this tool should still get, even at five users a week?"</p>
+    <p><strong>What this proves:</strong> Understands "light" and "skip entirely" are different answers.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>2. (Beginner) Two systems both have low real-world traffic -- one a customer-facing beta chat widget, one an internal batch job. Why might they still need different depth decisions?</h2>
+    <p><strong>Strong answer:</strong> Traffic is only one of five facts. The beta widget is still user-facing, so real customers' trust is at stake even at low volume. The internal batch job might be lower-stakes per item if a human reviews its output before acting on it. Traffic alone only drives the cost-engineering row on its own.</p>
+    <p><strong>Red flag:</strong> Treats "low traffic" as sufficient by itself for identical, minimal treatment of both.</p>
+    <p><strong>Follow-up:</strong> "Which of the five facts, besides traffic, would you ask about first for each?"</p>
+    <p><strong>What this proves:</strong> Doesn't collapse the decision to a single axis when multiple facts are in play.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>3. (Intermediate) Handed a one-sentence business requirement, what do you do first, before deciding anything about cost, latency, reliability, deployment, or observability?</h2>
+    <p><strong>Strong answer:</strong> Run Chapter 2's Design-Review Method first, in full -- restate the job-to-be-done, decide the request path, split deterministic from nondeterministic work, make the explicit architecture decision. Only then can you establish the profile facts the other six chapters' depth decisions actually depend on.</p>
+    <p><strong>Red flag:</strong> Starts reasoning about cost or latency controls before establishing the architecture and profile facts.</p>
+    <p><strong>Follow-up:</strong> "This system sends a real email with no human review step. Which profile fact does that change, and which rows go 'full'?"</p>
+    <p><strong>What this proves:</strong> Applies the chapters in the right order, not just recites that all of them exist.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>4. (Intermediate) A stakeholder argues an internal, non-customer-facing fraud-detection batch job shouldn't need "full" observability, since observability is really a customer-facing concern.</h2>
+    <p><strong>Strong answer:</strong> Observability's own rule is the widest OR of any row -- full if multi-step, OR high traffic, OR user-facing, any one alone is enough. A fraud batch job is plausibly multi-step and high-volume with zero customer exposure, and a missed fraud flag is exactly the slow-to-reverse error that can go unnoticed for weeks without real tracing and a predictive monitor.</p>
+    <p><strong>Red flag:</strong> Agrees internal systems categorically need less observability without checking the other two conditions.</p>
+    <p><strong>Follow-up:</strong> "What signal would you want a predictive monitor tracking here, and why not just aggregate error rate?"</p>
+    <p><strong>What this proves:</strong> Understands observability's rule is a three-way OR, not gated on user_facing alone.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>5. (Senior) A system originally scoped "light" everywhere gets exposed directly to customers, six months later, with no pipeline changes. Walk through what you'd do.</h2>
+    <p><strong>Strong answer:</strong> Re-run the whole composition pass against the new profile -- don't grandfather in old decisions. user_facing flips true, likely pushing evaluation, latency, reliability, and deployment toward "full" depending on new traffic and reversibility facts; cost engineering depends on the new expected volume independently. Ship with a real golden-set harness, real reliability controls, and a real shadow-then-canary rollout, not the old internal-tool path.</p>
+    <p><strong>Red flag:</strong> Assumes the existing "light" build is already good enough without re-checking the new profile.</p>
+    <p><strong>Follow-up:</strong> "Which row would you prioritize building out first, and why?"</p>
+    <p><strong>What this proves:</strong> Treats composition as ongoing, tied to a system's current shape, not a one-time launch classification.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>6. (Senior) Design and defend the composition profile for a multi-step pipeline drafting a first-pass legal contract clause for internal counsel to review and edit before anything external is sent.</h2>
+    <p><strong>Strong answer:</strong> user_facing false; traffic low-to-moderate; real_time true but paired with user_facing=False keeps latency "light" under this chapter's rule; reversibility "instant" specifically because human review happens first; multi_step true (classification feeding drafting). Result: evaluation "full" on the multi-step condition alone, even with a reviewer downstream; cost and deployment likely "light"; observability "full" on the multi-step condition alone.</p>
+    <p><strong>Red flag:</strong> Assumes human review makes every row automatically "light," without separately checking the multi-step condition.</p>
+    <p><strong>Follow-up:</strong> "If this tool later auto-sends routine clauses without review under a dollar threshold, which facts flip, and which rows change?"</p>
+    <p><strong>What this proves:</strong> Can build and defend a full six-row composition from a fresh description, keeping some rows "full" specifically due to the multi-step condition despite a downstream safety net.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>7. (Architect) Set an organization-wide policy for how every new LLM feature gets scoped before a single line of code is written.</h2>
+    <p><strong>Strong answer:</strong> Require Chapter 2's Design-Review Method in full, no scale exceptions. Require the five real profile facts to be explicitly stated and reviewed, not assumed, before any depth decision. Require each resulting decision written down with the specific fact that justifies it -- the same discipline an architecture decision record demands. Require re-review whenever a system's real exposure changes, not just at initial launch.</p>
+    <p><strong>Red flag:</strong> Proposes a single org-wide checklist applied uniformly, or skips requiring facts to be reviewed before decisions are made.</p>
+    <p><strong>Follow-up:</strong> "How would you audit, org-wide, whether a team's stated profile facts are still true six months later?"</p>
+    <p><strong>What this proves:</strong> Architect-level judgment -- converts a personal scoping habit into a governed, auditable org-wide practice.</p>
+  </div>
+
+  <div class="lesson-card">
+    <h2>8. (Architect) A team wants to skip a full golden-set evaluation harness for a new multi-step, high-traffic, user-facing feature, arguing they'll "monitor closely in production and fix issues as they come up." Evaluate that plan.</h2>
+    <p><strong>Strong answer:</strong> This feature triggers "full" evaluation on all three independent conditions (user-facing, likely hard-to-reverse, multi-step). Production monitoring (Chapter 12) answers a different question than a pre-ship golden-set harness (Chapter 5) -- one tells you something is wrong after real customers already experienced it, the other catches a regression before it ships. The right response is both, not one instead of the other, especially since this system independently triggers "full" on both rows.</p>
+    <p><strong>Red flag:</strong> Accepts that strong production monitoring alone covers for skipping pre-ship evaluation.</p>
+    <p><strong>Follow-up:</strong> "If genuinely resource-constrained, which would you build first, and what real risk does delaying the other accept?"</p>
+    <p><strong>What this proves:</strong> Knows "full" decisions on two different rows aren't interchangeable, even when both protect the same users.</p>
+  </div>
+
+  <div class="chapter-nav">
+    <a href="practice/index.html">&larr; Practice Bank</a>
+    <a href="project/index.html">Project &rarr;</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <span>AI Engineering for Everyone — free, visual, engineering-first production LLM learning.</span>
+  </div>
+</footer>
+
+<script src="../../assets/progress.js"></script>
+<script src="../../assets/chapters-data.js"></script>
+<script src="../../assets/sidebar.js"></script>
+</body>
+</html>

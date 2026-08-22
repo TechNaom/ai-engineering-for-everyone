@@ -29,17 +29,24 @@ lesson.
 ## Current state (as of 2026-08-22)
 
 **Read `PROJECT_STATE.md` for the authoritative, up-to-date status.**
-Short version: **Discovery, curriculum map, full repo scaffold, and
-Chapters 1-12 are complete — Module 1, Module 2, Module 3 (Chapters 5-7),
-Module 4 (Chapters 8-10, Production Engineering: Cost, Latency,
-Reliability), and Module 5 (Chapters 11-12, Shipping and Operating LLM
-Systems) are all fully shipped**, including Module 2's combined written
-exam, Module 4's own combined applied exercise, and Module 5's own
-combined deployment-plan-plus-observability-instrumentation-review
-assessment. This repo builds one chapter at a time, validated before
-scaling, per the TechNaom master workflow. Chapter 13 (Module 6: the
-capstone, the final chapter of the course) is intentionally NOT built
-yet.
+Short version: **the course is complete. Discovery, curriculum map, full
+repo scaffold, and all 13 chapters — Module 1, Module 2, Module 3
+(Chapters 5-7), Module 4 (Chapters 8-10, Production Engineering: Cost,
+Latency, Reliability), Module 5 (Chapters 11-12, Shipping and Operating
+LLM Systems), and Module 6 (Chapter 13, Capstone) — are all fully
+shipped**, including Module 2's combined written exam, Module 4's own
+combined applied exercise, Module 5's own combined deployment-plan-plus-
+observability-instrumentation-review assessment, and Module 6's own
+capstone-rubric assessment (Chapter 13's own L4 project). This repo built
+one chapter at a time, validated before scaling, per the TechNaom master
+workflow, through to the course's own final chapter. A whole-repo
+"course complete" validation pass ran after Chapter 13 shipped — see
+`quality-audits/chapter-13-audit.md`'s "Part 2" section. The one
+remaining, honestly disclosed gap is Module 3's own combined "build-and-
+run" assessment, deliberately deferred during Chapter 7's session (see
+`quality-audits/chapter-07-audit.md`) and still not picked up — not
+blocking course completion. No further chapters are planned; this course
+does not grow beyond its scoped 13 chapters / 6 modules.
 
 - Directory skeleton (`.gitkeep` in every not-yet-built chapter
   directory from the start — the bootstrap bug found in two prior
@@ -398,69 +405,61 @@ yet.
   see `quality-audits/chapter-03-audit.md`) rather than assuming
   "reported complete" meant "verified."
 
-## Current task
+## Current task: none — the course is complete
 
-**Discovery, curriculum map, repo scaffold, and Chapters 1-12 are
-complete — Module 1, Module 2, Module 3 (Chapters 5-7), Module 4
-(Chapters 8-10, Production Engineering: Cost, Latency, Reliability), and
-Module 5 (Chapters 11-12, Shipping and Operating LLM Systems) are all
-fully shipped**, including Module 5's own combined assessment. Chapter
-13, "Capstone: Architecting and Shipping a Production LLM System," is
-the next and **final** chapter to build — it opens and completes Module
-6 (Capstone), a genuine module boundary from Module 5, not a
-continuation. See `PROJECT_STATE.md`'s "Next Recommended Task" section
-for detailed, session-specific build notes: Module 6's assessment shape
-("capstone rubric, architecture challenge, Level 4") is explicitly
-different from every prior module's, the L4 project tier gives a
-business problem only with no scaffold (a genuinely novel artifact
-shape, closer to Chapter 7's own deferred-Module-3 precedent than to the
-`starter.py`/`solution.py` pattern every other project has used); the
-current fictional-org exclusion list; and a warning that the capstone
-should apply Chapters 1-12's own already-built decision methods to one
-new business problem, not re-teach any of them at chapter depth again.
+**All 13 chapters and all 6 modules are built and shipped**, including
+Module 2's combined written exam, Module 4's own combined applied
+exercise, Module 5's own combined deployment-plan-plus-observability-
+review assessment, and Module 6's own capstone-rubric assessment
+(Chapter 13's own L4 project, "design and defend a complete production
+LLM system for a realistic business problem"). Chapter 13, "Capstone:
+Architecting and Shipping a Production LLM System," was the final
+chapter — it opened and completed Module 6 (Capstone), a genuine module
+boundary from Module 5, teaching the composition judgment for combining
+Chapters 2, 5, 8, 9, 10, 11, and 12's own already-built methods onto one
+new business problem rather than re-teaching any of them a second time.
+See `quality-audits/chapter-13-audit.md` for the full build record,
+including its "L4 artifact-shape decision" section (a written, defended
+design document graded against a rubric, closer to Module 2's own
+written-exam precedent, plus one genuinely mechanical structural check
+for the objectively-checkable composition arithmetic — not an unmodified
+reuse of the `starter.py`/`solution.py` pattern every other project
+used).
 
 Module 3's combined assessment ("build-and-run an evaluation harness
 against a provided pipeline") was evaluated during Chapter 7's session
 and **explicitly deferred, not built** — see
 `quality-audits/chapter-07-audit.md`'s "Module 3 assessment decision"
-section for the full reasoning and a concrete recommended artifact
-shape for whichever future session picks it up. It does not block
-Chapter 13 or the capstone's own work.
+section for the full reasoning and a concrete recommended artifact shape
+for whichever future maintainer session picks it up. This is the one
+honestly disclosed open item in the entire course; it does not block
+course completion (see `PROJECT_STATE.md`'s "Course Status: Complete"
+section for why).
 
-Module 4's combined assessment ("applied cost/latency/reliability
-engineering exercise") was evaluated during Chapter 10's session and
-**built, not deferred** — see
-`quality-audits/chapter-10-audit.md`'s "Module 4 combined-assessment
-decision" section for the full reasoning (the artifact shape wasn't
-novel, unlike Module 3's, so a full deferral wasn't justified; a full
-second chapter-sized project wasn't the right scope either, so a
-deliberately smaller, synthesis-focused artifact was built instead) and
-`assessments/module-assessments/module-4-cost-latency-reliability-
-engineering-exercise/` for the artifact itself.
+Module 4's, Module 5's, and Module 6's own combined/capstone assessments
+were each evaluated and **built, not deferred** — see
+`quality-audits/chapter-10-audit.md`'s, `quality-audits/chapter-12-
+audit.md`'s, and `quality-audits/chapter-13-audit.md`'s own decision
+sections respectively for each one's specific reasoning, and
+`assessments/module-assessments/` plus Chapter 13's own `project/` for
+the artifacts themselves.
 
-Module 5's combined assessment ("deployment-plan + observability-
-instrumentation review") was evaluated during Chapter 12's session and
-**built, not deferred** — the same call as Module 4's, for the same
-reason (the "plan + review" shape wasn't novel by the time both Chapters
-11 and 12 existed) — see `quality-audits/chapter-12-audit.md`'s "Module 5
-combined-assessment decision" section for the full reasoning and
-`assessments/module-assessments/module-5-deployment-plan-and-
-observability-instrumentation-review/` for the artifact itself.
+## Next task after that: there isn't one
 
-## Next task after that
-
-Chapter 13 is the last chapter of the entire course. Once it ships, run a
-genuine **whole-repo, site-wide validation pass** — not just Chapter 13's
-own local checks — before considering the course complete: every one of
-the four registration-staleness locations checked for all 13 chapters
-together, `scripts/local_check.sh` passing clean across the entire repo,
-and a final, honest confirmation that all 6 modules and all 4 project
-tiers (L1-L4) genuinely match what `docs/curriculum/CURRICULUM_MAP.md`
-promises. See `PROJECT_STATE.md`'s "Next Recommended Task" section for
-the full detail on why this whole-repo pass matters specifically at the
-capstone boundary and shouldn't be skipped just because Chapter 13's own
-files pass their own checks. One chapter at a time, validated before
-scaling — the capstone doesn't get an exception to that discipline.
+Chapter 13 was the last chapter of the entire course. The whole-repo,
+site-wide "course complete" validation pass ran in the same session
+Chapter 13 shipped — every one of the four registration-staleness
+locations checked for all 13 chapters together, `scripts/local_check.sh`
+passing clean across the entire repo, and a final, honest confirmation
+that all 6 modules and all 4 project tiers (L1-L4) genuinely match what
+`docs/curriculum/CURRICULUM_MAP.md` promises. See
+`quality-audits/chapter-13-audit.md`'s "Part 2" section for the full
+results. **This course does not grow beyond its scoped 13 chapters and 6
+modules.** The only legitimate remaining work is human review before any
+GitHub push (this repo has never been pushed or given a remote, per
+every session's explicit instruction), and optionally, at a maintainer's
+own discretion, picking up Module 3's one deliberately deferred
+assessment.
 
 ## Important architectural decisions (see PROJECT_STATE.md for full detail)
 
