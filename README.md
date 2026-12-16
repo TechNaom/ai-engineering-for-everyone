@@ -9,8 +9,8 @@ reliability engineering, deployment patterns, and observability —
 closing with a capstone that architects a complete production LLM
 system.
 
-🔗 **Repo:** <https://github.com/TechNaom/ai-engineering-for-everyone>
-🔗 **Live UI:** <https://technaom.github.io/ai-engineering-for-everyone/>
+<img src="https://raw.githubusercontent.com/TechNaom/TechNaom/main/assets/icons/link.svg" width="16" height="16" align="center" alt=""> **Repo:** <https://github.com/TechNaom/ai-engineering-for-everyone>
+<img src="https://raw.githubusercontent.com/TechNaom/TechNaom/main/assets/icons/link.svg" width="16" height="16" align="center" alt=""> **Live UI:** <https://technaom.github.io/ai-engineering-for-everyone/>
 *(GitHub Pages not yet enabled)*
 
 This course follows the same philosophy as the rest of the TechNaom
