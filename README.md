@@ -70,6 +70,29 @@ policy, including this session's live Ollama reachability check.
 - **Engineering leads** standardizing how their team ships LLM
   features.
 
+## How to use this course
+
+**Just want to learn?** Nothing to install, no sign-up.
+
+1. Open the [course website](https://technaom.github.io/ai-engineering-for-everyone/) and click **Start Chapter 1**.
+2. In each chapter, read the lesson, take the quiz, then do the exercise, the practice and, where there is one, the project.
+3. Finish with the interview questions, and say your answers out loud.
+4. See all 13 chapters in the [roadmap](https://technaom.github.io/ai-engineering-for-everyone/docs/curriculum/index.html).
+
+**Want to run the code too?**
+
+1. Install [Python](https://www.python.org/downloads/) 3.10 or newer. On Windows, tick **Add Python to PATH**.
+2. On this page, click **Code**, then **Download ZIP**, and extract it.
+3. Open a terminal in the extracted folder and run:
+
+```bash
+cd chapters/chapter-01-the-llm-engineering-stack/exercises
+python solution.py
+```
+
+On Mac or Linux, type `python3` in place of `python`. Every chapter works the same way: write your answer in `starter.py`, then compare it with `solution.py`.
+The exercise solutions run with plain Python, so there is nothing more to install.
+
 ## Learning path
 
 See [`docs/curriculum/CURRICULUM_MAP.md`](docs/curriculum/CURRICULUM_MAP.md)
