@@ -1,0 +1,117 @@
+{
+ "page": "chapters/chapter-12-observability-for-llm-systems/lesson.html",
+ "after": {
+  "tracing": [
+   {
+    "flow": {
+     "title": "Where did the time go?",
+     "stops": [
+      {
+       "art": "person",
+       "name": "Question no. 81",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "book",
+       "name": "Search: 0.4 s",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "robot",
+       "name": "The AI: 6 s",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "chip",
+       "name": "Check: 0.2 s",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "photo",
+       "name": "The picture",
+       "col": 4,
+       "lane": 0
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "No. 81",
+       "say": "A customer waited a long time. It was question number 81."
+      },
+      {
+       "at": 1,
+       "card": "No. 81",
+       "say": "The search took 0.4 seconds. Fine."
+      },
+      {
+       "at": 2,
+       "card": "No. 81",
+       "say": "The AI took six!"
+      },
+      {
+       "at": 3,
+       "card": "No. 81",
+       "say": "The check was quick."
+      },
+      {
+       "at": 4,
+       "card": "No. 81: 6.6 s",
+       "say": "In one picture you see where the time was lost."
+      }
+     ]
+    }
+   }
+  ],
+  "alerting": [
+   {
+    "pick": {
+     "q": "When should the fuel light come on?",
+     "options": [
+      "When the car stands still",
+      "Before that"
+     ],
+     "right": 1,
+     "yes": "Yes. A good alarm comes while you can still do something.",
+     "no": "Too late!"
+    }
+   }
+  ],
+  "logging": [
+   {
+    "pick": {
+     "q": "\"Something went wrong.\" Does this line help you at three in the morning?",
+     "options": [
+      "Yes",
+      "No: who, when, where, what?"
+     ],
+     "right": 1,
+     "yes": "Yes. Write it so that a machine can search it too.",
+     "no": "What went wrong?"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "page": "chapters/chapter-05-building-an-evaluation-harness/lesson.html",
+ "after": {
+  "core-shift": [
+   {
+    "pick": {
+     "q": "You looked at three answers, all fine. Is the new version good?",
+     "options": [
+      "Yes",
+      "Three are not enough"
+     ],
+     "right": 1,
+     "yes": "Yes. You need the same tests every time.",
+     "no": "And the other 9,997 questions?"
+    }
+   }
+  ],
+  "method": [
+   {
+    "flow": {
+     "title": "The machine that tests",
+     "stops": [
+      {
+       "art": "box",
+       "name": "50 real cases",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "robot",
+       "name": "The AI answers",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "chip",
+       "name": "Points",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "book",
+       "name": "The list",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "question",
+       "name": "Better than before?",
+       "col": 4,
+       "lane": 0
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "50 cases",
+       "say": "Take fifty real cases, and beside each one the right answer."
+      },
+      {
+       "at": 1,
+       "card": "50 answers",
+       "say": "One click, and the AI answers all of them."
+      },
+      {
+       "at": 2,
+       "card": "46 of 50",
+       "say": "A program counts the right ones."
+      },
+      {
+       "at": 3,
+       "card": "Version 8: 46",
+       "say": "Write it into a list."
+      },
+      {
+       "at": 4,
+       "card": "47 before, 46 now",
+       "say": "And compare. Last time it was 47. Which one is new?"
+      }
+     ]
+    }
+   }
+  ],
+  "smoke-vs-eval": [
+   {
+    "pick": {
+     "q": "The car starts. Is it ready for a long trip?",
+     "options": [
+      "Yes",
+      "Look at the brakes too"
+     ],
+     "right": 1,
+     "yes": "Yes. A quick look only shows: it is not completely broken.",
+     "no": "And the brakes?"
+    }
+   }
+  ]
+ }
+}

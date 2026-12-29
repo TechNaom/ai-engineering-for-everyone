@@ -1,0 +1,133 @@
+{
+ "page": "chapters/chapter-03-prompt-engineering-as-software/lesson.html",
+ "after": {
+  "core-shift": [
+   {
+    "pick": {
+     "q": "You change the order for the AI directly in the running system. Tomorrow it is worse. How do you get back?",
+     "options": [
+      "Remember what stood there",
+      "With the old version, if you kept it"
+     ],
+     "right": 1,
+     "yes": "Yes. Treat the order like code.",
+     "no": "Word for word?"
+    }
+   }
+  ],
+  "method": [
+   {
+    "flow": {
+     "title": "The way of a new sentence",
+     "stops": [
+      {
+       "art": "bulb",
+       "name": "An idea",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "page",
+       "name": "Version 8",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "chip",
+       "name": "20 tests",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "person",
+       "name": "Somebody reads it",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "yes",
+       "name": "It goes live",
+       "col": 4,
+       "lane": 0
+      },
+      {
+       "art": "clock",
+       "name": "Back to 7",
+       "col": 4,
+       "lane": 1
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       5
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "Friendlier, please",
+       "say": "You want the AI to sound friendlier."
+      },
+      {
+       "at": 1,
+       "card": "+ one sentence",
+       "say": "You write one more sentence. That is version 8."
+      },
+      {
+       "at": 2,
+       "card": "19 of 20",
+       "say": "Twenty tests. One got worse, look at it!"
+      },
+      {
+       "at": 3,
+       "card": "Only this line is new",
+       "say": "Somebody else reads what is new. Four eyes see more."
+      },
+      {
+       "at": 4,
+       "card": "Version 8",
+       "say": "Now it goes live."
+      },
+      {
+       "at": 5,
+       "card": "Version 7",
+       "say": "And if something is wrong: back to 7, in one minute."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "templates": [
+   {
+    "pick": {
+     "q": "The same rule stands in 12 texts. It changes. What happens?",
+     "options": [
+      "You forget one",
+      "No problem"
+     ],
+     "right": 0,
+     "yes": "Yes, nearly always. So write it once and use it everywhere.",
+     "no": "Twelve times, without a mistake?"
+    }
+   }
+  ]
+ }
+}

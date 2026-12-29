@@ -174,6 +174,9 @@
 
   <section id="request-path" class="subtopic">
     <h2>The Request Path: Sync, Async, and Streaming</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "The answer takes 40 seconds. Should the customer look at an empty page?", "options": ["Yes", "No, show the words as they come"], "right": 1, "yes": "Yes. Or send a message when it is ready.", "no": "Would you wait?"}</script></div>
+<!-- /moving pictures -->
     <p>
       The first design decision, before anything about prompts or
       models, is where the LLM call sits in the request path and how
@@ -263,6 +266,9 @@
 
   <section id="determinism" class="subtopic">
     <h2>Deterministic vs. Nondeterministic: What to Push Out of the Model</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "7 times 389. Who should work that out?", "options": ["The AI", "A calculator"], "right": 1, "yes": "Yes. What a normal program can do for sure, the AI should not do.", "no": "It guesses quite well. Is that enough for money?"}</script></div>
+<!-- /moving pictures -->
     <p>
       The second design decision — and the one that actually caused
       PortfolioPilot's wrong-number incident — is deciding, subtask by
@@ -340,6 +346,9 @@
 
   <section id="architecture-decision" class="subtopic">
     <h2>The Architecture Decision: Prompt, RAG, Fine-Tune, or Agent</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "What do you need? Ask in this order", "stops": [{"art": "question", "name": "Your problem", "col": 0, "lane": 0}, {"art": "page", "name": "A good order?", "col": 1, "lane": 0}, {"art": "book", "name": "It needs your papers", "col": 2, "lane": 0}, {"art": "gear", "name": "It needs to do things", "col": 3, "lane": 0}, {"art": "star", "name": "Its own style?", "col": 3, "lane": 1}, {"art": "yes", "name": "That is enough", "col": 1, "lane": 1}], "links": [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5]], "steps": [{"at": 0, "card": "Answer mails", "say": "You want help with answering mails."}, {"at": 1, "card": "Answer mails", "say": "Is a well-written order enough? Try that first."}, {"at": null, "card": "", "say": "If yes: done. Cheap and quick.", "lit": [1, 5]}, {"at": 2, "card": "Answer mails", "say": "Does it have to know your prices? Then give it your papers."}, {"at": 3, "card": "Answer mails", "say": "Does it have to book something too? Then it needs tools."}, {"at": 4, "card": "Answer mails", "say": "Training an own model comes last. It is the most expensive."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <p>
       This is the decision this course names as a core differentiator —
       not "which is best" in the abstract, but which one actually fits
@@ -778,6 +787,17 @@
     <a href="interview-questions.html">Chapter 2 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building Effective AI Agents</a> <span>Anthropic</span><br>The simplest thing that works comes first.</li>
+    <li><a href="https://arxiv.org/abs/1609.05807">Inherent Trade-Offs in the Fair Determination of Risk Scores</a> <span>Kleinberg and others, 2016</span><br>Every choice costs something else.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

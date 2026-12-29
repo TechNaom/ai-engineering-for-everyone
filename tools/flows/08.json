@@ -1,0 +1,141 @@
+{
+ "page": "chapters/chapter-08-cost-engineering-tokens-caching-and-model-routing/lesson.html",
+ "after": {
+  "per-request": [
+   {
+    "pick": {
+     "q": "The bill is four times as high. What do you look at first?",
+     "options": [
+      "The sum",
+      "What one single question costs"
+     ],
+     "right": 1,
+     "yes": "Yes. And which kind of question is expensive.",
+     "no": "You know the sum already."
+    }
+   }
+  ],
+  "method": [
+   {
+    "flow": {
+     "title": "Three ways to pay less",
+     "stops": [
+      {
+       "art": "person",
+       "name": "A question",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "box",
+       "name": "Asked before?",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "question",
+       "name": "Easy or hard?",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "robot",
+       "name": "Small model",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "trophy",
+       "name": "Big model",
+       "col": 3,
+       "lane": 1
+      },
+      {
+       "art": "cup",
+       "name": "Free!",
+       "col": 1,
+       "lane": 1
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       1,
+       5
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "What are your hours?",
+       "say": "Somebody asks: what are your hours?"
+      },
+      {
+       "at": 1,
+       "card": "What are your hours?",
+       "say": "Did somebody ask exactly that before?"
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "Yes? Then take the old answer. It costs nothing.",
+       "lit": [
+        1,
+        5
+       ]
+      },
+      {
+       "at": 2,
+       "card": "Compare A and B",
+       "say": "A new one: easy or hard?"
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "An easy one goes to the small, cheap model.",
+       "lit": [
+        2,
+        3
+       ]
+      },
+      {
+       "at": 4,
+       "card": "Compare A and B",
+       "say": "A hard one goes to the big one. That is what it is there for."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "semantic-cache": [
+   {
+    "pick": {
+     "q": "\"Can I cancel?\" and \"Can I cancel after a year?\" Is it the same question?",
+     "options": [
+      "Yes, nearly the same words",
+      "No, be careful"
+     ],
+     "right": 1,
+     "yes": "Yes. Close is not the same. A wrong saved answer is expensive.",
+     "no": "And is the answer the same too?"
+    }
+   }
+  ]
+ }
+}

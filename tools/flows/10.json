@@ -1,0 +1,132 @@
+{
+ "page": "chapters/chapter-10-reliability-engineering-retries-fallbacks-and-circuit-breakers/lesson.html",
+ "after": {
+  "retryable": [
+   {
+    "pick": {
+     "q": "\"Wrong password.\" Does it help to try the same one again?",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "right": 1,
+     "yes": "Yes. But with \"busy at the moment\" it does.",
+     "no": "Does it become right the third time?"
+    }
+   }
+  ],
+  "method": [
+   {
+    "flow": {
+     "title": "What to do when it does not answer",
+     "stops": [
+      {
+       "art": "gear",
+       "name": "Ask the AI",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "question",
+       "name": "What trouble?",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "clock",
+       "name": "Wait, try again",
+       "col": 1,
+       "lane": 1
+      },
+      {
+       "art": "wall",
+       "name": "The fuse",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "page",
+       "name": "Plan B",
+       "col": 3,
+       "lane": 0
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       0
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "A question",
+       "say": "You ask the AI."
+      },
+      {
+       "at": 1,
+       "card": "Busy",
+       "say": "No answer: it is busy."
+      },
+      {
+       "at": 2,
+       "card": "Wait 1, 2, 4 seconds",
+       "say": "So wait a little and try again. Each time a bit longer."
+      },
+      {
+       "at": 0,
+       "card": "A question",
+       "say": "Once more."
+      },
+      {
+       "at": 1,
+       "card": "Still busy",
+       "say": "Still nothing, and it is the same for everybody."
+      },
+      {
+       "at": 3,
+       "card": "A pause of 1 minute",
+       "say": "Then the fuse goes out. For one minute nobody asks any more."
+      },
+      {
+       "at": 4,
+       "card": "\"We'll write to you\"",
+       "say": "And the customer gets plan B, honestly said."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "backoff": [
+   {
+    "pick": {
+     "q": "A shop opens again. 1,000 people push in at the same second. What happens?",
+     "options": [
+      "All get in",
+      "The door is blocked again"
+     ],
+     "right": 1,
+     "yes": "Yes. So everybody waits a different time.",
+     "no": "Through one door?"
+    }
+   }
+  ]
+ }
+}

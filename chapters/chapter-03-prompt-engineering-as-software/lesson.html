@@ -170,6 +170,9 @@
 
   <section id="core-shift" class="subtopic">
     <h2>The Core Shift: A Prompt Is a Versioned Software Artifact</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "You change the order for the AI directly in the running system. Tomorrow it is worse. How do you get back?", "options": ["Remember what stood there", "With the old version, if you kept it"], "right": 1, "yes": "Yes. Treat the order like code.", "no": "Word for word?"}</script></div>
+<!-- /moving pictures -->
     <p>
       The single mental shift this chapter asks for: stop thinking of a
       prompt as a string you edit until it reads well, and start
@@ -220,6 +223,9 @@
 
   <section id="templates" class="subtopic">
     <h2>Structured Prompt Templates: Composition Over One Big String</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "The same rule stands in 12 texts. It changes. What happens?", "options": ["You forget one", "No problem"], "right": 0, "yes": "Yes, nearly always. So write it once and use it everywhere.", "no": "Twelve times, without a mistake?"}</script></div>
+<!-- /moving pictures -->
     <p>
       ReplyForge's incident had a second root cause, independent of
       versioning: the base tone instruction and the returns disclaimer
@@ -492,6 +498,9 @@
 
   <section id="method" class="subtopic">
     <h2>A Repeatable Prompt-Change Workflow</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "The way of a new sentence", "stops": [{"art": "bulb", "name": "An idea", "col": 0, "lane": 0}, {"art": "page", "name": "Version 8", "col": 1, "lane": 0}, {"art": "chip", "name": "20 tests", "col": 2, "lane": 0}, {"art": "person", "name": "Somebody reads it", "col": 3, "lane": 0}, {"art": "yes", "name": "It goes live", "col": 4, "lane": 0}, {"art": "clock", "name": "Back to 7", "col": 4, "lane": 1}], "links": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], "steps": [{"at": 0, "card": "Friendlier, please", "say": "You want the AI to sound friendlier."}, {"at": 1, "card": "+ one sentence", "say": "You write one more sentence. That is version 8."}, {"at": 2, "card": "19 of 20", "say": "Twenty tests. One got worse, look at it!"}, {"at": 3, "card": "Only this line is new", "say": "Somebody else reads what is new. Four eyes see more."}, {"at": 4, "card": "Version 8", "say": "Now it goes live."}, {"at": 5, "card": "Version 7", "say": "And if something is wrong: back to 7, in one minute."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <p>
       Here's this chapter's method, stripped to an ordered checklist you
       can run against any prompt change, from a one-word tone tweak to a
@@ -693,6 +702,17 @@
     <a href="interview-questions.html">Chapter 3 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt engineering overview</a> <span>Claude documentation</span><br>How to write a clear order.</li>
+    <li><a href="https://12factor.net/config">The Twelve-Factor App: Config</a> <span>Adam Wiggins</span><br>Rules for programs that are easy to look after.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

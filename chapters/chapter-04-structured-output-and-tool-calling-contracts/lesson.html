@@ -170,6 +170,9 @@
 
   <section id="core-shift" class="subtopic">
     <h2>The Core Shift: An Output Contract, Not a Hopeful Parse</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "The AI should give you a number. It writes: \"About five or so.\" What does your program do?", "options": ["It understands", "It breaks"], "right": 1, "yes": "Yes. So agree on a form before.", "no": "Can a program count with \"or so\"?"}</script></div>
+<!-- /moving pictures -->
     <p>
       The mental shift this chapter asks for: stop treating a model's
       structured response as text you optimistically <code>json.loads()</code>
@@ -421,6 +424,9 @@ def dispatch(tool_call):
 
   <section id="malformed" class="subtopic">
     <h2>Handling Malformed Output: Bounded Retries, Not Silent Defaults</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "A box is empty. Your program just writes 0 into it. Good idea?", "options": ["Yes, then it goes on", "No, nobody sees the mistake"], "right": 1, "yes": "Yes. Better to be loud than silently wrong.", "no": "And if it was the salary?"}</script></div>
+<!-- /moving pictures -->
     <p>
       Validation only matters if something real happens when it fails.
       <code>hris_ingest.py</code>'s actual bug wasn't "no validation
@@ -532,6 +538,9 @@ def get_valid_enrollment(prompt, schema):
 
   <section id="method" class="subtopic">
     <h2>A Repeatable Contract-Design Workflow</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "The form at the door", "stops": [{"art": "robot", "name": "The AI writes", "col": 0, "lane": 0}, {"art": "page", "name": "The form", "col": 1, "lane": 0}, {"art": "question", "name": "All filled in?", "col": 2, "lane": 0}, {"art": "chip", "name": "Does it make sense?", "col": 3, "lane": 0}, {"art": "yes", "name": "Go on", "col": 4, "lane": 0}, {"art": "person", "name": "A person looks", "col": 3, "lane": 1}], "links": [[0, 1], [1, 2], [2, 3], [3, 4], [2, 0, 1], [3, 5]], "steps": [{"at": 0, "card": "Name, date, days", "say": "The AI should fill in a form: name, date, number of days."}, {"at": 1, "card": "Asha, 3 May", "say": "It writes."}, {"at": 2, "card": "Asha, 3 May", "say": "Are all the boxes full? No, the days are missing!"}, {"at": 0, "card": "The days, please", "say": "So back, and say what is missing. At most twice."}, {"at": 1, "card": "Asha, 3 May, 400", "say": "Now everything is there."}, {"at": 2, "card": "Asha, 3 May, 400", "say": "All the boxes are full."}, {"at": 3, "card": "Asha, 3 May, 400", "say": "But 400 free days? The form is right, and still it is nonsense."}, {"at": 5, "card": "Asha, 3 May, 400", "say": "A person should look at that."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <p>
       This chapter's method, as an ordered checklist you can run against
       any structured-output or tool-calling contract, new or changed.
@@ -747,6 +756,18 @@ def get_valid_enrollment(prompt, schema):
     <a href="interview-questions.html">Chapter 4 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://json-schema.org/learn/getting-started-step-by-step">Creating your first schema</a> <span>JSON Schema</span><br>How to describe a form exactly.</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> <span>Claude documentation</span><br>How to make a model keep to the form.</li>
+    <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Tool use</a> <span>Claude documentation</span><br>The rules for tools.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

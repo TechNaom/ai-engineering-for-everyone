@@ -181,6 +181,9 @@
 
   <section id="per-request" class="subtopic">
     <h2>Measuring Cost Per Request, Not Per Bill</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "The bill is four times as high. What do you look at first?", "options": ["The sum", "What one single question costs"], "right": 1, "yes": "Yes. And which kind of question is expensive.", "no": "You know the sum already."}</script></div>
+<!-- /moving pictures -->
     <p>
       A monthly invoice tells you the total. It does not tell you which
       request type is expensive, whether a specific prompt change made
@@ -284,6 +287,9 @@ class ExactMatchCache:
 
   <section id="semantic-cache" class="subtopic">
     <h2>Semantic Caching, and Its Real Cost</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "\"Can I cancel?\" and \"Can I cancel after a year?\" Is it the same question?", "options": ["Yes, nearly the same words", "No, be careful"], "right": 1, "yes": "Yes. Close is not the same. A wrong saved answer is expensive.", "no": "And is the answer the same too?"}</script></div>
+<!-- /moving pictures -->
     <p>
       Semantic caching embeds each incoming query as a vector and serves a
       stored response if a prior query's embedding is similar enough,
@@ -449,6 +455,9 @@ class ExactMatchCache:
 
   <section id="method" class="subtopic">
     <h2>A Repeatable Cost-Engineering Method</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "Three ways to pay less", "stops": [{"art": "person", "name": "A question", "col": 0, "lane": 0}, {"art": "box", "name": "Asked before?", "col": 1, "lane": 0}, {"art": "question", "name": "Easy or hard?", "col": 2, "lane": 0}, {"art": "robot", "name": "Small model", "col": 3, "lane": 0}, {"art": "trophy", "name": "Big model", "col": 3, "lane": 1}, {"art": "cup", "name": "Free!", "col": 1, "lane": 1}], "links": [[0, 1], [1, 2], [2, 3], [2, 4], [1, 5]], "steps": [{"at": 0, "card": "What are your hours?", "say": "Somebody asks: what are your hours?"}, {"at": 1, "card": "What are your hours?", "say": "Did somebody ask exactly that before?"}, {"at": null, "card": "", "say": "Yes? Then take the old answer. It costs nothing.", "lit": [1, 5]}, {"at": 2, "card": "Compare A and B", "say": "A new one: easy or hard?"}, {"at": null, "card": "", "say": "An easy one goes to the small, cheap model.", "lit": [2, 3]}, {"at": 4, "card": "Compare A and B", "say": "A hard one goes to the big one. That is what it is there for."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <div class="thinking-box">
       <p><strong>1. Measure cost per request, from real token counts, before
       guessing at a fix.</strong> A monthly total tells you nothing about
@@ -616,6 +625,19 @@ class ExactMatchCache:
     <a href="interview-questions.html">Chapter 8 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://arxiv.org/abs/2305.05176">FrugalGPT: using LLMs while reducing cost</a> <span>Chen and others, 2023</span><br>Small model first.</li>
+    <li><a href="https://arxiv.org/abs/2406.18665">RouteLLM: Learning to Route LLMs with Preference Data</a> <span>Ong and others, 2024</span><br>Learning which question goes where.</li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a> <span>Claude documentation</span><br>Pay less for text that you send again.</li>
+    <li><a href="https://arxiv.org/abs/2411.05276">GPT Semantic Cache</a> <span>Regmi and Pun, 2024</span><br>Saved answers for similar questions.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

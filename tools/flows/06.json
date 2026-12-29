@@ -1,0 +1,137 @@
+{
+ "page": "chapters/chapter-06-llm-as-judge-and-human-in-the-loop-evaluation/lesson.html",
+ "after": {
+  "core-shift": [
+   {
+    "pick": {
+     "q": "\"Write a nice summary.\" Is there exactly one right answer?",
+     "options": [
+      "Yes",
+      "No, many"
+     ],
+     "right": 1,
+     "yes": "Yes. So nobody can simply compare it. You need a judge.",
+     "no": "Would two people write the same?"
+    }
+   }
+  ],
+  "human-loop": [
+   {
+    "flow": {
+     "title": "Who looks at what?",
+     "stops": [
+      {
+       "art": "page",
+       "name": "1,000 answers",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "robot",
+       "name": "The AI judge",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "yes",
+       "name": "Clearly good",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "question",
+       "name": "Not sure",
+       "col": 2,
+       "lane": 1
+      },
+      {
+       "art": "person",
+       "name": "A person",
+       "col": 3,
+       "lane": 0
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       4,
+       1,
+       1
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "1,000 answers",
+       "say": "Nobody can read a thousand answers a day."
+      },
+      {
+       "at": 1,
+       "card": "1,000 answers",
+       "say": "So an AI judge reads them first."
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "Most are clearly good. A person looks at only a few of them, just to be safe.",
+       "lit": [
+        1,
+        2,
+        4
+       ]
+      },
+      {
+       "at": 3,
+       "card": "30 answers",
+       "say": "With thirty the judge is not sure."
+      },
+      {
+       "at": 4,
+       "card": "30 answers",
+       "say": "These go to a person."
+      },
+      {
+       "at": 1,
+       "card": "Better rules",
+       "say": "And what the person says makes the judge better."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "calibration": [
+   {
+    "pick": {
+     "q": "How do you know if you can trust the AI judge?",
+     "options": [
+      "It says so",
+      "Compare it with people"
+     ],
+     "right": 1,
+     "yes": "Yes. First thirty cases together, then alone.",
+     "no": "Would you ask a pupil for their own mark?"
+    }
+   }
+  ]
+ }
+}

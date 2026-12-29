@@ -1,0 +1,141 @@
+{
+ "page": "chapters/chapter-11-deployment-patterns-for-llm-applications/lesson.html",
+ "after": {
+  "canary": [
+   {
+    "pick": {
+     "q": "A new recipe in the canteen. Who gets it first?",
+     "options": [
+      "All 500",
+      "One table"
+     ],
+     "right": 1,
+     "yes": "Yes. That is what we do with a new version too.",
+     "no": "And if it is too salty?"
+    }
+   }
+  ],
+  "method": [
+   {
+    "flow": {
+     "title": "How something new gets to everybody",
+     "stops": [
+      {
+       "art": "box",
+       "name": "A new version",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "photo",
+       "name": "It runs along quietly",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "person",
+       "name": "5 of 100",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "person",
+       "name": "Half",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "house",
+       "name": "Everybody",
+       "col": 4,
+       "lane": 0
+      },
+      {
+       "art": "clock",
+       "name": "Back",
+       "col": 3,
+       "lane": 1
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       2,
+       5
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "Version 8",
+       "say": "Version 8 is ready."
+      },
+      {
+       "at": 1,
+       "card": "Version 8",
+       "say": "First it runs along quietly. It answers, but nobody sees it. We only compare."
+      },
+      {
+       "at": 2,
+       "card": "Version 8",
+       "say": "Then five of a hundred people get it."
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "Trouble? Back at once. The limit for that was written down before.",
+       "lit": [
+        2,
+        5
+       ]
+      },
+      {
+       "at": 3,
+       "card": "Version 8",
+       "say": "Then half of them."
+      },
+      {
+       "at": 4,
+       "card": "Version 8",
+       "say": "Then everybody."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "config-vs-code": [
+   {
+    "pick": {
+     "q": "To change one sentence you have to build the whole program again. It takes 18 minutes. What is better?",
+     "options": [
+      "Keep the sentence outside the program",
+      "Wait"
+     ],
+     "right": 0,
+     "yes": "Yes. Then going back takes seconds.",
+     "no": "And the customers wait along?"
+    }
+   }
+  ]
+ }
+}

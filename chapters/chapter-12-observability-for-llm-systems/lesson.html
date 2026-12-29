@@ -164,6 +164,9 @@ print(f"reply drafted, {elapsed:.1f}s")
 
   <section id="logging" class="subtopic">
     <h2>Structured Logging for LLM Calls</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "\"Something went wrong.\" Does this line help you at three in the morning?", "options": ["Yes", "No: who, when, where, what?"], "right": 1, "yes": "Yes. Write it so that a machine can search it too.", "no": "What went wrong?"}</script></div>
+<!-- /moving pictures -->
     <p>
       OpenTelemetry's own definition of a structured log is precise about
       what actually makes a log "structured": "a log with a defined,
@@ -239,6 +242,9 @@ def log_entry_completeness_check(entry):
 
   <section id="tracing" class="subtopic">
     <h2>Distributed Tracing Across a Multi-Step Pipeline</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "Where did the time go?", "stops": [{"art": "person", "name": "Question no. 81", "col": 0, "lane": 0}, {"art": "book", "name": "Search: 0.4 s", "col": 1, "lane": 0}, {"art": "robot", "name": "The AI: 6 s", "col": 2, "lane": 0}, {"art": "chip", "name": "Check: 0.2 s", "col": 3, "lane": 0}, {"art": "photo", "name": "The picture", "col": 4, "lane": 0}], "links": [[0, 1], [1, 2], [2, 3], [3, 4]], "steps": [{"at": 0, "card": "No. 81", "say": "A customer waited a long time. It was question number 81."}, {"at": 1, "card": "No. 81", "say": "The search took 0.4 seconds. Fine."}, {"at": 2, "card": "No. 81", "say": "The AI took six!"}, {"at": 3, "card": "No. 81", "say": "The check was quick."}, {"at": 4, "card": "No. 81: 6.6 s", "say": "In one picture you see where the time was lost."}]}</script></figure>
+<!-- /moving pictures -->
     <p>
       A single request's total latency or a single flat success/fail flag
       says nothing about <em>where</em>, inside a multi-step pipeline,
@@ -332,6 +338,9 @@ def validate_trace_span_ordering(trace):
 
   <section id="alerting" class="subtopic">
     <h2>Predictive Monitors: Catching It Before It's an Outage</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "When should the fuel light come on?", "options": ["When the car stands still", "Before that"], "right": 1, "yes": "Yes. A good alarm comes while you can still do something.", "no": "Too late!"}</script></div>
+<!-- /moving pictures -->
     <p>
       A dashboard that shows the current error rate is recording, not
       predicting. Google's own SRE book draws the distinction this
@@ -664,6 +673,18 @@ def predictive_alert_decision(error_rate_window, hard_ceiling=0.05,
     <a href="interview-questions.html">Chapter 12 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://opentelemetry.io/docs/concepts/signals/traces/">Traces</a> <span>OpenTelemetry</span><br>One number that goes through all the steps.</li>
+    <li><a href="https://12factor.net/logs">The Twelve-Factor App: Logs</a> <span>Adam Wiggins</span><br>What belongs into a good log.</li>
+    <li><a href="https://sre.google/sre-book/monitoring-distributed-systems/">Monitoring Distributed Systems</a> <span>Google, SRE Book</span><br>Good alarms and bad alarms.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

@@ -167,6 +167,9 @@
 
   <section id="mental-model" class="subtopic">
     <h2>The Core Mental Model</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "You ask an AI the same question twice. Do you get the same answer?", "options": ["Always", "Not always"], "right": 1, "yes": "Yes. So the program around it has to be extra careful.", "no": "Try it once!"}</script></div>
+<!-- /moving pictures -->
     <div class="what-is">
       <span class="label">The one sentence to carry through all 13 chapters</span>
       An LLM feature is software with a nondeterministic, expensive,
@@ -227,6 +230,9 @@
 
   <section id="the-stack" class="subtopic">
     <h2>The LLM Engineering Stack, as a Working Framework</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "What stands around an AI", "stops": [{"art": "person", "name": "A question", "col": 0, "lane": 0}, {"art": "page", "name": "The order", "col": 1, "lane": 0}, {"art": "robot", "name": "The AI", "col": 2, "lane": 0}, {"art": "chip", "name": "Is it right?", "col": 3, "lane": 0}, {"art": "coin", "name": "Cost and time", "col": 3, "lane": 1}, {"art": "wall", "name": "What if it fails?", "col": 2, "lane": 1}, {"art": "photo", "name": "Watching", "col": 1, "lane": 1}], "links": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]], "steps": [{"at": 0, "card": "What does it cost?", "say": "A customer asks something."}, {"at": 1, "card": "Rules + question", "say": "The order for the AI: written well, and with a number."}, {"at": 2, "card": "Rules + question", "say": "The AI answers. That is only one part of six!"}, {"at": 3, "card": "The answer", "say": "Is the answer right? For that you need tests."}, {"at": 4, "card": "2 cents, 3 seconds", "say": "What did it cost, and how long did it take?"}, {"at": 5, "card": "A plan B", "say": "And if the AI does not answer? Then you need a plan B."}, {"at": 6, "card": "The diary", "say": "And somebody watches, every day."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <p>
       The mental model above is the "why." The stack below is the
       "what, specifically, do I check." Six layers, each one a distinct
@@ -407,6 +413,9 @@
 
   <section id="walkthrough" class="subtopic">
     <h2>Stack Walkthrough: What Actually Failed at Northfield</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "The answers are suddenly worse. Is it always the AI?", "options": ["Yes", "No, look at each part"], "right": 1, "yes": "Yes. Often somebody changed one small sentence in the order.", "no": "What else changed yesterday?"}</script></div>
+<!-- /moving pictures -->
     <p>
       Now trace the hook through all six layers at once, the way a real
       postmortem would — this is the move Chapter 12 formalizes, and the
@@ -622,6 +631,17 @@
     <a href="interview-questions.html">Chapter 1 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://research.google/pubs/hidden-technical-debt-in-machine-learning-systems/">Hidden Technical Debt in Machine Learning Systems</a> <span>Sculley and others, 2015</span><br>The AI is only a small box in a big system.</li>
+    <li><a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Rules of Machine Learning</a> <span>Martin Zinkevich, Google</span><br>43 rules from real work.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

@@ -143,6 +143,9 @@
 
   <section id="composition" class="subtopic">
     <h2>The Composition Question, Made Concrete</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "A tent for one night and a house for a family. Do both need a deep cellar?", "options": ["Yes", "No"], "right": 1, "yes": "Yes. The bigger the danger, the more care.", "no": "Dig a cellar for one night?"}</script></div>
+<!-- /moving pictures -->
     <p>
       "It depends on the system" is true and useless without a real way to
       decide. The composition question turns into a checkable decision
@@ -356,6 +359,9 @@ compose_production_methods(STATUSLINE_PROFILE)
 
   <section id="third-case" class="subtopic">
     <h2>A Third, Mixed Case: Why This Isn't Just a Binary Switch</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "Few users, but it is about medicine. Light or full?", "options": ["Light, only a few users", "Full where it is dangerous"], "right": 1, "yes": "Yes. Not everything the same: you choose for each part.", "no": "And if it is wrong only once?"}</script></div>
+<!-- /moving pictures -->
     <p>
       QueueNote landing all-"light" and StatusLine landing all-"full" is a
       real result, not a coincidence built into the function — but two
@@ -421,6 +427,9 @@ compose_production_methods(FRAUD_QUEUE_PROFILE)
 
   <section id="method" class="subtopic">
     <h2>A Repeatable System-Composition Method</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "How much care does it need?", "stops": [{"art": "bulb", "name": "Your idea", "col": 0, "lane": 0}, {"art": "person", "name": "Who uses it?", "col": 1, "lane": 0}, {"art": "coin", "name": "How many?", "col": 2, "lane": 0}, {"art": "no", "name": "What if it's wrong?", "col": 3, "lane": 0}, {"art": "page", "name": "A light plan", "col": 4, "lane": 0}, {"art": "wall", "name": "The full plan", "col": 4, "lane": 1}], "links": [[0, 1], [1, 2], [2, 3], [3, 4], [3, 5]], "steps": [{"at": 0, "card": "An AI helper", "say": "You want to build a helper."}, {"at": 1, "card": "Only colleagues", "say": "Who uses it? Only colleagues, or customers?"}, {"at": 2, "card": "30 a day", "say": "How many questions? Thirty, or thirty thousand?"}, {"at": 3, "card": "A small trouble", "say": "And what happens if it is wrong?"}, {"at": null, "card": "", "say": "Many customers and a lot of money? Then the full plan: tests, plan B, watching, everything.", "lit": [3, 5]}, {"at": 4, "card": "A light plan", "say": "Few colleagues, small trouble? Then the light plan is enough."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <div class="thinking-box">
       <p><strong>1. Always run Chapter 2's Design-Review Method first, in
       full, regardless of scale.</strong> It is the one method in this
@@ -631,6 +640,18 @@ compose_production_methods(FRAUD_QUEUE_PROFILE)
     <a href="interview-questions.html">Chapter 13 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://sre.google/sre-book/launch-checklist/">Launch Coordination Checklist</a> <span>Google SRE book</span><br>The list before a big start.</li>
+    <li><a href="https://sre.google/sre-book/service-level-objectives/">Service Level Objectives</a> <span>Google SRE book</span><br>How good is good enough?</li>
+    <li><a href="https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/">The ML Test Score</a> <span>Breck and others, Google, 2017</span><br>Are we ready? A list with points.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

@@ -1,0 +1,148 @@
+{
+ "page": "chapters/chapter-01-the-llm-engineering-stack/lesson.html",
+ "after": {
+  "mental-model": [
+   {
+    "pick": {
+     "q": "You ask an AI the same question twice. Do you get the same answer?",
+     "options": [
+      "Always",
+      "Not always"
+     ],
+     "right": 1,
+     "yes": "Yes. So the program around it has to be extra careful.",
+     "no": "Try it once!"
+    }
+   }
+  ],
+  "the-stack": [
+   {
+    "flow": {
+     "title": "What stands around an AI",
+     "stops": [
+      {
+       "art": "person",
+       "name": "A question",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "page",
+       "name": "The order",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "robot",
+       "name": "The AI",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "chip",
+       "name": "Is it right?",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "coin",
+       "name": "Cost and time",
+       "col": 3,
+       "lane": 1
+      },
+      {
+       "art": "wall",
+       "name": "What if it fails?",
+       "col": 2,
+       "lane": 1
+      },
+      {
+       "art": "photo",
+       "name": "Watching",
+       "col": 1,
+       "lane": 1
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       5,
+       6
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "What does it cost?",
+       "say": "A customer asks something."
+      },
+      {
+       "at": 1,
+       "card": "Rules + question",
+       "say": "The order for the AI: written well, and with a number."
+      },
+      {
+       "at": 2,
+       "card": "Rules + question",
+       "say": "The AI answers. That is only one part of six!"
+      },
+      {
+       "at": 3,
+       "card": "The answer",
+       "say": "Is the answer right? For that you need tests."
+      },
+      {
+       "at": 4,
+       "card": "2 cents, 3 seconds",
+       "say": "What did it cost, and how long did it take?"
+      },
+      {
+       "at": 5,
+       "card": "A plan B",
+       "say": "And if the AI does not answer? Then you need a plan B."
+      },
+      {
+       "at": 6,
+       "card": "The diary",
+       "say": "And somebody watches, every day."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "walkthrough": [
+   {
+    "pick": {
+     "q": "The answers are suddenly worse. Is it always the AI?",
+     "options": [
+      "Yes",
+      "No, look at each part"
+     ],
+     "right": 1,
+     "yes": "Yes. Often somebody changed one small sentence in the order.",
+     "no": "What else changed yesterday?"
+    }
+   }
+  ]
+ }
+}

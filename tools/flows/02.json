@@ -1,0 +1,137 @@
+{
+ "page": "chapters/chapter-02-system-design-for-llm-powered-features/lesson.html",
+ "after": {
+  "determinism": [
+   {
+    "pick": {
+     "q": "7 times 389. Who should work that out?",
+     "options": [
+      "The AI",
+      "A calculator"
+     ],
+     "right": 1,
+     "yes": "Yes. What a normal program can do for sure, the AI should not do.",
+     "no": "It guesses quite well. Is that enough for money?"
+    }
+   }
+  ],
+  "architecture-decision": [
+   {
+    "flow": {
+     "title": "What do you need? Ask in this order",
+     "stops": [
+      {
+       "art": "question",
+       "name": "Your problem",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "page",
+       "name": "A good order?",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "book",
+       "name": "It needs your papers",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "gear",
+       "name": "It needs to do things",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "star",
+       "name": "Its own style?",
+       "col": 3,
+       "lane": 1
+      },
+      {
+       "art": "yes",
+       "name": "That is enough",
+       "col": 1,
+       "lane": 1
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       1,
+       5
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "Answer mails",
+       "say": "You want help with answering mails."
+      },
+      {
+       "at": 1,
+       "card": "Answer mails",
+       "say": "Is a well-written order enough? Try that first."
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "If yes: done. Cheap and quick.",
+       "lit": [
+        1,
+        5
+       ]
+      },
+      {
+       "at": 2,
+       "card": "Answer mails",
+       "say": "Does it have to know your prices? Then give it your papers."
+      },
+      {
+       "at": 3,
+       "card": "Answer mails",
+       "say": "Does it have to book something too? Then it needs tools."
+      },
+      {
+       "at": 4,
+       "card": "Answer mails",
+       "say": "Training an own model comes last. It is the most expensive."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "request-path": [
+   {
+    "pick": {
+     "q": "The answer takes 40 seconds. Should the customer look at an empty page?",
+     "options": [
+      "Yes",
+      "No, show the words as they come"
+     ],
+     "right": 1,
+     "yes": "Yes. Or send a message when it is ready.",
+     "no": "Would you wait?"
+    }
+   }
+  ]
+ }
+}

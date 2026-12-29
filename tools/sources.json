@@ -1,0 +1,356 @@
+{
+ "links": {
+  "promptguide": [
+   "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview",
+   "Prompt engineering",
+   "Prompt engineering overview",
+   "Claude documentation"
+  ],
+  "schema": [
+   "https://json-schema.org/learn/getting-started-step-by-step",
+   "Creating your first schema",
+   "Creating your first schema",
+   "JSON Schema"
+  ],
+  "structured": [
+   "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+   "Structured outputs",
+   "Structured outputs",
+   "Claude documentation"
+  ],
+  "tooluse": [
+   "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+   "Tool use",
+   "Tool use",
+   "Claude documentation"
+  ],
+  "checklist": [
+   "https://arxiv.org/abs/2005.04118",
+   "Behavioral Testing of NLP models with CheckList",
+   "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList",
+   "Ribeiro and others, 2020"
+  ],
+  "judge": [
+   "https://arxiv.org/abs/2306.05685",
+   "Judging LLM-as-a-Judge",
+   "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+   "Zheng and others, 2023"
+  ],
+  "develop": [
+   "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+   "evaluations",
+   "Define success and build evaluations",
+   "Claude documentation"
+  ],
+  "tradeoffs": [
+   "https://arxiv.org/abs/1609.05807",
+   "Inherent Trade-Offs in the Fair Determination of Risk Scores",
+   "Inherent Trade-Offs in the Fair Determination of Risk Scores",
+   "Kleinberg and others, 2016"
+  ],
+  "factor": [
+   "https://12factor.net/config",
+   "Twelve-Factor",
+   "The Twelve-Factor App: Config",
+   "Adam Wiggins"
+  ],
+  "caching": [
+   "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "Prompt caching",
+   "Prompt caching",
+   "Claude documentation"
+  ],
+  "frugal": [
+   "https://arxiv.org/abs/2305.05176",
+   "FrugalGPT",
+   "FrugalGPT: using LLMs while reducing cost",
+   "Chen and others, 2023"
+  ],
+  "routellm": [
+   "https://arxiv.org/abs/2406.18665",
+   "RouteLLM",
+   "RouteLLM: Learning to Route LLMs with Preference Data",
+   "Ong and others, 2024"
+  ],
+  "breaker": [
+   "https://martinfowler.com/bliki/CircuitBreaker.html",
+   "Circuit Breaker",
+   "Circuit Breaker",
+   "Martin Fowler"
+  ],
+  "sremon": [
+   "https://sre.google/sre-book/monitoring-distributed-systems/",
+   "Monitoring",
+   "Monitoring Distributed Systems",
+   "Google, SRE Book"
+  ],
+  "canary": [
+   "https://sre.google/workbook/canarying-releases/",
+   "Canar",
+   "Canarying Releases",
+   "Google, SRE Workbook"
+  ],
+  "revert": [
+   "https://git-scm.com/docs/git-revert",
+   "git-revert",
+   "git revert",
+   "Git documentation"
+  ],
+  "debt": [
+   "https://research.google/pubs/hidden-technical-debt-in-machine-learning-systems/",
+   "Hidden Technical Debt",
+   "Hidden Technical Debt in Machine Learning Systems",
+   "Sculley and others, 2015"
+  ],
+  "rules": [
+   "https://developers.google.com/machine-learning/guides/rules-of-ml",
+   "Rules of Machine Learning",
+   "Rules of Machine Learning",
+   "Martin Zinkevich, Google"
+  ],
+  "backoff": [
+   "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+   "Timeouts, retries",
+   "Timeouts, retries and backoff with jitter",
+   "Amazon Builders' Library"
+  ],
+  "effective": [
+   "https://www.anthropic.com/engineering/building-effective-agents",
+   "Building Effective",
+   "Building Effective AI Agents",
+   "Anthropic"
+  ],
+  "notfair": [
+   "https://arxiv.org/abs/2305.17926",
+   "not Fair Evaluators",
+   "Large Language Models are not Fair Evaluators",
+   "Wang and others, 2023"
+  ],
+  "errorbars": [
+   "https://arxiv.org/abs/2411.00640",
+   "Adding Error Bars to Evals",
+   "Adding Error Bars to Evals",
+   "Miller, 2024"
+  ],
+  "mlscore": [
+   "https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/",
+   "ML Test Score",
+   "The ML Test Score",
+   "Breck and others, Google, 2017"
+  ],
+  "logs": [
+   "https://12factor.net/logs",
+   "Twelve-Factor",
+   "The Twelve-Factor App: Logs",
+   "Adam Wiggins"
+  ],
+  "otelgen": [
+   "https://opentelemetry.io/docs/concepts/signals/traces/",
+   "Traces",
+   "Traces",
+   "OpenTelemetry"
+  ],
+  "ttft": [
+   "https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html",
+   "Metrics",
+   "Metrics: time to first token and others",
+   "NVIDIA"
+  ],
+  "retrysre": [
+   "https://sre.google/sre-book/addressing-cascading-failures/",
+   "Cascading Failures",
+   "Addressing Cascading Failures",
+   "Google SRE book"
+  ],
+  "configsre": [
+   "https://sre.google/workbook/configuration-design/",
+   "Configuration Design",
+   "Configuration Design and Best Practices",
+   "Google SRE workbook"
+  ],
+  "slo": [
+   "https://sre.google/sre-book/service-level-objectives/",
+   "Service Level Objectives",
+   "Service Level Objectives",
+   "Google SRE book"
+  ],
+  "prr": [
+   "https://sre.google/sre-book/launch-checklist/",
+   "Launch Coordination Checklist",
+   "Launch Coordination Checklist",
+   "Google SRE book"
+  ],
+  "gptcache": [
+   "https://arxiv.org/abs/2411.05276",
+   "Semantic",
+   "GPT Semantic Cache",
+   "Regmi and Pun, 2024"
+  ],
+  "vllm": [
+   "https://arxiv.org/abs/2309.06180",
+   "PagedAttention",
+   "Efficient Memory Management for LLM Serving with PagedAttention",
+   "Kwon and others, 2023"
+  ]
+ },
+ "lessons": {
+  "01": [
+   [
+    "debt",
+    "The AI is only a small box in a big system."
+   ],
+   [
+    "rules",
+    "43 rules from real work."
+   ]
+  ],
+  "02": [
+   [
+    "effective",
+    "The simplest thing that works comes first."
+   ],
+   [
+    "tradeoffs",
+    "Every choice costs something else."
+   ]
+  ],
+  "03": [
+   [
+    "promptguide",
+    "How to write a clear order."
+   ],
+   [
+    "factor",
+    "Rules for programs that are easy to look after."
+   ]
+  ],
+  "04": [
+   [
+    "schema",
+    "How to describe a form exactly."
+   ],
+   [
+    "structured",
+    "How to make a model keep to the form."
+   ],
+   [
+    "tooluse",
+    "The rules for tools."
+   ]
+  ],
+  "05": [
+   [
+    "develop",
+    "From a goal to a set of tests."
+   ],
+   [
+    "checklist",
+    "Tests sorted by ability."
+   ]
+  ],
+  "06": [
+   [
+    "judge",
+    "How far you can trust an AI judge."
+   ],
+   [
+    "notfair",
+    "Where judges are not fair."
+   ]
+  ],
+  "07": [
+   [
+    "errorbars",
+    "Is it worse, or only luck?"
+   ],
+   [
+    "mlscore",
+    "A list of tests for systems in daily use."
+   ]
+  ],
+  "08": [
+   [
+    "frugal",
+    "Small model first."
+   ],
+   [
+    "routellm",
+    "Learning which question goes where."
+   ],
+   [
+    "caching",
+    "Pay less for text that you send again."
+   ],
+   [
+    "gptcache",
+    "Saved answers for similar questions."
+   ]
+  ],
+  "09": [
+   [
+    "ttft",
+    "What exactly is measured."
+   ],
+   [
+    "vllm",
+    "How a server answers many people at the same time."
+   ]
+  ],
+  "10": [
+   [
+    "backoff",
+    "Waiting and trying again, done well."
+   ],
+   [
+    "breaker",
+    "The fuse, explained by the person who made it known."
+   ],
+   [
+    "retrysre",
+    "How one small trouble takes everything down."
+   ]
+  ],
+  "11": [
+   [
+    "canary",
+    "A few users first, then everybody."
+   ],
+   [
+    "configsre",
+    "Settings outside the program."
+   ],
+   [
+    "revert",
+    "Going back is normal."
+   ]
+  ],
+  "12": [
+   [
+    "otelgen",
+    "One number that goes through all the steps."
+   ],
+   [
+    "logs",
+    "What belongs into a good log."
+   ],
+   [
+    "sremon",
+    "Good alarms and bad alarms."
+   ]
+  ],
+  "13": [
+   [
+    "prr",
+    "The list before a big start."
+   ],
+   [
+    "slo",
+    "How good is good enough?"
+   ],
+   [
+    "mlscore",
+    "Are we ready? A list with points."
+   ]
+  ]
+ }
+}

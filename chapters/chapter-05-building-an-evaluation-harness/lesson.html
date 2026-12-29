@@ -172,6 +172,9 @@ Claim #48244 (parking lot, disputed):
 
   <section id="core-shift" class="subtopic">
     <h2>The Core Shift: A Harness, Not a Spot Check</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "You looked at three answers, all fine. Is the new version good?", "options": ["Yes", "Three are not enough"], "right": 1, "yes": "Yes. You need the same tests every time.", "no": "And the other 9,997 questions?"}</script></div>
+<!-- /moving pictures -->
     <p>
       The mental shift this chapter asks for: stop treating "I checked a
       few examples and they looked fine" as evidence a change is safe,
@@ -319,6 +322,9 @@ Claim #48244 (parking lot, disputed):
 
   <section id="smoke-vs-eval" class="subtopic">
     <h2>A Smoke Test Is Not a Real Eval</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "The car starts. Is it ready for a long trip?", "options": ["Yes", "Look at the brakes too"], "right": 1, "yes": "Yes. A quick look only shows: it is not completely broken.", "no": "And the brakes?"}</script></div>
+<!-- /moving pictures -->
     <p>
       These two get conflated constantly, and the difference matters for
       what each one can and can't catch. A smoke test is a small, fast
@@ -448,6 +454,9 @@ def record_run(version_label, report, history_path="eval_history.jsonl"):
 
   <section id="method" class="subtopic">
     <h2>A Repeatable Eval-Harness Build Method</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "The machine that tests", "stops": [{"art": "box", "name": "50 real cases", "col": 0, "lane": 0}, {"art": "robot", "name": "The AI answers", "col": 1, "lane": 0}, {"art": "chip", "name": "Points", "col": 2, "lane": 0}, {"art": "book", "name": "The list", "col": 3, "lane": 0}, {"art": "question", "name": "Better than before?", "col": 4, "lane": 0}], "links": [[0, 1], [1, 2], [2, 3], [3, 4]], "steps": [{"at": 0, "card": "50 cases", "say": "Take fifty real cases, and beside each one the right answer."}, {"at": 1, "card": "50 answers", "say": "One click, and the AI answers all of them."}, {"at": 2, "card": "46 of 50", "say": "A program counts the right ones."}, {"at": 3, "card": "Version 8: 46", "say": "Write it into a list."}, {"at": 4, "card": "47 before, 46 now", "say": "And compare. Last time it was 47. Which one is new?"}]}</script></figure>
+<!-- /moving pictures -->
     <p>
       This chapter's method, as an ordered checklist you can run against
       any system you want to measure, new or existing.
@@ -669,6 +678,17 @@ def record_run(version_label, report, history_path="eval_history.jsonl"):
     <a href="interview-questions.html">Chapter 5 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success and build evaluations</a> <span>Claude documentation</span><br>From a goal to a set of tests.</li>
+    <li><a href="https://arxiv.org/abs/2005.04118">Beyond Accuracy: Behavioral Testing of NLP Models with CheckList</a> <span>Ribeiro and others, 2020</span><br>Tests sorted by ability.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

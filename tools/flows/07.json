@@ -1,0 +1,141 @@
+{
+ "page": "chapters/chapter-07-regression-testing-llm-pipelines/lesson.html",
+ "after": {
+  "regression-def": [
+   {
+    "pick": {
+     "q": "Last week 92 points, today 85. The limit is 60. Everything fine?",
+     "options": [
+      "Yes, more than 60",
+      "No, something got worse"
+     ],
+     "right": 1,
+     "yes": "Yes. Compare with last time, not only with a limit.",
+     "no": "Where did the 7 points go?"
+    }
+   }
+  ],
+  "method": [
+   {
+    "flow": {
+     "title": "The gate before going live",
+     "stops": [
+      {
+       "art": "page",
+       "name": "Something new",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "chip",
+       "name": "The tests",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "question",
+       "name": "Compare with the best",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "yes",
+       "name": "Go live",
+       "col": 3,
+       "lane": 0
+      },
+      {
+       "art": "no",
+       "name": "Stop",
+       "col": 2,
+       "lane": 1
+      },
+      {
+       "art": "person",
+       "name": "A person decides",
+       "col": 3,
+       "lane": 1
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       2,
+       5
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "A new sentence",
+       "say": "You changed something."
+      },
+      {
+       "at": 1,
+       "card": "50 tests",
+       "say": "The tests run by themselves."
+      },
+      {
+       "at": 2,
+       "card": "92 before, 91 now",
+       "say": "Compare with the best one so far."
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "Clearly worse? Stop, it does not go live.",
+       "lit": [
+        2,
+        4
+       ]
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "The same or better? It goes live.",
+       "lit": [
+        2,
+        3
+       ]
+      },
+      {
+       "at": 5,
+       "card": "Only 1 less",
+       "say": "Only one point less? That can be luck. So a person decides."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "thresholds": [
+   {
+    "pick": {
+     "q": "Colour of the button, and amount of the bill. Is the same limit all right for both?",
+     "options": [
+      "Yes",
+      "No, the amount must always be right"
+     ],
+     "right": 1,
+     "yes": "Yes. Every field gets its own limit.",
+     "no": "May 5 of 100 bills be wrong?"
+    }
+   }
+  ]
+ }
+}

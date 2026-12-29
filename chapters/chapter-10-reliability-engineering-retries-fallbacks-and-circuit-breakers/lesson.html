@@ -157,6 +157,9 @@
 
   <section id="retryable" class="subtopic">
     <h2>Retryable vs. Not: The First Question</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "\"Wrong password.\" Does it help to try the same one again?", "options": ["Yes", "No"], "right": 1, "yes": "Yes. But with \"busy at the moment\" it does.", "no": "Does it become right the third time?"}</script></div>
+<!-- /moving pictures -->
     <p>
       Before any retry logic runs at all, the first real question is
       whether the specific failure is even worth retrying. A <strong>transient
@@ -215,6 +218,9 @@
 
   <section id="backoff" class="subtopic">
     <h2>Backoff Strategy: Why Immediate Retries Make It Worse</h2>
+<!-- moving pictures -->
+<div class="pick"><script type="application/json">{"q": "A shop opens again. 1,000 people push in at the same second. What happens?", "options": ["All get in", "The door is blocked again"], "right": 1, "yes": "Yes. So everybody waits a different time.", "no": "Through one door?"}</script></div>
+<!-- /moving pictures -->
     <p>
       Knowing a failure is retryable doesn't mean retry <em>immediately</em>
       is the right strategy — and BindLine's incident is the direct,
@@ -532,6 +538,9 @@ class CircuitBreaker:
 
   <section id="method" class="subtopic">
     <h2>A Repeatable Reliability-Engineering Method</h2>
+<!-- moving pictures -->
+<figure class="flow"><script type="application/json">{"title": "What to do when it does not answer", "stops": [{"art": "gear", "name": "Ask the AI", "col": 0, "lane": 0}, {"art": "question", "name": "What trouble?", "col": 1, "lane": 0}, {"art": "clock", "name": "Wait, try again", "col": 1, "lane": 1}, {"art": "wall", "name": "The fuse", "col": 2, "lane": 0}, {"art": "page", "name": "Plan B", "col": 3, "lane": 0}], "links": [[0, 1], [1, 2], [2, 0], [1, 3], [3, 4]], "steps": [{"at": 0, "card": "A question", "say": "You ask the AI."}, {"at": 1, "card": "Busy", "say": "No answer: it is busy."}, {"at": 2, "card": "Wait 1, 2, 4 seconds", "say": "So wait a little and try again. Each time a bit longer."}, {"at": 0, "card": "A question", "say": "Once more."}, {"at": 1, "card": "Still busy", "say": "Still nothing, and it is the same for everybody."}, {"at": 3, "card": "A pause of 1 minute", "say": "Then the fuse goes out. For one minute nobody asks any more."}, {"at": 4, "card": "\"We'll write to you\"", "say": "And the customer gets plan B, honestly said."}], "tall": true}</script></figure>
+<!-- /moving pictures -->
     <div class="thinking-box">
       <p><strong>1. Classify every failure as retryable or not before writing
       any retry logic.</strong> A transient failure (timeout, rate limit,
@@ -748,6 +757,18 @@ class CircuitBreaker:
     <a href="interview-questions.html">Chapter 10 interview questions</a>,
     covering beginner through architect level.
   </div>
+
+<!-- sources -->
+<section class="sources" id="sources">
+  <h2>Where this comes from</h2>
+  <p>Original papers and official guides. Read one when you want to know more.</p>
+  <ul>
+    <li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/">Timeouts, retries and backoff with jitter</a> <span>Amazon Builders&#x27; Library</span><br>Waiting and trying again, done well.</li>
+    <li><a href="https://martinfowler.com/bliki/CircuitBreaker.html">Circuit Breaker</a> <span>Martin Fowler</span><br>The fuse, explained by the person who made it known.</li>
+    <li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Addressing Cascading Failures</a> <span>Google SRE book</span><br>How one small trouble takes everything down.</li>
+  </ul>
+</section>
+<!-- /sources -->
 
   <div class="chapter-nav">
     <a href="../../index.html">&larr; All Chapters</a>

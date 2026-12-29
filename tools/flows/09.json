@@ -1,0 +1,127 @@
+{
+ "page": "chapters/chapter-09-latency-engineering-streaming-batching-and-parallelism/lesson.html",
+ "after": {
+  "streaming": [
+   {
+    "pick": {
+     "q": "With words that appear one by one: is the answer ready sooner?",
+     "options": [
+      "Yes",
+      "No, but you can begin to read"
+     ],
+     "right": 1,
+     "yes": "Yes. The waiting feels shorter, the work is the same.",
+     "no": "Does the AI write faster?"
+    }
+   }
+  ],
+  "parallelism": [
+   {
+    "flow": {
+     "title": "One after another, or at the same time?",
+     "stops": [
+      {
+       "art": "person",
+       "name": "A patient writes",
+       "col": 0,
+       "lane": 0
+      },
+      {
+       "art": "page",
+       "name": "What is it about?",
+       "col": 1,
+       "lane": 0
+      },
+      {
+       "art": "clock",
+       "name": "How urgent?",
+       "col": 1,
+       "lane": 1
+      },
+      {
+       "art": "robot",
+       "name": "The answer",
+       "col": 2,
+       "lane": 0
+      },
+      {
+       "art": "cup",
+       "name": "Ready",
+       "col": 3,
+       "lane": 0
+      }
+     ],
+     "links": [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "steps": [
+      {
+       "at": 0,
+       "card": "My arm hurts",
+       "say": "Somebody writes: my arm hurts."
+      },
+      {
+       "at": null,
+       "card": "",
+       "say": "Two questions: what is it about, and how urgent? None needs the other. So at the same time!",
+       "lit": [
+        0,
+        1,
+        2
+       ]
+      },
+      {
+       "at": 1,
+       "card": "2 seconds",
+       "say": "One takes 2 seconds, the other 3. Together 3 and not 5."
+      },
+      {
+       "at": 3,
+       "card": "Arm + not urgent",
+       "say": "The answer needs both. It has to wait."
+      },
+      {
+       "at": 4,
+       "card": "The answer",
+       "say": "Ready. We were quicker, and nothing was left out."
+      }
+     ],
+     "tall": true
+    }
+   }
+  ],
+  "batching": [
+   {
+    "pick": {
+     "q": "A bus waits until it is full. Is that good for the first person who gets in?",
+     "options": [
+      "Yes",
+      "No, but good for the whole city"
+     ],
+     "right": 1,
+     "yes": "Yes. So: a bus for the night work, a taxi for people who wait.",
+     "no": "How long do they sit there?"
+    }
+   }
+  ]
+ }
+}
